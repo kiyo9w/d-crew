@@ -664,7 +664,7 @@ def label_rect(lbl):
     return lbl["x"], lbl["y"], w, len(lines) * fs * 1.35
 
 
-def audit(cb):
+def audit(cb, hub_key="sys", hub_no_and=True):
     errors, warnings = [], []
     seen = set()
     for el in cb.elements:
@@ -684,8 +684,8 @@ def audit(cb):
     for b in cb.board_meta:
         if re.search(r"(\band\b|&)", b["title"], re.I):
             errors.append(f"Board title has 'and'/'&': {b['title']}")
-    sys_b = next(b for b in cb.board_meta if b["key"] == "sys")
-    for box in sys_b["boxes"]:
+    sys_b = next(b for b in cb.board_meta if b["key"] == hub_key)
+    for box in sys_b["boxes"] if hub_no_and else []:
         if re.search(r"(\band\b|&)", box.get("text", ""), re.I):
             errors.append(f"System Map box {box['id']} has 'and'/'&'")
 
@@ -700,7 +700,7 @@ def audit(cb):
                 errors.append(f"Trunks cross: {g1} {a1}{a2} / {g2} {b1}{b2}")
     for g, p1, p2, allowed, origin in cb.trunk_segs:
         for b in cb.board_meta:
-            if b["key"] == "sys" and origin is not None and "sys" in allowed:
+            if b["key"] == hub_key and origin is not None and hub_key in allowed:
                 continue
             m = -2 if b["key"] in allowed else 12
             if seg_hits_rect(p1, p2, b["x"], b["y"], b["w"], b["h"], margin=m):

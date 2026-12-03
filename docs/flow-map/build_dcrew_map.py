@@ -276,7 +276,7 @@ def build_all():
     cb.arrow("aj_a1", "aj_sick", "aj_find", "bottom", "top")
     cb.arrow("aj_a2", "aj_lim", "aj_find", "right", "left")
     cb.rect("aj_cf", bx + 24, by + 300, 1052, 150, style="frame_adj", is_frame=True)
-    cb.text("aj_cfh", bx + 40, by + 306, 400, 22, "Who can be asked", font_size=13, stroke="orange", is_chrome=True)
+    cb.text("aj_cfh", bx + 40, by + 306, 400, 22, "Who can be asked", font_size=13, stroke="blue", is_chrome=True)
     crit = ["Works at\nthe same store", "Free in\nthat time slot", "Within hours,\nleave limits",
             "Knows the\ndepartment", "Staff at other\nstores (応援)"]
     for i, t in enumerate(crit):

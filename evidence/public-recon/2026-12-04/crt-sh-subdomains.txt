@@ -1,0 +1,9 @@
+*.app.rshift.jp
+*.dev.rshift.jp
+*.rshift.jp
+*.stg.rshift.jp
+event.rshift.jp
+rshift.jp
+v-manual-data.rshift.jp
+v-manual.rshift.jp
+www.rshift.jp

@@ -1,0 +1,98 @@
+{
+ "base": "http://demo.localhost:8078",
+ "ok": true,
+ "passed": 15,
+ "total": 15,
+ "results": [
+  {
+   "item": "M-1",
+   "check": "shell: 10-item rail, help link, store/department context",
+   "ok": true,
+   "s": 0.6
+  },
+  {
+   "item": "M-2",
+   "check": "monthly grid: 過不足 row, ⚠ marks, ⓘ leave popover",
+   "ok": true,
+   "s": 0.3
+  },
+  {
+   "item": "M-2",
+   "check": "monthly: シフト自動作成 runs the engine and refreshes; cell edit locks; 確定",
+   "ok": true,
+   "s": 11.6
+  },
+  {
+   "item": "M-3",
+   "check": "人員配置チェック modal: bands, matrix, drill-down cards",
+   "ok": true,
+   "s": 0.3
+  },
+  {
+   "item": "M-4",
+   "check": "daily timeline: 従業員別 / レジ別, 自動割当, drag-paint persists",
+   "ok": true,
+   "s": 9.0
+  },
+  {
+   "item": "M-5",
+   "check": "必要人時の定義: tabs, rows, 人時計, copy to other days",
+   "ok": true,
+   "s": 0.2
+  },
+  {
+   "item": "M-6",
+   "check": "作業別人時管理表 with filters and Apr–Mar columns",
+   "ok": true,
+   "s": 0.1
+  },
+  {
+   "item": "M-7",
+   "check": "AIかんたん設定 panel, result checklist, history",
+   "ok": true,
+   "s": 0.1
+  },
+  {
+   "item": "M-8",
+   "check": "employee detail: priority symbols, skills radar, 兼任, weekday defaults",
+   "ok": true,
+   "s": 0.7
+  },
+  {
+   "item": "M-9",
+   "check": "secondary pages render with live data",
+   "ok": true,
+   "s": 0.6
+  },
+  {
+   "item": "M-1",
+   "check": "no console errors on manager pages",
+   "ok": true,
+   "s": 0.0
+  },
+  {
+   "item": "S-1",
+   "check": "landing goes to next month's request screen while the period is open",
+   "ok": true,
+   "s": 0.6
+  },
+  {
+   "item": "S-2",
+   "check": "request form: prefilled, two-column flowing list, 申請する",
+   "ok": true,
+   "s": 0.7
+  },
+  {
+   "item": "S-6",
+   "check": "staff pages: home, shift, work, messages, settings (browser)",
+   "ok": true,
+   "s": 0.2
+  },
+  {
+   "item": "S-6",
+   "check": "app session: ticket landing and native://logout",
+   "ok": true,
+   "s": 0.1
+  }
+ ]
+}

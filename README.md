@@ -35,4 +35,6 @@ Then open `http://demo.localhost:8077/` (second tenant: `kita.localhost`). Demo 
 scripts/verify.sh 1
 ```
 
-Runs pytest (planes E/D/O/S), seeds a fresh server, replays the app handshake over HTTP, walks the UI in Chromium and greps for vendor names. Reports and screenshots land in `evidence/verify/run-1/`.
+Runs pytest (planes E/D/O/S), seeds a fresh server, replays the app handshake over HTTP, walks the UI in Chromium and greps for vendor names. Reports and screenshots land in `evidence/verify/run-1/`. `scripts/tick_parity.py` then ticks [`docs/PARITY-CHECKLIST.md`](docs/PARITY-CHECKLIST.md) from runs 1 and 2.
+
+**Status:** two consecutive runs at commit `968cae6` passed every item (43 must-have + 1 should-have): pytest 50/50, UI walk 15/15. Parity here means parity with the public evidence: about 39 % of the real product is publicly knowable well enough to replicate (see [`docs/00-feasibility.md`](docs/00-feasibility.md)). Server-side internals such as the vendor's exact objective weights stay our own design.

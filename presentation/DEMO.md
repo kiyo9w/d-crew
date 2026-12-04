@@ -1,0 +1,54 @@
+# KumiShift live demo
+
+The deck is `presentation/rshift-reverse-engineering.pptx` (20 slides). This is the click path for slide 20.
+
+## Start
+
+From `targets/web/rshift`:
+
+```bash
+scripts/run.sh
+```
+
+First run seeds `data/kumishift.sqlite` and plans the current month (about 40 s). Later runs reuse it. `RESEED=1 scripts/run.sh` rebuilds from scratch.
+
+Server: `http://demo.localhost:8077/` (second tenant: `http://kita.localhost:8077/`). A bare `localhost` host is rejected with `403 Access Denied: Invalid Tenant`.
+
+Password for every login: `demo1234`.
+
+| Login | Role | Lands on |
+| --- | --- | --- |
+| hq01 | HQ | `/mgr/home` |
+| tokyo01 | Store creator, Tokyo | `/mgr/home` |
+| s0001 | Staff | `/staffpage/home` |
+
+## Manager (tokyo01)
+
+1. `/mgr/monthly` — 月間シフト表. The 過不足 row counts worked hours only. ⚠ marks a labor-rule flag. Click a leave cell for the ⓘ popover.
+2. シフト自動作成 reruns the monthly solver for this store. 確定 locks the month.
+3. 人員配置チェック opens on the same page: five color bands, a monthly average, then an hourly drill-down.
+4. `/mgr/daily` — 日別シフト表. Drag across cells to repaint a task, then switch 従業員別 / レジ別.
+5. `/mgr/required` — 必要人時, 15-minute slots with 人時計.
+6. `/mgr/easy-setup` — AIかんたん設定, inferred from past shifts.
+7. `/mgr/qr` — the pairing QR. Its payload is the only URL the app shell accepts.
+
+## Staff (s0001, phone width)
+
+`/staffpage/request` opens on next month. Times are prefilled per weekday from that person's history. 申請する overwrites; there is no draft. Then シフト, 作業, 欠員 (応募), 連絡, 設定. Logout inside the app handshake is `native://logout`.
+
+## The app handshake, from a terminal
+
+```bash
+scripts/shell_sim.py \
+  --qr '{"name":"デモリテール株式会社","url":"http://demo.localhost:8077/"}' \
+  --login s0001 --password demo1234
+```
+
+Expect `result_code` `0`, then a WebView load. A wrong password returns a non-zero code and no page.
+
+## What not to claim while clicking
+
+- The solve weights are our design. The vendor's objective function is not public.
+- The UI demo month can still flag a couple of possible labor-rule violations. The engine test month is clean; do not say "zero everywhere".
+- The staff app on screen is the web portal. There is no native shell yet.
+- Tokyo fill was 97.9 % at verification run 2 (`evidence/verify/run-2/seed.json`). A reseed can move it.

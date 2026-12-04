@@ -4,15 +4,23 @@ Recon date: 2026-12-04. Mode: public, unauthenticated, static first. No tenant e
 
 ## Verdict
 
-| Number | Value | Meaning |
-| --- | --- | --- |
-| **Whole product reachable from public evidence** | **≈ 30 %** (range 25–35) | Weighted across all planes; the most defensible single number. |
-| Evidence-provable parity | ≈ 15–20 % | Share of the real product we could cite (screenshot, release text, review) for a rebuilt behavior. |
-| Functional look-alike a store manager would accept | ≈ 50 % | Reachable only by filling gaps with generic shift-scheduling domain design (OR-Tools/CP-SAT, competitors' public manuals). Those parts are design choices, not R-Shift RE. |
-| After the two pending public downloads (APK + brochure PDF) | ≈ 35–38 % | Upper bound of the purely public route. |
-| Hypothetical paid trial | ≈ 65–70 % | **Excluded.** Trial is only for real retail/service operators and its terms forbid analysis (§14-2) and disclosure (§9). |
+Two different questions sit under "how much can we reach". Public text answers the first one well and the second one poorly.
 
-This is the lowest-reach target in the catalog so far. Gorg shipped a helper, a skills tarball and JS chunks. Imprint shipped a full native client in its APK. Dub's scope was its public pages. R-Shift ships almost nothing to the client. It is an enterprise B2B SaaS: the product, the optimization engine, the 800 "standard functions" and 300+ per-customer customizations all live server-side, behind per-tenant hosts that only sales can hand out.
+| Axis | Now (read so far) | Ceiling with all public sources mined | Meaning |
+| --- | --- | --- | --- |
+| **A. Know what it does** (workflows, features, problem class) | ≈ 50 % | **≈ 58 %** | Enough to write a credible SPEC of the same product category. |
+| **B. Replicate it faithfully** (behavior + UI + engine output, each item citable) | **≈ 30 %** | **≈ 40 %** | The number for "as close to the live product as possible". |
+| Hypothetical paid trial | — | ≈ 65–70 % on B | **Excluded.** Trial is only for real retail/service operators and its terms forbid analysis (§14-2) and disclosure (§9). Even then it is black-box: the server never sends code. |
+
+The first version of this report quoted ≈ 30 % as "reachable from public evidence". That number really scored axis B **from what had been read**. About 70 of 99 releases, the case-study page and the brochure were unmined, so the public ceiling is ≈ 40 %, not 36–38 %.
+
+### Why axis B stays low despite ~100 press releases
+
+1. **Volume is not specification.** Of 99 live PR TIMES releases, 32 are about R-Shift or its customers. 29 are culture/HR (rice, company trips, scholarships) and 38 cover other products or internal AI work. The R-Shift ones contain about 138 behavior-level sentences, nearly all of them describing *what* and *outcome*: "infers settings from past shifts", "20× faster aggregation", "warns on labor-rule violations". They almost never state *rules*: which thresholds, which formula, what the screen does on edge cases.
+2. **No code ever reaches a client.** This was the thing that "blocks" the code: nothing is obfuscated, it simply never ships. The server renders HTML (PHP, inferred), the engine runs server-side, and the mobile app is a thin shell. Imprint's APK shipped its logic (964 classes); Gorg shipped JS chunks, a helper and a skills tarball. Here, even a logged-in user would only receive rendered output.
+3. **The main screen is not observable.** The manager UI, where ~60 % of the value lives, is visible only through ~15–20 low-res marketing images. Some of them are explicitly labeled "Sample ※実際のものではありません".
+4. **The engine is described by class, not by formulation.** Objectives (coverage, priority, spread) and constraint types are public. The weights, solver, decomposition and time limits are not, and output parity cannot be measured without their data.
+5. **Customer-specific behavior is a large, invisible share.** 300+ customizations are claimed, and PPIH's "シフコン" is a heavily tailored instance.
 
 ## What R-Shift is (CONFIRMED, public)
 
@@ -36,7 +44,24 @@ Weights reflect each plane's share of the product a customer pays for.
 | 6 | Infra and ops | 5 % | CT log, response headers, ops release, reviews | 40 % | Partly CONFIRMED |
 | | **Weighted total** | 100 % | | **≈ 30 %** | |
 
-Calculation: 0.03×95 + 0.12×65 + 0.35×20 + 0.25×35 + 0.15×12 + 0.05×40 = 2.9 + 7.8 + 7.0 + 8.8 + 1.8 + 2.0 = **30.3 %**.
+Calculation (axis B, now): 0.03×95 + 0.12×65 + 0.35×20 + 0.25×35 + 0.15×12 + 0.05×40 = **30.3 %**.
+
+Axis B ceiling, assuming everything public is mined (APK, brochure PDF, remaining ~70 releases, case page with ~5 more UI screens, 175 blog columns, Play reviews, 2016 YouTube intro): staff 80, manager 35, engine 40, integrations 20, infra 45, marketing 95 → 2.9 + 9.6 + 12.3 + 10.0 + 3.0 + 2.3 = **≈ 40 %**.
+
+Axis A ceiling (know what it does): staff 90, manager 65, engine 55, integrations 35, infra 50, marketing 100 → 3.0 + 10.8 + 22.8 + 13.8 + 5.3 + 2.5 = **≈ 58 %**.
+
+## Compared with earlier targets
+
+No other target in this catalog was scored on whole-product reach. Their "100 % parity" figures are per-feature within a narrow scope (Dub: dropdown + pricing; Raycast: clipboard history). So "lowest score" cannot be stated as a number. What can be compared is access:
+
+| Access type | Targets | Code readable | Main UI observable live |
+| --- | --- | --- | --- |
+| Shipped binary or app bundle | Clipo, GaBee, OneNotch, Raycast, Imprint, Epop, language-apps | yes | yes |
+| Served JS / downloadable helper | Gorg, Dub, LoveFace, Doodles, Tellstory, Yunit | yes | yes |
+| Runtime walkthrough only | Horos, Moonly, Deepstash | no | yes (as a normal user) |
+| **Sales-gated server-rendered SaaS** | **R-Shift** | **no** | **no** (staff side only, via store screenshots) |
+
+R-Shift is the only target missing both. On access it is the weakest in the catalog; on a whole-product percentage there is nothing to compare against yet.
 
 ## Key findings with evidence
 
@@ -100,7 +125,7 @@ So a CP-SAT or MIP rebuild can match the **problem class** exactly. Matching R-S
 | 0. Done today (site, CT, stores, 175 release IDs, reviews) | | ≈ 30 % | none |
 | 1. Download Android APK from Google Play (official) and run REA `inspect_android_package` | Staff-plane shell truth: WebView URLs, QR payload, push, bridge | +3 → 33 % | Owner approval to download; Play on emulator or device |
 | 2. Fetch brochure `wp-content/uploads/2026/04/R-Shift_ご紹介資料.pdf` (1.48 MB, linked from the public `thank-you-download.php` without the form) | Likely 20–40 pages of screens and feature tables | +3–4 → 36 % | Owner approval. It sidesteps the lead form, so the owner should decide. |
-| 3. Mine Google Play reviews, the 2016 YouTube intro, ITreview/BOXIL reviews, the remaining ~90 case and blog texts | More behavior detail, small amount | +1–2 → 37 % | time only |
+| 3. Mine the remaining ~70 releases, the case-study page (~5 more manager screens: monthly grid + warning dialog, daily task timeline), 175 blog columns, Google Play reviews, the 2016 YouTube intro | Manager-plane layout and workflow detail | +3–4 → ≈ 40 % | time only |
 | 4. Attend the public webinars or "体験会" | Live screen viewing | +5 | Requires registering as a prospective business customer; the owner would be misrepresenting themselves if not one |
 | 5. Paid trial (¥50k/30d or ¥100k/45d, 2 stores) | Real UI and engine outputs | → 65–70 % | **Not available**: eligibility is real operators only, and §14-2 bans analysis |
 | Hard ceiling (never public) | Engine source, tuning, 300+ customizations, file formats, tenant data | ~30 % of the product | |

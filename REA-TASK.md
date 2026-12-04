@@ -20,6 +20,6 @@
 - [x] `2 ENV` — curl/WebSearch only; REA not needed yet (no client artifact acquired)
 - [x] `3 ROUTE` — CT log, edge fingerprint, WP sitemap, 175 PR TIMES IDs (≈100 live), App Store metadata/screens/73 reviews
 - [ ] `4 TRACE` — Blocked: product planes are server-side behind tenant gate; staff app APK pending approval
-- [x] `5 REPORT` — [`docs/00-feasibility.md`](docs/00-feasibility.md) (≈30 % public reach), [`docs/EVIDENCE-LEDGER.md`](docs/EVIDENCE-LEDGER.md)
+- [x] `5 REPORT` — [`docs/00-feasibility.md`](docs/00-feasibility.md) (faithful replica ≈30 % now / ≈40 % public ceiling; know-what ≈58 %), [`docs/EVIDENCE-LEDGER.md`](docs/EVIDENCE-LEDGER.md)
 - [ ] `6 BUILD` — Not started
 - [x] `7 REPO` — Local commit; `CATALOG.md` row added

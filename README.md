@@ -1,4 +1,4 @@
-# R-Shift (アールシフト) — teardown and clean-room rebuild (KumiShift)
+# R-Shift (アールシフト) — teardown and clean-room rebuild (R-Shift)
 
 Enterprise retail shift-optimization SaaS by OM Network. After mining every public source (APK, brochure, 99 releases, 378 images, full site, reviews, 2016 video), public evidence supports a faithful replica of **≈39 %** (headroom ≈41 %) and describes **≈58 %** of what the product does. The rest runs server-side behind per-tenant hosts.
 
@@ -7,7 +7,7 @@ Enterprise retail shift-optimization SaaS by OM Network. After mining every publ
 - Evidence: [`docs/EVIDENCE-LEDGER.md`](docs/EVIDENCE-LEDGER.md), [`evidence/`](evidence/)
 - Raw HTML, release pages, images, brochure and APKs: `artifacts/` (gitignored)
 
-## KumiShift — the Goal C rebuild
+## R-Shift — the Goal C rebuild
 
 A clean-room reconstruction written from [`docs/SPEC.md`](docs/SPEC.md) and verified against [`docs/PARITY-CHECKLIST.md`](docs/PARITY-CHECKLIST.md). It reproduces the behavior the public evidence shows, under its own name, mark and palette. No vendor code, assets or text.
 
@@ -29,7 +29,7 @@ uv venv .venv && uv pip install -p .venv/bin/python -r requirements.txt && .venv
 scripts/run.sh
 ```
 
-Then open `http://demo.localhost:8077/` (second tenant: `kita.localhost`). Demo logins are listed in `server/kumishift/seed.py`. `RESEED=1` rebuilds the data; seeding plans and confirms the current month (about 40 s).
+Then open `http://demo.localhost:8077/` (second tenant: `kita.localhost`). Demo logins are listed in `server/rshift/seed.py`. `RESEED=1` rebuilds the data; seeding plans and confirms the current month (about 40 s).
 
 ```bash
 scripts/verify.sh 1

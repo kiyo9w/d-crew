@@ -59,7 +59,7 @@ device-fingerprint.secure
 .DS_Store
 ._*
 
-# KumiShift runtime data and verification scratch
+# R-Shift runtime data and verification scratch
 data/
 *.sqlite-wal
 *.sqlite-shm

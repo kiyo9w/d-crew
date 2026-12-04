@@ -7,8 +7,8 @@ RUN="${1:?usage: verify.sh <run-id>}"
 OUT="evidence/verify/run-$RUN"
 PY="$PWD/.venv/bin/python"
 PORT="${PORT:-8078}"
-export KUMI_NOW="2026-12-04T12:00:00"          # frozen tenant clock: a Friday noon, outside maintenance
-TODAY="${KUMI_NOW:0:10}"
+export RSHIFT_NOW="2026-12-04T12:00:00"          # frozen tenant clock: a Friday noon, outside maintenance
+TODAY="${RSHIFT_NOW:0:10}"
 rm -rf "$OUT"; mkdir -p "$OUT/ui"
 STATUS=0
 step() { echo; echo "=== $1"; }
@@ -18,13 +18,13 @@ step "1/5 pytest"
 [[ ${PIPESTATUS[0]} -eq 0 ]] || STATUS=1
 
 step "2/5 seed demo data + start server"
-TMP="$(mktemp -d)"; export KUMI_DB="$TMP/kumishift.sqlite"
-(cd server && "$PY" -c "import json; from kumishift import seed; r = seed.demo(); print(json.dumps(r, ensure_ascii=False, default=str))") > "$OUT/seed.json" || STATUS=1
-(cd server && exec "$PY" -m uvicorn kumishift.app:app --host 127.0.0.1 --port "$PORT" --log-level warning) > "$OUT/server.log" 2>&1 &
+TMP="$(mktemp -d)"; export RSHIFT_DB="$TMP/rshift.sqlite"
+(cd server && "$PY" -c "import json; from rshift import seed; r = seed.demo(); print(json.dumps(r, ensure_ascii=False, default=str))") > "$OUT/seed.json" || STATUS=1
+(cd server && exec "$PY" -m uvicorn rshift.app:app --host 127.0.0.1 --port "$PORT" --log-level warning) > "$OUT/server.log" 2>&1 &
 SRV=$!
 trap 'kill $SRV 2>/dev/null; rm -rf "$TMP"' EXIT
 for _ in $(seq 1 50); do curl -sf -H "Host: demo.localhost" "http://127.0.0.1:$PORT/healthz" >/dev/null && break; sleep 0.2; done
-PW="$(cd server && "$PY" -c 'from kumishift.seed import PASSWORD; print(PASSWORD)')"
+PW="$(cd server && "$PY" -c 'from rshift.seed import PASSWORD; print(PASSWORD)')"
 
 step "3/5 shell simulator over HTTP (E-9)"
 "$PY" scripts/shell_sim.py --qr "{\"name\":\"デモリテール株式会社\",\"url\":\"http://demo.localhost:$PORT/\"}" \

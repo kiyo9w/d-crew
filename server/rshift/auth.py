@@ -12,7 +12,7 @@ from .db import one
 
 TXN_TTL = 300
 TICKET_TTL = 60
-SESSION_IDLE = int(os.environ.get("KUMI_SESSION_IDLE", "1800"))
+SESSION_IDLE = int(os.environ.get("RSHIFT_SESSION_IDLE", "1800"))
 COOKIE = "KUMISESSID"
 
 
@@ -32,7 +32,7 @@ def check_pw(pw: str, stored: str) -> bool:
 
 
 def _clock() -> float:
-    return float(os.environ.get("KUMI_EPOCH", time.time()))
+    return float(os.environ.get("RSHIFT_EPOCH", time.time()))
 
 
 def new_txn(con, tenant_id: int) -> str:

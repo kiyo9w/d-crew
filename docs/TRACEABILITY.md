@@ -1,6 +1,6 @@
-# Evidence → rebuild traceability (KumiShift vs public R-Shift evidence)
+# Evidence → rebuild traceability (R-Shift vs public R-Shift evidence)
 
-Measured 2026-12-04 at commit `9acbb35`. Every behavior-level claim in the public evidence is listed once and checked against the KumiShift code. The score is computed by [`scripts/trace_score.py`](../scripts/trace_score.py) from this table, so re-run it after each change.
+Measured 2026-12-04 at commit `9acbb35`. Every behavior-level claim in the public evidence is listed once and checked against the R-Shift code. The score is computed by [`scripts/trace_score.py`](../scripts/trace_score.py) from this table, so re-run it after each change.
 
 **Sources of claims:**
 - [01 staff app](01-staff-app.md), [02 manager](02-manager-plane.md), [03 engine](03-engine.md), [04 integrations](04-integrations-infra.md);
@@ -196,7 +196,7 @@ User reviews count as evidence only for what the user observed on screen.
 | **Total** | | | | | | **78 %** of claims | | **29.1 % of 38.9 %** |
 
 - Claims scored: 126 (N/A excluded). Unweighted coverage: **78 %**.
-- Weighted: KumiShift reproduces **29.1 %** of the real product, out of the **38.9 %** that public evidence makes replicable, i.e. **75 %** of the public ceiling.
+- Weighted: R-Shift reproduces **29.1 %** of the real product, out of the **38.9 %** that public evidence makes replicable, i.e. **75 %** of the public ceiling.
 - MISSING: S04, S13, S16, S18, S20, S25, S29, S30, S35, S36, S37, M05, M37, M43, M44, M51, M52, O12, I08, W01.
 - PARTIAL: S03, S08, S11, S19, S39, S45, M17, M18, M19, M32, O04, O13, F04. SHELL: S01, S02, S09.
 

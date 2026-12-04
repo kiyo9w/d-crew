@@ -13,8 +13,8 @@ WEEKDAY_JA = ["月", "火", "水", "木", "金", "土", "日"]
 
 
 def now() -> dt.datetime:
-    """Tenant clock; KUMI_NOW (ISO, Asia/Tokyo) overrides for tests."""
-    override = os.environ.get("KUMI_NOW")
+    """Tenant clock; RSHIFT_NOW (ISO, Asia/Tokyo) overrides for tests."""
+    override = os.environ.get("RSHIFT_NOW")
     if override:
         d = dt.datetime.fromisoformat(override)
         return d if d.tzinfo else d.replace(tzinfo=TZ)

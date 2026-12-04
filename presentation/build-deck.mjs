@@ -72,7 +72,7 @@ function bullets(s, items, x, y, w, h, o = {}) {
   text(s, "R-Shift,\nreverse engineered", { x: 0.55, y: 1.0, w: 4.6, h: 1.65, fontSize: 38, bold: true, color: C.white, lineSpacingMultiple: 1.0 });
   text(s, "What public evidence reveals about a Japanese enterprise shift-optimization SaaS, and the clean-room rebuild it made possible.",
     { x: 0.55, y: 3.0, w: 4.3, h: 1.0, fontSize: 14, color: C.tealL, lineSpacingMultiple: 1.25 });
-  text(s, "targets/web/rshift  ·  rebuild: KumiShift", { x: 0.55, y: 4.95, w: 4.5, h: 0.25, fontSize: 9, color: "A9C9C5" });
+  text(s, "targets/web/rshift  ·  rebuild: R-Shift", { x: 0.55, y: 4.95, w: 4.5, h: 0.25, fontSize: 9, color: "A9C9C5" });
   await img(s, "k-monthly-auto.png", 5.25, 1.0, 4.35, 3.6, { frameColor: C.teal });
 }
 
@@ -83,7 +83,7 @@ function bullets(s, items, x, y, w, h, o = {}) {
   const cards = [
     ["58 %", "Know what it does", "Workflows, features and the problem class, as described by public sources.", C.bg, C.deep, C.ink2],
     ["39 %", "Replicable from evidence", "The public ceiling: behavior, UI and engine output where each piece cites a source.", C.bg, C.deep, C.ink2],
-    ["29 %", "Rebuilt and verified", "KumiShift today. That is 75 % of the replicable ceiling, traced claim by claim.", C.teal, C.white, C.white],
+    ["29 %", "Rebuilt and verified", "R-Shift today. That is 75 % of the replicable ceiling, traced claim by claim.", C.teal, C.white, C.white],
   ];
   cards.forEach(([n, label, desc, fill, big, small], i) => {
     const x = 0.5 + i * 3.07;
@@ -216,10 +216,10 @@ function bullets(s, items, x, y, w, h, o = {}) {
   foot(s, "Vendor screenshots from OM Network press releases (PR TIMES), shown as evidence.  8 real screens across 99 releases.");
 }
 
-// 9 — KumiShift architecture -----------------------------------------------------------------
+// 9 — R-Shift architecture -----------------------------------------------------------------
 {
   const s = pres.addSlide();
-  header(s, "Phase 2: the rebuild", "KumiShift: a clean-room rebuild of every evidenced plane");
+  header(s, "Phase 2: the rebuild", "R-Shift: a clean-room rebuild of every evidenced plane");
   const box = (t, x, y, w, h, fill, color, size = 11) => {
     s.addShape(pres.ShapeType.rect, { x, y, w, h, fill: { color: fill }, line: { color: fill, width: 0 } });
     text(s, t, { x: x + 0.1, y, w: w - 0.2, h, fontSize: size, bold: true, color, align: "center", valign: "middle" });
@@ -239,7 +239,7 @@ function bullets(s, items, x, y, w, h, o = {}) {
     "Spec and 44-item parity checklist written before any code",
     "Own name, mark and palette. No vendor code, assets or text.",
   ], 7.0, 1.6, 2.35, 3.1, { size: 10.5, gap: 7 });
-  foot(s, "docs/SPEC.md, docs/PARITY-CHECKLIST.md, server/kumishift/");
+  foot(s, "docs/SPEC.md, docs/PARITY-CHECKLIST.md, server/rshift/");
 }
 
 // 10–12 — side by side ------------------------------------------------------------------------
@@ -247,7 +247,7 @@ async function pair(kicker, title, rows, note) {
   const s = pres.addSlide();
   header(s, kicker, title);
   text(s, "R-Shift (press image)", { x: 0.5, y: 1.3, w: 4.4, h: 0.22, fontSize: 9.5, bold: true, color: C.mute });
-  text(s, "KumiShift (rebuild)", { x: 5.1, y: 1.3, w: 4.4, h: 0.22, fontSize: 9.5, bold: true, color: C.teal });
+  text(s, "R-Shift (rebuild)", { x: 5.1, y: 1.3, w: 4.4, h: 0.22, fontSize: 9.5, bold: true, color: C.teal });
   const top = 1.58, avail = 3.55, gap = 0.12, rh = (avail - gap * (rows.length - 1)) / rows.length;
   for (const [i, [v, k]] of rows.entries()) {
     const y = top + i * (rh + gap);
@@ -373,7 +373,7 @@ await pair("Side by side", "日別シフト and 作業別人時管理表", [["v-
     ["Static only", "The third-party XAPK was checked by signature and never installed or run"],
     ["No keys", "Encryption key material inside the app was deliberately not inspected"],
     ["Privacy", "Reviewer names are stripped from stored reviews"],
-    ["Clean room", "KumiShift has its own name, mark, palette and code; a grep keeps vendor names out"],
+    ["Clean room", "R-Shift has its own name, mark, palette and code; a grep keeps vendor names out"],
   ];
   items.forEach(([k, v], i) => {
     const x = 0.5 + (i % 2) * 4.6, y = 1.45 + Math.floor(i / 2) * 1.2;
@@ -389,7 +389,7 @@ await pair("Side by side", "日別シフト and 作業別人時管理表", [["v-
   const s = pres.addSlide();
   header(s, "Next", "Next pushes, in order");
   const steps = [
-    ["Native shell", "Build our own Android app to the APK contract and pair it with KumiShift on the emulator (6 staff claims)"],
+    ["Native shell", "Build our own Android app to the APK contract and pair it with R-Shift on the emulator (6 staff claims)"],
     ["Layout pass", "Match the 8 vendor screens and 14 store screenshots field by field"],
     ["Review-derived rules", "Overlap check, request comments, consent screen, notification list, forgot-password form"],
     ["AI help chat", "Generative help, as the vendor added in 2024-06"],

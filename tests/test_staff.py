@@ -33,7 +33,7 @@ def test_request_overwrite(client, con, password):
     browser_login(client, login, password)
     page = client.get(f"/staffpage/request?month={NEXT}").text
     assert 'class="req-list"' in page and "申請する" in page and "下書き" in page  # the no-draft note
-    from kumishift import timeutil as T
+    from rshift import timeutil as T
     import datetime as dt
     for d in T.month_days(NEXT)[:7]:
         k = d.isoformat()
@@ -71,7 +71,7 @@ def test_request_overwrite(client, con, password):
 
 # S-3
 def test_confirm_gate(client, con, password):
-    from kumishift.engine import monthly
+    from rshift.engine import monthly
     st = store_id(con)
     monthly.build_and_solve(con, st, NEXT, time_limit=5)
     browser_login(client, "s0001", password)

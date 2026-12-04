@@ -54,7 +54,7 @@ def test_app_login_reused_or_unknown_tid(client, password):
 
 def test_app_login_expired_tid(client, password, monkeypatch):
     t = tid(client)
-    monkeypatch.setenv("KUMI_EPOCH", str(time.time() + 301))
+    monkeypatch.setenv("RSHIFT_EPOCH", str(time.time() + 301))
     assert app_login(client, t, "s0001", password)["result_code"] == "1"
 
 
@@ -78,7 +78,7 @@ def test_ticket_single_use(client, password):
 def test_ticket_expires(client, password, monkeypatch):
     t = tid(client)
     app_login(client, t, "s0001", password)
-    monkeypatch.setenv("KUMI_EPOCH", str(time.time() + 61))
+    monkeypatch.setenv("RSHIFT_EPOCH", str(time.time() + 61))
     assert "不正なページ" in client.get(f"/staffpage/?transactionid={t}&is_app=1").text
 
 
@@ -86,13 +86,13 @@ def test_ticket_expires(client, password, monkeypatch):
 def test_relogin_marker(client, password, monkeypatch):
     browser_login(client, "s0001", password)
     assert client.get("/staffpage/home").status_code == 200
-    monkeypatch.setenv("KUMI_EPOCH", str(time.time() + 1801))
+    monkeypatch.setenv("RSHIFT_EPOCH", str(time.time() + 1801))
     r = client.get("/staffpage/request", follow_redirects=False)
     assert r.status_code == 302 and "?relogin=1" in r.headers["location"]
     mgr = make_client()
-    monkeypatch.delenv("KUMI_EPOCH")
+    monkeypatch.delenv("RSHIFT_EPOCH")
     browser_login(mgr, "tokyo01", password)
-    monkeypatch.setenv("KUMI_EPOCH", str(time.time() + 1801))
+    monkeypatch.setenv("RSHIFT_EPOCH", str(time.time() + 1801))
     m = mgr.get("/mgr/home", follow_redirects=False)  # managers fall back to the login page with the same marker
     assert m.headers["location"] == "/?relogin=1"
     assert "再度ログイン" in mgr.get(m.headers["location"]).text
@@ -100,13 +100,13 @@ def test_relogin_marker(client, password, monkeypatch):
 
 # E-6
 def test_maintenance(client, password, monkeypatch):
-    monkeypatch.setenv("KUMI_NOW", "2026-12-04T03:00:00")
+    monkeypatch.setenv("RSHIFT_NOW", "2026-12-04T03:00:00")
     r = client.get("/")
     assert r.status_code == 503 and "メンテナンス" in r.text
     assert client.post("/frontparts/login_check.php", data={"mode": "login_app"}).json()["result_code"] == "9"
-    monkeypatch.setenv("KUMI_NOW", "2026-12-04T04:00:00")
+    monkeypatch.setenv("RSHIFT_NOW", "2026-12-04T04:00:00")
     assert client.get("/").status_code == 200
-    monkeypatch.setenv("KUMI_NOW", "2026-12-04T01:59:00")
+    monkeypatch.setenv("RSHIFT_NOW", "2026-12-04T01:59:00")
     assert client.get("/").status_code == 200
 
 
@@ -151,7 +151,7 @@ def test_shell_simulator(client, password, monkeypatch):
     assert sh.login()["result_code"] == "0"
     assert sh.log[-1]["step"] == "page" and "/staffpage/" in sh.url
     # idle expiry: the shell sees ?relogin=, auto-logs in with the stored credentials and lands on the page
-    monkeypatch.setenv("KUMI_EPOCH", str(time.time() + 1801))
+    monkeypatch.setenv("RSHIFT_EPOCH", str(time.time() + 1801))
     html = sh.tap("/staffpage/messages")
     steps = [x["step"] for x in sh.log]
     assert "relogin" in steps and html and "連絡事項" in html

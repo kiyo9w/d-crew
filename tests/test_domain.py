@@ -12,7 +12,7 @@ def _unit(con, code):
 
 # D-1
 def test_kenmu_level(con):
-    from kumishift.domain import kenmu_level, recompute_kenmu
+    from rshift.domain import kenmu_level, recompute_kenmu
     tokyo, yoko, osaka = store_id(con, "S001"), store_id(con, "S002"), store_id(con, "S003")
     assert kenmu_level(con, tokyo, tokyo) == 0
     assert kenmu_level(con, tokyo, yoko) == 2    # 東京 / 神奈川 share the 関東 area
@@ -40,7 +40,7 @@ def test_kenmu_level(con):
 
 # D-2
 def test_required_rows(con):
-    from kumishift.domain import counts_to_rows, person_hours, rows_to_counts
+    from rshift.domain import counts_to_rows, person_hours, rows_to_counts
     rows = [{"start_min": 540, "end_min": 1080}, {"start_min": 600, "end_min": 780}, {"start_min": 660, "end_min": 720}]
     c = rows_to_counts(rows)
     assert c[540 // 15] == 1 and c[600 // 15] == 2 and c[660 // 15] == 3 and c[720 // 15] == 2 and c[780 // 15] == 1 and c[1080 // 15] == 0
@@ -54,7 +54,7 @@ def test_required_rows(con):
 # D-3
 def test_overnight_times(con, client, password):
     from conftest import browser_login
-    from kumishift import timeutil as T
+    from rshift import timeutil as T
     assert T.parse_hm("29:00") == 1740 and T.parse_hm("5:00") == 300
     assert T.fmt_hm(1740) == "29:00" and T.fmt_hm(1395) == "23:15"
     osaka = store_id(con, "S003")
@@ -69,7 +69,7 @@ def test_overnight_times(con, client, password):
 
 # D-7
 def test_leave_counts(con):
-    from kumishift.domain import leave_counts
+    from rshift.domain import leave_counts
     tokyo = store_id(con, "S001")
     e = con.execute("SELECT id FROM employee WHERE home_store_id=? ORDER BY code LIMIT 1", (tokyo,)).fetchone()[0]
     paid = con.execute("SELECT id FROM holiday_type WHERE tenant_id=1 AND code='有'").fetchone()[0]

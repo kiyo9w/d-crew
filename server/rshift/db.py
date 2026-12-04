@@ -160,7 +160,7 @@ _local = threading.local()
 
 
 def db_path() -> str:
-    return os.environ.get("KUMI_DB", os.path.join(os.path.dirname(__file__), "..", "..", "data", "kumishift.sqlite"))
+    return os.environ.get("RSHIFT_DB", os.path.join(os.path.dirname(__file__), "..", "..", "data", "rshift.sqlite"))
 
 
 def connect(path: str | None = None) -> sqlite3.Connection:

@@ -1,7 +1,7 @@
 # REA-TASK — `rshift`
 
 - **status**: `done (Goal C rebuild verified)`
-- **next step**: `none required; optional: drive the real Android shell (emulator) against KumiShift via the pairing QR, or deepen should-have items (O-10 actuals UI)`
+- **next step**: `none required; optional: drive the real Android shell (emulator) against R-Shift via the pairing QR, or deepen should-have items (O-10 actuals UI)`
 - **category**: `web`
 - **target**: R-Shift / アールシフト (OM Network) — enterprise retail shift-optimization SaaS + staff app
 - **bundle_id / package**: `https://www.rshift.jp/` · tenants `*.app.rshift.jp` · iOS `jp.co.omnetwork.R-ShiftApp` (id1567166753, 1.0.22) · Android `jp.co.omnetwork.R_ShiftApp` (1.0.21 / 25)
@@ -9,7 +9,7 @@
 - **location**: `https://www.rshift.jp/`; APKs in `artifacts/apk/` (gitignored)
 - **sha256**: base.apk 1.0.21 `bfd8636143638fcf2bdcbd661778483e3f4410652c035f602f6caa5a8ec313f8`; XAPK `66e1958fab96d566e506da7e2933d11130b6578d213a8d01c1f9a2685a044cc0`; others in [`evidence/public-recon/2026-12-04/artifact-digests.txt`](evidence/public-recon/2026-12-04/artifact-digests.txt)
 - **signature**: APK v2+v3, signer `82e8a8338dab7eea3925a585107b7c075e93f3eaa7bc1f7b7cb7c5c6ca1d7d5b`, Play SourceStamp `3257d599…` ([`evidence/apk/signing-verification.txt`](evidence/apk/signing-verification.txt))
-- **goal**: `A` done; `B` ([`docs/SPEC.md`](docs/SPEC.md)) done; `C` KumiShift rebuild done and verified
+- **goal**: `A` done; `B` ([`docs/SPEC.md`](docs/SPEC.md)) done; `C` R-Shift rebuild done and verified
 - **route**: `web` (public recon + crawl) → `android` (REA `inspect_android_package` / class / method)
 - **scope**: Whole-product reachability estimate from public evidence only
 
@@ -22,6 +22,6 @@
 - [x] `4 TRACE` — Staff plane traced end to end (QR → login handshake → WebView → push/deep links); manager/engine planes traced only through vendor text and screenshots (server-side)
 - [x] `5 REPORT` — [`docs/00-feasibility.md`](docs/00-feasibility.md) (faithful replica ≈39 % after mining everything public, headroom ≈41 %; know-what ≈58 %), plane docs 01–05, [`docs/EVIDENCE-LEDGER.md`](docs/EVIDENCE-LEDGER.md) E-01…E-24
 - [x] `6 SPEC` — [`docs/SPEC.md`](docs/SPEC.md) (12 sections, every rule cites its evidence or is marked as our design) and [`docs/PARITY-CHECKLIST.md`](docs/PARITY-CHECKLIST.md) (44 items, 43 must-have, across planes E/D/O/S/M) written before code
-- [x] `6 BUILD` — KumiShift clean-room rebuild in `server/` (FastAPI + Jinja2 + SQLite + OR-Tools CP-SAT), code commit `968cae6`
+- [x] `6 BUILD` — R-Shift clean-room rebuild in `server/` (FastAPI + Jinja2 + SQLite + OR-Tools CP-SAT), code commit `968cae6`
 - [x] `6 VERIFY` — `scripts/verify.sh` run 1 and run 2 back to back at `968cae6`, clean tree: pytest 50/50, HTTP shell replay `result_code 0`, Playwright UI walk 15/15, hygiene clean ([`evidence/verify/run-1/SUMMARY.txt`](evidence/verify/run-1/SUMMARY.txt), [`run-2`](evidence/verify/run-2/SUMMARY.txt)); all 44 checklist items ticked by `scripts/tick_parity.py` from the recorded reports
 - [x] `7 REPO` — Local commits; `CATALOG.md` row updated

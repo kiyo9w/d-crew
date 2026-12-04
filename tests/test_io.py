@@ -98,10 +98,10 @@ def test_attendance_actuals(client, con, password):
     browser_login(client, "tokyo01", password)
     e = con.execute("SELECT id, code FROM employee WHERE home_store_id=? ORDER BY code LIMIT 1", (store_id(con),)).fetchone()
     s = con.execute("SELECT date, start_min, end_min FROM shift WHERE employee_id=? AND date LIKE '2026-11%' AND start_min IS NOT NULL ORDER BY date LIMIT 1", (e[0],)).fetchone()
-    from kumishift import timeutil as T
+    from rshift import timeutil as T
     page = upload(client, "attendance", "a.csv", csv_bytes([["従業員コード", "日付", "出勤", "退勤"], [e[1], s[0], T.fmt_hm(s[1]), T.fmt_hm(s[2] + 30)]]))
     assert "1件を取り込みました" in page
-    from kumishift.io_files import plan_vs_actual
+    from rshift.io_files import plan_vs_actual
     row = next(r for r in plan_vs_actual(con, store_id(con), "2026-11") if r["code"] == e[1] and r["date"] == s[0])
     assert row["diff_min"] == 30
     assert "予実管理" in client.get("/mgr/actual?month=2026-11").text

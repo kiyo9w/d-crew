@@ -1,11 +1,11 @@
-# KumiShift — clean-room specification (Goal C)
+# R-Shift — clean-room specification (Goal C)
 
-KumiShift is a clean-room retail shift-optimization SaaS. It reproduces R-Shift's **observable** behavior and contracts as documented in `docs/01–04`. Every rule is tagged by where it comes from:
+R-Shift is a clean-room retail shift-optimization SaaS. It reproduces R-Shift's **observable** behavior and contracts as documented in `docs/01–04`. Every rule is tagged by where it comes from:
 
 - `[E-xx]`: evidence ledger entry (vendor-observed behavior).
 - `[D]`: our own design choice, used where the vendor's behavior is UNKNOWN.
 
-No vendor code, assets, logos or trademarks are used. Brand: **KumiShift** (組 = crew). Teal palette, original SVG mark.
+No vendor code, assets, logos or trademarks are used. Brand: **R-Shift** (組 = crew). Teal palette, original SVG mark.
 
 ## 1. Planes
 
@@ -27,7 +27,7 @@ No vendor code, assets, logos or trademarks are used. Brand: **KumiShift** (組 
 - **Maintenance window** per tenant (`maint_enabled`, default 02:00–04:00, tenant timezone `Asia/Tokyo`).
   - Inside the window every tenant route returns `503` with a maintenance page.
   - `login_check.php` instead returns JSON `result_code "9"` [D: vendor code unknown].
-  - A clock override (`KUMI_NOW`) exists for tests.
+  - A clock override (`RSHIFT_NOW`) exists for tests.
 - **IP allow-list** per tenant (optional CIDR list). A browser request from outside the list gets `403` with 「この端末からはアクセス出来ません」. Sessions created by the app login (`is_app=1`) are exempt [E-07 vendor reply].
 
 ## 3. App and browser login contract `[E-14, E-15]`

@@ -54,7 +54,7 @@ def main(argv=None) -> int:
     ap.add_argument("--base", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--password", required=True)
-    ap.add_argument("--today", required=True, help="tenant 'today' (YYYY-MM-DD), matches the server's KUMI_NOW")
+    ap.add_argument("--today", required=True, help="tenant 'today' (YYYY-MM-DD), matches the server's RSHIFT_NOW")
     a = ap.parse_args(argv)
     base, out, pw = a.base.rstrip("/"), Path(a.out), a.password
     out.mkdir(parents=True, exist_ok=True)

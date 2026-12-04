@@ -12,14 +12,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "server"))
 sys.path.insert(0, str(ROOT / "scripts"))
 NOON = "2026-12-04T12:00:00"  # a Friday, outside the 02:00–04:00 maintenance window
-os.environ["KUMI_NOW"] = NOON
-os.environ.pop("KUMI_EPOCH", None)
+os.environ["RSHIFT_NOW"] = NOON
+os.environ.pop("RSHIFT_EPOCH", None)
 
 
 @pytest.fixture(scope="session")
 def template_db(tmp_path_factory):
-    from kumishift import seed
-    p = tmp_path_factory.mktemp("tpl") / "kumishift.sqlite"
+    from rshift import seed
+    p = tmp_path_factory.mktemp("tpl") / "rshift.sqlite"
     seed.seed(str(p))
     con = sqlite3.connect(p)
     con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
@@ -29,20 +29,20 @@ def template_db(tmp_path_factory):
 
 @pytest.fixture
 def db_path(template_db, tmp_path, monkeypatch):
-    p = tmp_path / "kumishift.sqlite"
+    p = tmp_path / "rshift.sqlite"
     src, dst = sqlite3.connect(template_db), sqlite3.connect(p)
     src.backup(dst)
     src.close()
     dst.close()
-    monkeypatch.setenv("KUMI_DB", str(p))
-    monkeypatch.setenv("KUMI_NOW", NOON)
-    monkeypatch.delenv("KUMI_EPOCH", raising=False)
+    monkeypatch.setenv("RSHIFT_DB", str(p))
+    monkeypatch.setenv("RSHIFT_NOW", NOON)
+    monkeypatch.delenv("RSHIFT_EPOCH", raising=False)
     return str(p)
 
 
 @pytest.fixture
 def con(db_path):
-    from kumishift import db
+    from rshift import db
     c = db.connect(db_path)
     yield c
     c.close()
@@ -50,7 +50,7 @@ def con(db_path):
 
 def make_client(host="demo.localhost"):
     from fastapi.testclient import TestClient
-    from kumishift.app import app
+    from rshift.app import app
     return TestClient(app, base_url=f"http://{host}")
 
 
@@ -61,7 +61,7 @@ def client(db_path):
 
 @pytest.fixture
 def password():
-    from kumishift import seed
+    from rshift import seed
     return seed.PASSWORD
 
 

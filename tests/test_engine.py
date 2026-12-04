@@ -17,8 +17,8 @@ DAY = "2027-01-08"         # a Friday
 @pytest.fixture(scope="module")
 def planned(template_db, tmp_path_factory):
     """Copy of the seed with a locked manual cell, then one monthly solve of Tokyo for MONTH."""
-    from kumishift import db
-    from kumishift.engine import monthly
+    from rshift import db
+    from rshift.engine import monthly
     p = tmp_path_factory.mktemp("planned") / "k.sqlite"
     src, dst = sqlite3.connect(template_db), sqlite3.connect(p)
     src.backup(dst)
@@ -91,7 +91,7 @@ def test_monthly_consecutive_interval_pairs_locked(planned):
 
 
 def test_monthly_labor_rules_clean(planned):
-    from kumishift.engine import rules
+    from rshift.engine import rules
     v = rules.check_store_month(planned["con"], planned["store"], MONTH)
     assert not [x for x in v if x["code"] in ("R01", "R02", "R03", "R05", "R06", "R07")], v[:5]
 
@@ -108,7 +108,7 @@ def test_monthly_http_button(client, con, password):
 # ---------------- O-2 / O-3 daily ----------------
 @pytest.fixture(scope="module")
 def daily_run(planned):
-    from kumishift.engine import daily
+    from rshift.engine import daily
     k = daily.solve_day(planned["con"], planned["store"], DAY, time_limit=10)
     return k
 
@@ -174,8 +174,8 @@ def test_daily_register_rotation(planned, daily_run):
 
 def test_daily_priority_under_shortage(planned):
     """Remove 40 % of the day's staff; the rank-1 task must keep a higher fill rate than the rank-3 task."""
-    from kumishift.domain import required_counts_for_date
-    from kumishift.engine import daily
+    from rshift.domain import required_counts_for_date
+    from rshift.engine import daily
     con, st = planned["con"], planned["store"]
     date = "2027-01-15"
     ids = [r[0] for r in con.execute("SELECT id FROM shift WHERE store_id=? AND date=? AND start_min IS NOT NULL ORDER BY id", (st, date))]
@@ -198,8 +198,8 @@ def test_daily_priority_under_shortage(planned):
 
 
 def test_breaks(planned, daily_run):
-    from kumishift import timeutil as T
-    from kumishift.engine import daily
+    from rshift import timeutil as T
+    from rshift.engine import daily
     con, st = planned["con"], planned["store"]
     shifts = {r[0]: (r[1], r[2], r[3]) for r in con.execute("SELECT employee_id, start_min, end_min, break_min FROM shift WHERE store_id=? AND date=? AND start_min IS NOT NULL", (st, DAY))}
     brk = {a["employee_id"]: a for a in _asg(con, st, DAY) if a["kind"] == "break"}
@@ -215,7 +215,7 @@ def test_breaks(planned, daily_run):
         daily.solve_day(con, st, DAY, time_limit=8)
         rows = _asg(con, st, DAY)
         dept = con.execute("SELECT id FROM department WHERE store_id=? AND name='共通'", (st,)).fetchone()[0]
-        from kumishift.domain import required_counts_for_date
+        from rshift.domain import required_counts_for_date
         tasks = [r[0] for r in con.execute("SELECT id FROM task WHERE store_id=?", (st,))]
         tot = [sum(required_counts_for_date(con, st, dept, dt.date.fromisoformat(DAY), t)[s] for t in tasks) for s in range(120)]
         nz = sorted(v for v in tot if v)
@@ -234,7 +234,7 @@ def test_breaks(planned, daily_run):
 
 # ---------------- O-4 easy setup ----------------
 def test_easy_setup(con):
-    from kumishift.engine import easy_setup
+    from rshift.engine import easy_setup
     st = store_id(con)
     dept = con.execute("SELECT id FROM department WHERE store_id=? AND name='共通'", (st,)).fetchone()[0]
     con.execute("DELETE FROM required_row WHERE store_id=? AND task_id IS NULL", (st,))
@@ -245,7 +245,7 @@ def test_easy_setup(con):
     for dtp in res["required_day_types"]:
         assert con.execute("SELECT COUNT(*) FROM required_row WHERE store_id=? AND day_type=? AND task_id IS NULL", (st, dtp)).fetchone()[0] > 0
     assert res["patterns"] and all(p["share"] >= 5 for p in res["patterns"])
-    from kumishift import timeutil as T
+    from rshift import timeutil as T
     have = {(r[0], r[1]) for r in con.execute("SELECT start_min, end_min FROM shift_pattern WHERE store_id=?", (st,))}
     for p in res["patterns"]:
         assert (T.parse_hm(p["start"]), T.parse_hm(p["end"])) in have
@@ -261,7 +261,7 @@ def test_easy_setup(con):
 
 # ---------------- O-5 register forecast ----------------
 def test_register_forecast(con):
-    from kumishift.engine import forecast
+    from rshift.engine import forecast
     st = store_id(con)
     d = dt.date(2026, 12, 11)
     plan = forecast.plan_registers(con, st, [d])
@@ -280,7 +280,7 @@ def test_register_forecast(con):
 
 # ---------------- O-7 diagnosis ----------------
 def test_diagnosis(con):
-    from kumishift.engine import reports
+    from rshift.engine import reports
     st = store_id(con)
     r = reports.diagnosis(con, st, "2026-11")
     assert set(r["components"]) == {"coverage", "surplus", "requests", "compliance", "fairness"}
@@ -293,9 +293,9 @@ def test_diagnosis(con):
 
 # ---------------- O-8 task-hours table ----------------
 def test_task_hours_table(con):
-    from kumishift.domain import person_hours, required_counts_for_date
-    from kumishift.engine import daily, reports
-    from kumishift import timeutil as T
+    from rshift.domain import person_hours, required_counts_for_date
+    from rshift.engine import daily, reports
+    from rshift import timeutil as T
     st = store_id(con)
     day = "2026-11-20"
     daily.solve_day(con, st, day, time_limit=5)
@@ -317,7 +317,7 @@ def test_task_hours_table(con):
 
 # ---------------- O-9 skill check ----------------
 def test_skill_check(con):
-    from kumishift.domain import band, skill_check
+    from rshift.domain import band, skill_check
     st = store_id(con)
     sc = skill_check(con, st, "2026-11")
     assert sc["rows"] and len(sc["days"]) == 30

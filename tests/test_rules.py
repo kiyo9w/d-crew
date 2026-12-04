@@ -42,7 +42,7 @@ def fixture(con):
 
 
 def test_each_rule_detected(con):
-    from kumishift.engine import rules
+    from rshift.engine import rules
     st, (e1, e2, e3, e4, e5, e6, e7, e8) = fixture(con)
     v = rules.check_store_month(con, st, MONTH)
     got = {(x["code"], x["employee_id"]) for x in v}
@@ -56,7 +56,7 @@ def test_each_rule_detected(con):
 
 
 def test_rule_toggle_and_param(con):
-    from kumishift.engine import rules
+    from rshift.engine import rules
     st, (e1, *_rest) = fixture(con)
     con.execute("UPDATE labor_rule SET enabled=0 WHERE tenant_id=1 AND code='R08'")
     con.execute("UPDATE labor_rule SET param=600 WHERE tenant_id=1 AND code='R01'")   # 10h daily cap
@@ -65,7 +65,7 @@ def test_rule_toggle_and_param(con):
 
 
 def test_rollup(con):
-    from kumishift.engine import rules
+    from rshift.engine import rules
     st, _ = fixture(con)
     roll = {r["store"]: r for r in rules.rollup(con, 1, MONTH)}
     assert set(roll) == {"東京", "横浜", "大阪"}

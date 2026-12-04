@@ -1,4 +1,4 @@
-# KumiShift live demo
+# R-Shift live demo
 
 The deck is `presentation/rshift-reverse-engineering.pptx` (20 slides). This is the click path for slide 20.
 
@@ -10,7 +10,7 @@ From `targets/web/rshift`:
 scripts/run.sh
 ```
 
-First run seeds `data/kumishift.sqlite` and plans the current month (about 40 s). Later runs reuse it. `RESEED=1 scripts/run.sh` rebuilds from scratch.
+First run seeds `data/rshift.sqlite` and plans the current month (about 40 s). Later runs reuse it. `RESEED=1 scripts/run.sh` rebuilds from scratch.
 
 Server: `http://demo.localhost:8077/` (second tenant: `http://kita.localhost:8077/`). A bare `localhost` host is rejected with `403 Access Denied: Invalid Tenant`.
 

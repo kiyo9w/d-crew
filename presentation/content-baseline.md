@@ -5,7 +5,7 @@ Every number on a slide comes from this table. Update it first, then the deck.
 - **Audience:** internal review of the reverse-engineering work. Delivery language: English, with Japanese product terms kept verbatim.
 - **Spine:** Public evidence lets us *know* 58 % of R-Shift and *replicate* 39 %. We rebuilt and verified 29 %, which is 75 % of that ceiling. The rest is either on the next-push list or never leaves the vendor's servers.
 - **Visual truth:**
-  - KumiShift palette from `server/kumishift/static/kumi.css`: teal `#13968f`, deep `#0b3f3d`, rail `#24343a`, ink `#1d2a30`, bands `#d9534f / #f39a2b / #6fb3ea / #2f7fd8`.
+  - R-Shift palette from `server/rshift/static/rshift.css`: teal `#13968f`, deep `#0b3f3d`, rail `#24343a`, ink `#1d2a30`, bands `#d9534f / #f39a2b / #6fb3ea / #2f7fd8`.
   - Vendor screens appear only as evidence crops from PR TIMES images (`evidence/public-recon/2026-12-04/manager-ui-screens-prtimes.jpg`).
 
 ## Capability status

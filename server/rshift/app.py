@@ -1,4 +1,4 @@
-"""KumiShift server: edge middleware, app/browser login contract, route registration (SPEC §2–3)."""
+"""R-Shift server: edge middleware, app/browser login contract, route registration (SPEC §2–3)."""
 from __future__ import annotations
 
 import ipaddress
@@ -18,7 +18,7 @@ from .db import one
 HERE = Path(__file__).parent
 templates = Jinja2Templates(directory=str(HERE / "templates"))
 templates.env.globals.update(fmt=T.fmt_hm, wd_ja=T.WEEKDAY_JA)
-BASE_DOMAIN = os.environ.get("KUMI_BASE_DOMAIN", "localhost")
+BASE_DOMAIN = os.environ.get("RSHIFT_BASE_DOMAIN", "localhost")
 
 INVALID_PAGE = "<!doctype html><meta charset=utf-8><title>エラー</title><p>不正なページです。もう一度ログインしてください。</p>"
 
@@ -42,7 +42,7 @@ def in_maintenance(t: dict) -> bool:
 
 def client_ip(request: Request) -> str:
     xff = request.headers.get("x-forwarded-for")
-    if xff and os.environ.get("KUMI_TRUST_XFF", "1") == "1":
+    if xff and os.environ.get("RSHIFT_TRUST_XFF", "1") == "1":
         return xff.split(",")[0].strip()
     return request.client.host if request.client else "0.0.0.0"
 
@@ -86,7 +86,7 @@ class EdgeMiddleware(BaseHTTPMiddleware):
         return await call_next(request)
 
 
-app = FastAPI(title="KumiShift", docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="R-Shift", docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(EdgeMiddleware)
 app.mount("/static", StaticFiles(directory=str(HERE / "static")), name="static")
 

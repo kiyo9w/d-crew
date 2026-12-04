@@ -1,4 +1,4 @@
-# KumiShift (R-Shift clean-room, Goal C) — Parity Checklist
+# R-Shift (R-Shift clean-room, Goal C) — Parity Checklist
 
 - **Specification:** [`SPEC.md`](SPEC.md). **Evidence:** [`EVIDENCE-LEDGER.md`](EVIDENCE-LEDGER.md)
 - **Completion rule:** every `must-have` passes in **two consecutive verification runs** with no code edits between them.

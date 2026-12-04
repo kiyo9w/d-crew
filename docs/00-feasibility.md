@@ -1,16 +1,20 @@
 # R-Shift (アールシフト): how far can public reverse engineering reach?
 
-Recon date: 2026-12-04. Mode: public, unauthenticated, static first. No tenant enumeration, no login attempts, no form submissions, no APK/PDF downloads (both are queued below for owner approval).
+Recon date: 2026-12-04. Mode: public, unauthenticated, static first. No tenant enumeration, no login attempts, no form submissions.
+
+**Update (same day, second pass):** the owner approved mining everything public. The Android APK (Play 1.0.21 + the owner's 1.0.19 XAPK, both verified vendor-signed), the brochure PDF, all 99 PR TIMES releases + 378 images, the full site crawl (319 pages), 35 Play reviews with developer replies and the 2016 intro video are now mined. Per-plane detail: [01 staff app](01-staff-app.md), [02 manager plane](02-manager-plane.md), [03 engine](03-engine.md), [04 integrations & infra](04-integrations-infra.md), [05 corpus inventory](05-public-corpus.md).
 
 ## Verdict
 
 Two different questions sit under "how much can we reach". Public text answers the first one well and the second one poorly.
 
-| Axis | Now (read so far) | Ceiling with all public sources mined | Meaning |
-| --- | --- | --- | --- |
-| **A. Know what it does** (workflows, features, problem class) | ≈ 50 % | **≈ 58 %** | Enough to write a credible SPEC of the same product category. |
-| **B. Replicate it faithfully** (behavior + UI + engine output, each item citable) | **≈ 30 %** | **≈ 40 %** | The number for "as close to the live product as possible". |
+| Axis | First pass | **After mining everything public** | Remaining public headroom | Meaning |
+| --- | --- | --- | --- | --- |
+| **A. Know what it does** (workflows, features, problem class) | ≈ 50 % | **≈ 58 %** | ≈ 60 % | Enough to write a credible SPEC of the same product category. |
+| **B. Replicate it faithfully** (behavior + UI + engine output, each item citable) | ≈ 30 % | **≈ 39 %** | ≈ 41 % | The number for "as close to the live product as possible". |
 | Hypothetical paid trial | — | ≈ 65–70 % on B | **Excluded.** Trial is only for real retail/service operators and its terms forbid analysis (§14-2) and disclosure (§9). Even then it is black-box: the server never sends code. |
+
+The second pass landed within 1–2 points of the predicted ceiling: public sources are now essentially exhausted. What moved B by 9 points: the APK's full login/session contract (+1.6), eight real manager screenshots with field names, the org hierarchy and priority masters (+4.2), engine I/O for AIかんたん設定 and register opening (+1.3), CSV/Excel upload and SAML facts (+0.9), and stack/ops/incident facts (+0.8).
 
 The first version of this report quoted ≈ 30 % as "reachable from public evidence". That number really scored axis B **from what had been read**. About 70 of 99 releases, the case-study page and the brochure were unmined, so the public ceiling is ≈ 40 %, not 36–38 %.
 
@@ -24,7 +28,7 @@ The first version of this report quoted ≈ 30 % as "reachable from public evide
 
 ## What R-Shift is (CONFIRMED, public)
 
-- Vendor: オーエムネットワーク株式会社 (OM Network, Niigata; ~62 staff, ~25 in-house engineers). Sibling products: R-Kintai (attendance), R-Board (AI BI, React + FastAPI, built with Claude Code), R-Base (core; AS/400 legacy). `prtimes 98, 102, 163`
+- Vendor: オーエムネットワーク株式会社 (OM Network, Niigata; 73 staff per the 2025 recruit page, 100 % in-house development). Sibling products: R-Kintai (attendance), R-Board (AI BI, React + FastAPI, built with Claude Code), R-Base (core; AS/400 legacy). `prtimes 98, 102, 163`
 - Claims: 25,000 stores, 700,000 users, 7 years "No.1" among retailers with 1,000+ IDs (TSR survey), average 172 stores per customer. `index.html`, `prtimes 103`
 - Pricing: from ¥100k/month; examples include a 500-staff supermarket at ¥350k, 1,500-staff fitness at ¥750k, a 300-seat call center at ¥240k, and 700-staff amusement at ¥500k. The initial fee is quoted separately. `index.html #plan`
 - Customers: PPIH/Don Quijote ("シフコン", 100k+ IDs), Loft, Round1, Seijo Ishii, Yamada, Joshin (8,500 staff), Denny's, KDDI Evolva, Tokyu Store, Geo, Alpen and others. `index.html`, `prtimes 162, 154, 174`
@@ -37,18 +41,18 @@ Weights reflect each plane's share of the product a customer pays for.
 | # | Plane | Weight | Public evidence | Reach | Status |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Marketing site (WordPress, `www.rshift.jp`) | 3 % | Full HTML, sitemap (175 blog + 48 posts), FAQ, EN LP | 95 % | CONFIRMED. Low value. |
-| 2 | Staff app: request shifts, view confirmed shift, daily task schedule, notices, push, vacancy calls, QR tenant pairing | 12 % | 14 store screenshots, 73 iOS reviews (+Play reviews), store metadata, spec page | 65 % | Mostly INFERRED (see §Staff app) |
-| 3 | Manager / HQ web app: monthly grid, daily task timeline, labor-law warnings, cross-store help, vacancy broadcast, messages, Excel/CSV export, 800 settings | 35 % | 16 named features (`/product/`), about 10 low-res UI images in releases, case-study prose, a 10-year-old YouTube intro, FAQ | 20 % | Mostly UNKNOWN in detail |
-| 4 | Optimization engine: monthly auto-create (fastest 1 min), daily task auto-assign, checkout-lane forecast from POS, AIかんたん設定 (infer settings from past shifts), シフト診断 (100-point score) | 25 % | Objective and constraint classes, timing numbers, a BrainPad PoC note, the solver family (math optimization, not LLM) | 35 % | Class CONFIRMED; internals UNKNOWN |
-| 5 | Integrations and tenancy: any-vendor attendance link, POS link, HR import, SSO, priority bulk import, concurrent-post auto-correction, R-Kintai payroll export | 15 % | Feature names and one-line release blurbs only; no file formats | 12 % | UNKNOWN |
-| 6 | Infra and ops | 5 % | CT log, response headers, ops release, reviews | 40 % | Partly CONFIRMED |
-| | **Weighted total** | 100 % | | **≈ 30 %** | |
+| 2 | Staff app: request shifts, view confirmed shift, daily task schedule, notices, push, vacancy calls, QR tenant pairing | 12 % | Decompiled APK (login handshake, form fields, session markers, push payload, deep links, PPIH portal switch), 14 store screenshots, 73 iOS + 35 Play reviews with vendor replies | 65 → **78 %** | Shell CONFIRMED; post-login HTML screens UNKNOWN |
+| 3 | Manager / HQ web app: monthly grid, daily task timeline, labor-law warnings, cross-store help, vacancy broadcast, messages, Excel/CSV export, 800 settings | 35 % | 17 named features, 8 real screenshots with field names (人員配置チェック, 必要人時タイムライン, 作業別人時管理表, AIかんたん設定, skill map, leave popover), 4-level org model, ◎○△×-priority masters, 2016 video, brochure | 20 → **32 %** | Layout of ~8 screens CONFIRMED; ~760 settings, rules, most dialogs UNKNOWN |
+| 4 | Optimization engine: monthly auto-create (fastest 1 min), daily task auto-assign, checkout-lane forecast from POS, AIかんたん設定, シフト診断 | 25 % | Objective/constraint classes, I/O of each engine function, hourly register rotation, AIかんたん設定 outputs, timing numbers | 35 → **40 %** | Class + I/O CONFIRMED; weights, solver, formula UNKNOWN |
+| 5 | Integrations and tenancy | 15 % | CSV/Excel bulk uploads named, configurable payroll CSV, R-Kintai SAML 2.0, mail platform; still no file layouts | 12 → **18 %** | Mostly UNKNOWN in format |
+| 6 | Infra and ops | 5 % | CT log, edge gate, PHP endpoints, AWS, company stack, ops team/SLA, maintenance window, incidents, client spec | 40 → **55 %** | Mostly CONFIRMED |
+| | **Weighted total** | 100 % | | 30 → **≈ 39 %** | |
 
-Calculation (axis B, now): 0.03×95 + 0.12×65 + 0.35×20 + 0.25×35 + 0.15×12 + 0.05×40 = **30.3 %**.
+Calculation (axis B, after mining): 0.03×95 + 0.12×78 + 0.35×32 + 0.25×40 + 0.15×18 + 0.05×55 = 2.85 + 9.36 + 11.20 + 10.00 + 2.70 + 2.75 = **38.9 %**.
 
-Axis B ceiling, assuming everything public is mined (APK, brochure PDF, remaining ~70 releases, case page with ~5 more UI screens, 175 blog columns, Play reviews, 2016 YouTube intro): staff 80, manager 35, engine 40, integrations 20, infra 45, marketing 95 → 2.9 + 9.6 + 12.3 + 10.0 + 3.0 + 2.3 = **≈ 40 %**.
+Remaining public headroom on B (≈ 41 %): staff 80 (store screenshots could be redrawn more carefully), manager 35 (a few case-page images), engine 42, integrations 20, infra 60.
 
-Axis A ceiling (know what it does): staff 90, manager 65, engine 55, integrations 35, infra 50, marketing 100 → 3.0 + 10.8 + 22.8 + 13.8 + 5.3 + 2.5 = **≈ 58 %**.
+Axis A (know what it does), after mining: marketing 100, staff 90, manager 62, engine 55, integrations 35, infra 60 → 3.0 + 10.8 + 21.7 + 13.75 + 5.25 + 3.0 = **≈ 58 %** (headroom ≈ 60 %).
 
 ## Compared with earlier targets
 
@@ -73,7 +77,7 @@ R-Shift is the only target missing both. On access it is the weakest in the cata
 - The marketing site is WordPress on Sakura (`webaccel.jp`). The REST API is disabled (`rest_disabled`).
 - Stack per job ads: PHP, JavaScript, Python, SQL Server, PostgreSQL, Windows/Linux, with AWS for new work. INFERRED: the current product is a long-lived PHP server-rendered app on SQL Server or PostgreSQL, behind CloudFront.
 
-### Staff app is a thin shell over server-rendered pages (INFERRED, high confidence)
+### Staff app is a thin shell over server-rendered pages (CONFIRMED by APK, see [01-staff-app.md](01-staff-app.md))
 
 The signals all point the same way:
 
@@ -90,9 +94,9 @@ The signals all point the same way:
   - White screens. `ios-app-store-reviews.json`
 - Overall rating 1.86/5 from 229 reviews. The reviews are a free, detailed behavior and bug spec for the staff plane.
 
-To confirm: static APK inspection would show the WebView and URL scheme, the QR payload format, the push SDK and any JS bridge. This is the one plane where the public route can reach about 80 %.
+Confirmed by the APK: 24 Kotlin classes, WebView + JS bridge, QR JSON `{name,url}`, FCM, `frontparts/login_check.php` transaction-ID handshake. One correction: 「このサイトは、スマホアプリに対応していません」 is the generic non-JSON-response error (usually a wrong connection URL), not a per-tenant capability switch.
 
-### Engine (class CONFIRMED, internals UNKNOWN)
+### Engine (class CONFIRMED, internals UNKNOWN; see [03-engine.md](03-engine.md))
 
 - "数理最適化" (mathematical optimization), with a BrainPad PoC. The stated goal is to minimize surplus staff while respecting peak/off-peak periods, days off, weekdays and labor conditions. `brainpad.co.jp case`
 - Daily task assignment (`prtimes 130`):
@@ -106,7 +110,7 @@ To confirm: static APK inspection would show the WebView and URL scheme, the QR 
 
 So a CP-SAT or MIP rebuild can match the **problem class** exactly. Matching R-Shift's **outputs** cannot be measured without their data, and the 300+ customer-specific rules are invisible.
 
-### Manager UI (partial)
+### Manager UI (partial; full detail in [02-manager-plane.md](02-manager-plane.md))
 
 - Named feature inventory (`/product/`): monthly auto-create, task auto-assign, request collection, help (borrow staff from other stores), labor-law rule warnings plus an HQ compliance rollup, vacancy broadcast, skills, attendance link, POS link, シフト診断 100-point score, AIかんたん設定, HR data link, break rules (mid-shift, avoid peak), analytics across stores, messaging, Excel/CSV export.
 - UI images (low-res, in `artifacts/raw/prtimg/`):
@@ -116,16 +120,16 @@ So a CP-SAT or MIP rebuild can match the **problem class** exactly. Matching R-S
   - AIかんたん設定 wizard;
   - task person-hours table;
   - leave-gap highlight on the monthly grid.
-- About 800 standard functions are claimed; around 40 can be named from public sources (about 5 %).
+- About 800 standard functions are claimed; around 40 can be named from public sources (about 5 %). Second pass added 8 real screenshots with field-level detail (人員配置チェック, 必要人時タイムライン, 作業別人時管理表, AIかんたん設定, skill map, leave popover).
 
 ## Escalation ladder
 
 | Step | Adds | New total | Cost / gate |
 | --- | --- | --- | --- |
-| 0. Done today (site, CT, stores, 175 release IDs, reviews) | | ≈ 30 % | none |
-| 1. Download Android APK from Google Play (official) and run REA `inspect_android_package` | Staff-plane shell truth: WebView URLs, QR payload, push, bridge | +3 → 33 % | Owner approval to download; Play on emulator or device |
-| 2. Fetch brochure `wp-content/uploads/2026/04/R-Shift_ご紹介資料.pdf` (1.48 MB, linked from the public `thank-you-download.php` without the form) | Likely 20–40 pages of screens and feature tables | +3–4 → 36 % | Owner approval. It sidesteps the lead form, so the owner should decide. |
-| 3. Mine the remaining ~70 releases, the case-study page (~5 more manager screens: monthly grid + warning dialog, daily task timeline), 175 blog columns, Google Play reviews, the 2016 YouTube intro | Manager-plane layout and workflow detail | +3–4 → ≈ 40 % | time only |
+| 0. First pass (site, CT, stores, 175 release IDs, reviews) | | ≈ 30 % | done |
+| 1. Android APK from Google Play + owner's XAPK, REA decompile | Staff-plane shell contract | +1.6 | **done** |
+| 2. Brochure PDF (16 pp.) | Roles, pricing tiers; fewer screens than hoped | +0.5 | **done** |
+| 3. All 99 releases + 378 images, 319-page crawl, Play reviews, 2016 video | Manager screens, masters, engine I/O, ops | +6.8 → **≈ 39 %** | **done** |
 | 4. Attend the public webinars or "体験会" | Live screen viewing | +5 | Requires registering as a prospective business customer; the owner would be misrepresenting themselves if not one |
 | 5. Paid trial (¥50k/30d or ¥100k/45d, 2 stores) | Real UI and engine outputs | → 65–70 % | **Not available**: eligibility is real operators only, and §14-2 bans analysis |
 | Hard ceiling (never public) | Engine source, tuning, 300+ customizations, file formats, tenant data | ~30 % of the product | |
@@ -143,4 +147,5 @@ If the owner wants Goal B/C, the defensible framing is **"a clean-room retail sh
 
 - No tenant names were guessed on `*.app.rshift.jp` or `*.stg/dev`; only the placeholder hosts `x.*`, `demo`, `www` were probed to read the gate response.
 - No login pages, no customer data, no forms submitted.
+- The APK was installed from Play on an emulator only to pull it; it was never opened against a tenant. The user-supplied XAPK was only inspected statically after its signer matched Play's. CryptService key material was not inspected.
 - Third-party review text is stored without author names.

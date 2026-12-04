@@ -1,0 +1,14 @@
+{% extends "staff/_layout.html" %}{% set active = "settings" %}
+{% block title %}設定{% endblock %}
+{% block body %}
+{% if msg %}<div class="flash">{{ msg }}</div>{% endif %}
+<form class="sp-card" method="post"><h3>プッシュ通知</h3><input type="hidden" name="action" value="notify">
+<label><input type="radio" name="notify" value="1" {{ 'checked' if emp.notify }}> 受け取る</label>　
+<label><input type="radio" name="notify" value="0" {{ 'checked' if not emp.notify }}> 受け取らない</label>
+<div><button class="btn" type="submit" style="margin-top:8px">保存</button></div></form>
+<form class="sp-card" method="post"><h3>パスワード変更</h3><input type="hidden" name="action" value="password">
+<label>現在のパスワード<br><input type="password" name="current" autocomplete="current-password" required></label><br>
+<label>新しいパスワード（8文字以上）<br><input type="password" name="new" minlength="8" autocomplete="new-password" required></label><br>
+<button class="btn primary" type="submit" style="margin-top:8px">変更する</button></form>
+<div class="sp-card">{% if is_app %}<a class="btn danger" href="native://logout">ログアウト</a>{% else %}<a class="btn danger" href="/logout">ログアウト</a>{% endif %}</div>
+{% endblock %}

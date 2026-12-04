@@ -1,0 +1,16 @@
+{% extends "mgr/_shell.html" %}
+{% block title %}連絡事項{% endblock %}
+{% block body %}
+<div class="grid2">
+<div class="card"><h2>スタッフへ連絡（{{ store.name }}）</h2><div class="bd"><form method="post"><input type="hidden" name="audience" value="staff">
+<input name="title" placeholder="件名" style="width:100%;margin-bottom:6px" required aria-label="件名"><textarea name="body" rows="4" style="width:100%" required aria-label="本文"></textarea>
+<button class="btn primary" style="margin-top:6px">送信</button></form></div></div>
+{% if is_hq %}<div class="card"><h2>本部から店舗へ連絡</h2><div class="bd"><form method="post"><input type="hidden" name="audience" value="managers">
+<select name="unit_id" style="width:100%;margin-bottom:6px" aria-label="宛先">{% for u in units %}<option value="{{ u.id }}">{{ '　' * (u.level - 1) }}{{ ['','ブロック','エリア','サブエリア','店舗'][u.level] }}：{{ u.name }}</option>{% endfor %}</select>
+<input name="title" placeholder="件名" style="width:100%;margin-bottom:6px" required aria-label="件名"><textarea name="body" rows="3" style="width:100%" required aria-label="本文"></textarea>
+<button class="btn primary" style="margin-top:6px">送信</button></form></div></div>{% endif %}
+</div>
+<table class="t" id="msgs"><thead><tr><th>日時</th><th>区分</th><th>送信者</th><th>件名</th><th>本文</th></tr></thead><tbody>
+{% for m in msgs %}<tr><td style="white-space:nowrap">{{ m.created_at[:16]|replace("T"," ") }}</td><td>{{ 'スタッフ向け' if m.audience == 'staff' else '店舗・本部' }}</td><td>{{ m.sender }}</td><td><b>{{ m.title }}</b></td><td style="white-space:pre-wrap">{{ m.body }}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">連絡事項はありません。</td></tr>{% endfor %}</tbody></table>
+{% endblock %}

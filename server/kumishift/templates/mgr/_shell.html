@@ -1,0 +1,37 @@
+<!doctype html><html lang="ja"><head>{% include "_head.html" %}<title>{% block title %}{% endblock %} | KumiShift</title></head>
+<body>
+{% set icons = {
+ "home": "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",
+ "fav": "M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z",
+ "monthly": "M4 5h16v15H4zM4 9h16M9 3v4M15 3v4M8 13h2M12 13h2M16 13h0M8 16h2M12 16h2",
+ "daily": "M4 5h16v15H4zM4 9h16M7 13h6M7 16h10",
+ "settings": "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1",
+ "masters": "M8 7a3 3 0 1 0 6 0 3 3 0 0 0-6 0M4 20c0-3.5 3-6 7-6s7 2.5 7 6M17 8h4M19 6v4",
+ "files": "M4 4h7l2 2h7v13H4zM12 10v6M9 13l3 3 3-3",
+ "help": "M4 12h12M12 8l4 4-4 4M20 4v16",
+ "analysis": "M4 20V10M10 20V4M16 20v-7M22 20H2",
+ "search": "M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15 15l6 6"} %}
+<header class="topbar">
+  <a class="brand" href="/mgr/home" aria-label="HOME"><img src="/static/mark.svg" alt=""></a>
+  <span class="wordmark">KumiShift</span>
+  <span class="ctx">{{ t.name }}　|　{{ store.name }} ／ {{ dept.name }}</span>
+  <span class="sp"></span>
+  <a class="help" href="/mgr/search">お困りの時はこちら ?</a>
+  <span class="user">{{ u.login_id }}{% if is_hq %}（本部）{% endif %}</span>
+  <a class="out" href="/logout">ログアウト</a>
+</header>
+<nav class="rail" aria-label="メインメニュー">
+{% for key, label, href in nav %}<a href="{{ href }}" class="{{ 'on' if active == key }}" aria-label="{{ label }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{ icons[key] }}"/></svg><span class="tip">{{ label }}</span></a>{% endfor %}
+</nav>
+<main class="main">
+<div class="page-h"><h1>{{ self.title() }}</h1>{% block sub %}{% endblock %}<span class="sp"></span>
+<div class="tools">{% block tools %}{% endblock %}
+{% set is_fav = favs|selectattr("path","equalto",path)|list %}
+<form method="post" action="/mgr/favorite" style="margin:0"><input type="hidden" name="path" value="{{ path }}"><input type="hidden" name="label" value="{{ self.title() }}">
+<button class="tool {{ 'on' if is_fav }}" type="submit" title="お気に入り"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="{{ icons.fav }}"/></svg>お気に入り</button></form>
+</div></div>
+{% block body %}{% endblock %}
+</main>
+<script src="/static/kumi.js?v=1"></script>
+{% block script %}{% endblock %}
+</body></html>

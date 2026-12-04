@@ -1,0 +1,23 @@
+{% extends "mgr/_shell.html" %}
+{% block title %}作業別人時管理表（月間データ）{% endblock %}
+{% block body %}
+{% set ilabel = {"need":"必要","assigned":"割当","unassigned":"未割当"} %}
+<form class="filters" method="get">
+  <span class="lbl">年度</span><select name="fy" aria-label="年度">{% for y in range(fy - 2, fy + 2) %}<option value="{{ y }}" {{ 'selected' if y == fy }}>{{ y }}年度</option>{% endfor %}</select>
+  <span class="lbl">組織</span><select name="unit" aria-label="組織"><option value="0">全社</option>{% for u in units %}<option value="{{ u.id }}" {{ 'selected' if u.id == unit }}>{{ '　' * (u.level - 1) }}{{ ['','ブロック','エリア','サブエリア','店舗'][u.level] }}：{{ u.name }}</option>{% endfor %}</select>
+  <span class="lbl">部門</span><select name="dept" aria-label="部門"><option value="">全て</option>{% for n in ["共通","レジ","食品"] %}<option {{ 'selected' if n == dept }}>{{ n }}</option>{% endfor %}</select>
+  <span class="lbl">表示項目</span>{% for k in ["need","assigned","unassigned"] %}<label><input type="checkbox" class="it" value="{{ k }}" {{ 'checked' if k in items }}> {{ ilabel[k] }}人時</label>{% endfor %}
+  <input type="hidden" name="items" id="items" value="{{ items|join(',') }}">
+  <button class="btn sm" type="submit" onclick="document.getElementById('items').value=[...document.querySelectorAll('.it:checked')].map(x=>x.value).join(',')||'need'">選択した内容に切り替える</button>
+</form>
+<div class="scroll" style="max-height:calc(100vh - 200px)">
+<table class="t" id="taskHours"><thead><tr><th>店舗</th><th>部門</th><th>作業分類</th><th>作業名</th><th>人時</th><th>合計</th>
+{% for m in tbl.months %}<th>{{ m[5:]|int }}月</th>{% endfor %}</tr></thead><tbody>
+{% for r in tbl.rows %}{% for k in items %}<tr>{% if loop.first %}<td rowspan="{{ items|length }}">{{ r.store }}</td><td rowspan="{{ items|length }}">{{ r.dept }}</td><td rowspan="{{ items|length }}">{{ r.category }}</td><td rowspan="{{ items|length }}">{{ r.task }}</td>{% endif %}
+<td>{{ ilabel[k] }}</td><td class="num"><b>{{ '{:,.2f}'.format(r.total[k]) }}</b></td>{% for v in r[k] %}<td class="num {{ 'neg' if k == 'unassigned' and v > 0 }}">{{ '{:,.2f}'.format(v) if v else '' }}</td>{% endfor %}</tr>{% endfor %}
+{% else %}<tr><td colspan="18" class="muted">該当するデータがありません。</td></tr>{% endfor %}
+{% if tbl.rows %}{% for k in items %}<tr style="background:#f3f8f8">{% if loop.first %}<td colspan="4" rowspan="{{ items|length }}"><b>合計</b></td>{% endif %}<td>{{ ilabel[k] }}</td>
+<td class="num"><b>{{ '{:,.2f}'.format(tbl.total[k]|sum) }}</b></td>{% for v in tbl.total[k] %}<td class="num">{{ '{:,.2f}'.format(v) if v else '' }}</td>{% endfor %}</tr>{% endfor %}{% endif %}
+</tbody></table></div>
+<p style="margin-top:10px"><a class="btn sm" href="/mgr/home">« メニューに戻る</a></p>
+{% endblock %}

@@ -58,3 +58,10 @@ device-fingerprint.secure
 # OS metadata
 .DS_Store
 ._*
+
+# KumiShift runtime data and verification scratch
+data/
+*.sqlite-wal
+*.sqlite-shm
+.pytest_cache/
+__pycache__/

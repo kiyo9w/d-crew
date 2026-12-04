@@ -1,0 +1,19 @@
+{% extends "staff/_layout.html" %}{% set active = "home" %}
+{% block title %}ホーム{% endblock %}
+{% block body %}
+<div class="sp-card"><h3>{{ store.name }}店</h3><div class="muted">{{ today.month }}月{{ today.day }}日（{{ wd_ja[today.weekday()] }}）</div></div>
+<div class="sp-card"><h3>これからのシフト</h3>
+{% for s in upcoming %}{% set d = s.date %}
+  <a class="sp-row" href="{{ portal }}work?date={{ s.date }}"><span class="sp-date">{{ d[5:7]|int }}/{{ d[8:]|int }}</span>
+  {% if s.start_min is not none %}<span>{{ fmt(s.start_min) }}〜{{ fmt(s.end_min) }}</span>{% if s.store_id != store.id %}<span class="pill teal">{{ s.store_name }}</span>{% endif %}
+  {% else %}<span class="pill">{{ s.hname or "休み" }}</span>{% endif %}</a>
+{% else %}<p class="muted">確定済みのシフトはありません。</p>{% endfor %}
+</div>
+{% if vacancies %}<div class="sp-card"><h3>欠員募集 <span class="pill warn">{{ vacancies|length }}</span></h3>
+{% for v in vacancies %}<a class="sp-row" href="{{ portal }}vacancy"><span class="sp-date">{{ v.date[5:7]|int }}/{{ v.date[8:]|int }}</span><span>{{ fmt(v.start_min) }}〜{{ fmt(v.end_min) }}</span></a>{% endfor %}
+</div>{% endif %}
+<div class="sp-card"><h3>連絡事項</h3>
+{% for m in msgs %}<a class="sp-row" href="{{ portal }}messages"><span>{{ m.title }}</span></a>{% else %}<p class="muted">新しい連絡はありません。</p>{% endfor %}
+</div>
+<div class="sp-card"><a href="{{ portal }}vacancy">欠員募集の一覧</a>　<a href="{{ portal }}others">みんなのシフト希望</a></div>
+{% endblock %}

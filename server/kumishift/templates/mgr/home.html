@@ -1,0 +1,29 @@
+{% extends "mgr/_shell.html" %}
+{% block title %}HOME{% endblock %}
+{% block body %}
+<div class="card"><h2>表示する店舗・部門</h2><div class="bd">
+<form method="post" action="/mgr/context" class="filters" style="margin:0">
+  <span class="lbl">店舗</span><select name="store_id" onchange="this.form.dept_id.value='';this.form.submit()" aria-label="店舗">{% for s in stores %}<option value="{{ s.id }}" {{ 'selected' if s.id == store.id }}>{{ s.code }} {{ s.name }}</option>{% endfor %}</select>
+  <span class="lbl">部門</span><select name="dept_id" onchange="this.form.submit()" aria-label="部門">{% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if d.id == dept.id }}>{{ d.name }}</option>{% endfor %}</select>
+  <input type="hidden" name="next" value="/mgr/home">
+  <span class="muted">各画面の対象店舗・部門はここで切り替えます。</span>
+</form></div></div>
+<div class="grid2">
+  <div class="card"><h2>{{ cards.next_m[:4] }}年{{ cards.next_m[5:]|int }}月のシフト希望</h2><div class="bd">
+    {% if cards.period %}<div class="muted">受付期間 {{ cards.period.open_from }} 〜 {{ cards.period.open_to }}</div>{% else %}<div class="muted">受付期間が未設定です</div>{% endif %}
+    <div class="stat">{{ cards.submitted }}<small> / {{ cards.n_emp }} 人が申請済み</small></div>
+    <a class="btn sm" href="/mgr/monthly?month={{ cards.next_m }}&overlay=1">希望を重ねて表示</a></div></div>
+  <div class="card"><h2>シフトの状態</h2><div class="bd">
+    <div>{{ cards.this_m[5:]|int }}月：{% if cards.this_confirmed %}<span class="pill ok">確定済み</span>{% else %}<span class="pill warn">未確定</span>{% endif %}</div>
+    <div style="margin-top:4px">{{ cards.next_m[5:]|int }}月：{% if cards.next_confirmed %}<span class="pill ok">確定済み</span>{% else %}<span class="pill warn">未確定</span>{% endif %}</div>
+    <div style="margin-top:10px"><a class="btn sm primary" href="/mgr/monthly?month={{ cards.next_m }}">月間シフト表を開く</a></div></div></div>
+  <div class="card"><h2>要対応</h2><div class="bd">
+    <div>労基ルール違反（今月）：<a href="/mgr/rules"><b class="{{ 'neg' if cards.violations }}">{{ cards.violations }} 件</b></a></div>
+    <div>募集中の欠員：<a href="/mgr/vacancy"><b>{{ cards.vacancies }} 件</b></a></div>
+    <div>未読の連絡：<a href="/mgr/messages"><b>{{ cards.unread }} 件</b></a></div></div></div>
+</div>
+<div class="card"><h2>メニュー</h2><div class="bd" style="display:flex;flex-wrap:wrap;gap:8px">
+{% for label, href in [("月間シフト表","/mgr/monthly"),("日別シフト表","/mgr/daily"),("必要人時の定義（タイムライン）","/mgr/required"),("AIかんたん設定","/mgr/easy-setup"),("作業別人時管理表","/mgr/task-hours"),("従業員一覧","/mgr/employees"),("マスタ設定","/mgr/masters"),("ファイル入出力","/mgr/files"),("欠員募集","/mgr/vacancy"),("連絡事項","/mgr/messages"),("店舗間ヘルプ","/mgr/help"),("シフト診断","/mgr/diagnosis"),("分析","/mgr/analysis"),("労基ルール遵守状況","/mgr/rules"),("予実管理","/mgr/actual"),("レジ稼働計画","/mgr/registers"),("アプリ接続QR","/mgr/qr")] %}
+<a class="btn" href="{{ href }}">{{ label }}</a>{% endfor %}
+</div></div>
+{% endblock %}

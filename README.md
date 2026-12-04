@@ -1,4 +1,4 @@
-# R-Shift (アールシフト) — public-surface feasibility
+# R-Shift (アールシフト) — teardown and clean-room rebuild (KumiShift)
 
 Enterprise retail shift-optimization SaaS by OM Network. After mining every public source (APK, brochure, 99 releases, 378 images, full site, reviews, 2016 video), public evidence supports a faithful replica of **≈39 %** (headroom ≈41 %) and describes **≈58 %** of what the product does. The rest runs server-side behind per-tenant hosts.
 
@@ -6,3 +6,33 @@ Enterprise retail shift-optimization SaaS by OM Network. After mining every publ
 - Planes: [staff app](docs/01-staff-app.md) · [manager](docs/02-manager-plane.md) · [engine](docs/03-engine.md) · [integrations & infra](docs/04-integrations-infra.md) · [corpus](docs/05-public-corpus.md)
 - Evidence: [`docs/EVIDENCE-LEDGER.md`](docs/EVIDENCE-LEDGER.md), [`evidence/`](evidence/)
 - Raw HTML, release pages, images, brochure and APKs: `artifacts/` (gitignored)
+
+## KumiShift — the Goal C rebuild
+
+A clean-room reconstruction written from [`docs/SPEC.md`](docs/SPEC.md) and verified against [`docs/PARITY-CHECKLIST.md`](docs/PARITY-CHECKLIST.md). It reproduces the behavior the public evidence shows, under its own name, mark and palette. No vendor code, assets or text.
+
+| Plane | What runs |
+| --- | --- |
+| Edge | Tenant-per-subdomain gate (`403 Access Denied: Invalid Tenant`), 02:00–04:00 maintenance window, IP allow-list with the app exemption |
+| App contract | The shipped Android shell's exact handshake: `get_transactionid` → `login_app` (`result_code` 0/1/2/3/9) → single-use WebView ticket → `?relogin=` / 「不正なページ」 handling. `scripts/shell_sim.py` replays it |
+| Staff portal | Phone-first pages: request form (two-column flow, weekday prefill, overwrite-on-submit), confirmed shifts, daily tasks, vacancies, messages, settings, `native://logout` |
+| Manager / HQ | 17 screens behind a 10-item icon rail: 月間シフト表 (過不足 row, ⚠, ⓘ leave popover, cell lock, 自動作成, 確定), 人員配置チェック, 日別シフト表 (従業員別 / レジ別, drag-paint), 必要人時 timeline, 作業別人時管理表, AIかんたん設定, masters, file I/O, 欠員募集, 店舗間ヘルプ, diagnosis, analysis, labor-rule rollup, 予実, register plan, pairing QR |
+| Engines | OR-Tools CP-SAT monthly roster (labor rules as hard constraints) and daily task assignment (skills, caps, hourly register rotation, rank-weighted shortage, auto breaks); statistical easy-setup; EWMA register forecast; R01–R08 checks; 100-point diagnosis |
+
+Stack: FastAPI + Jinja2 (server-rendered, like the original), SQLite, OR-Tools, openpyxl, Playwright for the UI walk.
+
+```bash
+uv venv .venv && uv pip install -p .venv/bin/python -r requirements.txt && .venv/bin/python -m playwright install chromium
+```
+
+```bash
+scripts/run.sh
+```
+
+Then open `http://demo.localhost:8077/` (second tenant: `kita.localhost`). Demo logins are listed in `server/kumishift/seed.py`. `RESEED=1` rebuilds the data; seeding plans and confirms the current month (about 40 s).
+
+```bash
+scripts/verify.sh 1
+```
+
+Runs pytest (planes E/D/O/S), seeds a fresh server, replays the app handshake over HTTP, walks the UI in Chromium and greps for vendor names. Reports and screenshots land in `evidence/verify/run-1/`.

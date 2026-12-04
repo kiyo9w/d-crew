@@ -1,0 +1,11 @@
+{% extends "staff/_layout.html" %}{% set active = "request" %}
+{% block title %}みんなのシフト希望{% endblock %}
+{% block body %}
+<div class="sp-month"><b>{{ month[:4] }}年{{ month[5:]|int }}月</b></div>
+{% if hidden %}<div class="sp-card"><p>シフトが確定するまで、他のスタッフの希望は表示されません。</p></div>
+{% else %}<div class="sp-card">
+{% for r in rows %}<div class="sp-row"><span class="sp-date">{{ r.date[5:7]|int }}/{{ r.date[8:]|int }}</span><span style="flex:1">{{ r.name }}</span>
+{% if r.kind == "work" %}<span>{{ fmt(r.start_min) }}〜{{ fmt(r.end_min) }}</span>{% else %}<span class="pill">休み</span>{% endif %}</div>
+{% else %}<p class="muted">希望はまだありません。</p>{% endfor %}
+</div>{% endif %}
+{% endblock %}

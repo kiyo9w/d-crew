@@ -1,0 +1,14 @@
+{% extends "mgr/_shell.html" %}
+{% block title %}シフト診断{% endblock %}
+{% block sub %}<div class="seg"><a href="?month={{ prev }}">«</a><span style="padding:4px 12px;font-weight:700">{{ month[:4] }}年{{ month[5:]|int }}月</span><a href="?month={{ next }}">»</a></div>{% endblock %}
+{% block body %}
+<p class="muted">100点満点：必要人時の充足 40点・過剰配置の少なさ 20点・希望の反映 15点・労基ルール 15点・労働時間の公平さ 10点。</p>
+<table class="t" id="diag"><thead><tr><th>順位</th><th>店舗</th><th>総合点</th><th>充足</th><th>過剰</th><th>希望</th><th>労基</th><th>公平</th><th>充足率</th><th>過剰人時</th><th>違反</th><th>人時</th><th>売上</th><th>人時生産性</th></tr></thead><tbody>
+{% for r in rows %}<tr><td class="num">{{ loop.index }}</td><td><b>{{ r.store }}</b></td>
+<td><b style="font-size:16px;color:{{ 'var(--ok)' if r.score >= 80 else 'var(--b2)' if r.score >= 60 else 'var(--warn)' }}">{{ r.score }}</b> <span class="bar" style="display:inline-block;width:80px;vertical-align:middle"><i style="width:{{ r.score }}%;background:var(--teal)"></i></span></td>
+{% for k in ["coverage","surplus","requests","compliance","fairness"] %}<td class="num">{{ r.components[k] }}</td>{% endfor %}
+<td class="num">{{ r.fill_rate }}%</td><td class="num">{{ r.surplus_ph }}</td><td class="num {{ 'neg' if r.violations }}">{{ r.violations }}</td><td class="num">{{ r.person_hours }}</td>
+<td class="num">{{ '{:,}'.format(r.sales) }}</td><td class="num">{{ '{:,}'.format(r.productivity) if r.productivity else '-' }}</td></tr>{% endfor %}
+</tbody></table>
+<p class="muted">人時生産性＝売上 ÷ 勤務人時（休憩を除く）。売上はPOSデータの取込値です。</p>
+{% endblock %}

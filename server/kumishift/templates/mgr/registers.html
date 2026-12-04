@@ -1,0 +1,14 @@
+{% extends "mgr/_shell.html" %}
+{% block title %}レジ稼働計画{% endblock %}
+{% block body %}
+<form class="filters" method="get"><span class="lbl">日付</span><input type="date" name="date" value="{{ date }}" aria-label="日付"><button class="btn sm">予測</button>
+<span class="muted">直近8週の同じ曜日のPOS点数（指数平滑 α=0.3）×イベント係数から予測。必要台数＝点数÷{{ thr }}点/台時（1〜{{ cap }}台）。</span>
+{% if mape is not none %}<span class="pill teal">先週の予測誤差（MAPE）{{ mape }}%</span>{% endif %}</form>
+{% if request.query_params.get("applied") %}<div class="flash">レジの必要人数を登録しました。日別シフト表の「作業自動割当」で反映されます。</div>{% endif %}
+{% set mx = (plan.hours|map(attribute="items")|max) or 1 %}
+<table class="t" id="regPlan" style="max-width:900px"><thead><tr><th>時間帯</th><th>予測点数</th><th>予測売上</th><th>必要台数</th><th></th></tr></thead><tbody>
+{% for h in plan.hours %}<tr><td>{{ h.hour }}:00〜{{ h.hour + 1 }}:00</td><td class="num">{{ '{:,}'.format(h['items']) }}</td><td class="num">¥{{ '{:,}'.format(h.sales) }}</td><td class="num"><b>{{ h.lanes }}</b></td>
+<td style="width:300px"><div class="bar" style="height:10px"><i style="width:{{ (100 * h['items'] / mx)|round }}%;background:var(--b4)"></i></div></td></tr>{% endfor %}</tbody></table>
+<form method="post" class="filters" style="margin-top:10px"><input type="hidden" name="date" value="{{ date }}"><span class="muted">この日から</span><select name="days" aria-label="日数"><option value="1">1日分</option><option value="7">7日分</option></select>
+<button class="btn primary">必要人時（レジ）に反映</button></form>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "mgr/_shell.html" %}
+{% block title %}予実管理{% endblock %}
+{% block body %}
+<form class="filters" method="get"><span class="lbl">対象月</span><input type="month" name="month" value="{{ month }}" aria-label="対象月"><button class="btn sm" type="submit">表示</button>
+<span class="muted">勤怠実績は「ファイル入出力」から取り込みます。</span></form>
+{% set plan = rows|sum(attribute="plan_min") %}{% set act = rows|selectattr("actual_min")|sum(attribute="actual_min") %}
+<div class="grid2" style="margin-bottom:12px"><div class="card"><h2>計画</h2><div class="bd"><div class="stat">{{ (plan / 60)|round(1) }}<small> 時間</small></div></div></div>
+<div class="card"><h2>実績</h2><div class="bd"><div class="stat">{{ (act / 60)|round(1) }}<small> 時間</small></div></div></div>
+<div class="card"><h2>差異</h2><div class="bd"><div class="stat {{ 'neg' if act > plan }}">{{ ((act - plan) / 60)|round(1) }}<small> 時間</small></div></div></div></div>
+<div class="scroll" style="max-height:calc(100vh - 330px)"><table class="t" id="actual"><thead><tr><th>日付</th><th>従業員</th><th>計画</th><th>実績</th><th>差（分）</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ r.date }}</td><td>{{ r.code }} {{ r.name }}</td><td>{{ fmt(r.start_min) }}〜{{ fmt(r.end_min) }}</td>
+<td>{% if r.actual_min is not none %}{{ fmt(r.clock_in) }}〜{{ fmt(r.clock_out) }}{% else %}<span class="muted">未打刻</span>{% endif %}</td>
+<td class="num {{ 'neg' if r.diff_min and r.diff_min > 0 else 'pos' if r.diff_min and r.diff_min < 0 }}">{{ r.diff_min if r.diff_min is not none else '' }}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">データがありません。</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

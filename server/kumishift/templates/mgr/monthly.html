@@ -1,0 +1,76 @@
+{% extends "mgr/_shell.html" %}
+{% block title %}月間シフト表{% endblock %}
+{% block sub %}
+<div class="seg"><a href="?month={{ prev }}" aria-label="前月">«</a><span style="padding:4px 12px;font-weight:700">{{ month[:4] }}/{{ month[5:] }}/01 〜 {{ month[:4] }}/{{ month[5:] }}/{{ g.days[-1].day }}</span><a href="?month={{ next }}" aria-label="翌月">»</a></div>
+{% if confirmed %}<span class="pill ok">確定済み</span>{% else %}<span class="pill warn">未確定</span>{% endif %}
+{% endblock %}
+{% block tools %}
+<a class="tool" href="/mgr/export/monthly?month={{ month }}&fmt=xlsx" title="Excel出力"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 3h9l4 4v14H6zM9 12l5 5M14 12l-5 5"/></svg>Excel出力</a>
+<a class="tool" href="/mgr/export/monthly?month={{ month }}&fmt=csv" title="CSV出力"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 3h9l4 4v14H6zM12 10v7M9 14l3 3 3-3"/></svg>CSV出力</a>
+{% endblock %}
+{% block body %}
+<div class="filters">
+  {% if not confirmed %}
+  <form method="post" action="/mgr/monthly/auto" style="margin:0" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='作成中…'">
+    <input type="hidden" name="month" value="{{ month }}"><button class="btn primary" type="submit" id="auto">シフト自動作成</button></form>
+  {% endif %}
+  <button class="btn" type="button" id="skillBtn">人員配置チェック</button>
+  <a class="btn" href="/mgr/vacancy">欠員募集</a>
+  <a class="btn" href="?month={{ month }}&overlay={{ 0 if overlay else 1 }}">{{ '希望表示を消す' if overlay else 'シフト希望を表示' }}</a>
+  <form method="post" action="/mgr/monthly/confirm" style="margin:0">
+    <input type="hidden" name="month" value="{{ month }}">
+    {% if confirmed %}<input type="hidden" name="action" value="unconfirm"><button class="btn" type="submit">確定を解除</button>
+    {% else %}<button class="btn primary" type="submit" id="confirm">確定する</button>{% endif %}</form>
+  <span class="sp" style="flex:1"></span>
+  <div class="legend"><span><i class="sw" style="background:#e7f4ea"></i>出勤</span><span><i class="sw" style="background:#fbf6dc"></i>休日</span><span><i class="sw" style="background:#fde9d6"></i>有休</span>
+  <span><i class="sw" style="background:#e2e7e9"></i>他店勤務</span><span>▲ 希望あり</span><span>● 手修正（固定）</span><span class="neg">⚠ 労基ルール</span></div>
+</div>
+{% if kpi %}<div class="flash" id="kpi">シフトを自動作成しました（{{ kpi.status }}・{{ kpi.seconds }}秒）。必要人時の充足率 <b>{{ kpi.fill_rate }}%</b>　希望の反映率 {{ kpi.request_rate }}%　作成 {{ kpi.written }}件</div>{% endif %}
+{% if g.nviol %}<div class="flash err">労基ルールに抵触する可能性のある勤務が {{ g.nviol }} 件あります。⚠ にカーソルを合わせると内容を確認できます。</div>{% endif %}
+<div class="scroll" style="max-height:calc(100vh - 210px)">
+<table class="mg" id="grid">
+<thead><tr><th class="nm">従業員</th><th class="agg">時間</th><th class="agg">休日</th>
+{% for d in g.days %}{% set ev = g.excess[loop.index0].event %}<th class="{{ 'ev' if ev else 'sat' if d.weekday() == 5 else 'sun' if d.weekday() == 6 }}">{{ d.day }}<br>{{ wd_ja[d.weekday()] }}{% if ev %}<br><small>イベ</small>{% endif %}</th>{% endfor %}</tr></thead>
+<tbody>
+<tr class="excess"><td class="nm">過不足（人時）</td><td class="agg"></td><td class="agg"></td>
+{% for x in g.excess %}<td class="{{ 'neg' if x.diff < 0 else 'pos' if x.diff > 0 }}" title="必要 {{ x.need }} / 配置 {{ x.have }}">{{ '%+.1f'|format(x.diff) if x.diff else '0' }}</td>{% endfor %}</tr>
+{% for r in g.rows %}
+<tr><td class="nm"><div class="emp-nm"><i class="i" data-leave="{{ r.e.id }}" title="休暇取得日数" tabindex="0">i</i>
+  <a href="/mgr/employees/{{ r.e.id }}">{{ r.e.name }}</a>{% if r.nwarn %}<span class="w" title="{{ r.warn_month|join(' / ') }}">⚠</span>{% endif %}</div>
+  <div class="emp-sub">{{ r.e.code }}・{{ r.e.emp_type }}{% if r.home %}・兼任（{{ r.home }}）{% endif %}</div></td>
+<td class="agg num">{{ r.hours }}</td><td class="agg num">{{ r.offs }}</td>
+{% for c in r.cells %}{% set s = c.s %}{% set q = c.req %}
+{% if c.other %}<td><div class="cell other" title="{{ c.other.store_name }}で勤務">{{ c.other.store_name }}<span class="tm">{{ fmt(c.other.start_min) }}</span></div></td>
+{% else %}
+{% set cls = 'work' if s and s.start_min is not none else ('paid' if s and s.hkind == 'paid' else ('off' if s else '')) %}
+<td><div class="cell {{ cls }} {{ 'req' if q }} {{ 'locked' if s and s.locked }}" data-e="{{ r.e.id }}" data-d="{{ c.date }}" tabindex="0"
+  title="{% if q %}希望：{{ '出勤 ' ~ fmt(q.start_min) ~ '〜' ~ fmt(q.end_min) if q.kind == 'work' else '休み' }}{% endif %}{% for w in c.warn %}&#10;⚠ {{ w }}{% endfor %}">
+  {% if c.warn %}<span class="w">⚠</span>{% endif %}
+  {% if s and s.start_min is not none %}<span class="p">{{ s.pcode or '' }}</span><span class="tm">{{ fmt(s.start_min) }}<br>{{ fmt(s.end_min) }}</span>
+  {% elif s %}{{ s.hcode }}
+  {% elif overlay and q %}<span class="muted">{{ '希' if q.kind == 'off' else fmt(q.start_min) }}</span>{% endif %}
+</div></td>{% endif %}
+{% endfor %}</tr>
+{% endfor %}
+</tbody></table></div>
+
+<div class="pop" id="editor" hidden role="dialog" aria-label="シフト編集">
+  <h4 id="edTitle"></h4>
+  <div class="palette" style="margin-bottom:6px">{% for p in pats %}<button type="button" class="btn sm" data-pattern="{{ p.id }}" title="{{ p.name }}">{{ p.code }} {{ fmt(p.start_min) }}-{{ fmt(p.end_min) }}</button>{% endfor %}</div>
+  <div class="palette" style="margin-bottom:6px">{% for h in hols %}<button type="button" class="btn sm" data-hol="{{ h.id }}">{{ h.code }} {{ h.name }}</button>{% endfor %}</div>
+  <div style="display:flex;gap:4px;align-items:center"><input type="text" id="edS" placeholder="9:00" style="width:64px" aria-label="開始">〜<input type="text" id="edE" placeholder="18:00" style="width:64px" aria-label="終了">
+  <button type="button" class="btn sm primary" id="edSet">設定</button><button type="button" class="btn sm danger" id="edClear">クリア</button><button type="button" class="btn sm" id="edClose">閉じる</button></div>
+  <div class="muted" id="edMsg" style="margin-top:4px">手で修正したセルは固定され、自動作成で上書きされません。</div>
+</div>
+<div class="pop" id="leavePop" hidden></div>
+
+<div class="modal-bg" id="skillModal"><div class="modal" role="dialog" aria-label="人員配置チェック">
+  <div class="mh">人員配置チェック<span class="sp"></span><button class="xbtn" type="button" data-close aria-label="閉じる">×</button></div>
+  <div class="mb" id="skillBody">読み込み中…</div>
+  <div class="mf"><button class="btn" type="button" data-close>閉じる</button></div>
+</div></div>
+{% endblock %}
+{% block script %}<script>
+const MONTH = "{{ month }}";
+Kumi.monthly(MONTH);
+</script>{% endblock %}

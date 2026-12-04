@@ -1,0 +1,212 @@
+/* KumiShift client behaviors. Plain DOM, no framework; the server renders every page. */
+(function () {
+  "use strict";
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  async function post(url, body) {
+    const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), credentials: "same-origin" });
+    let j = {};
+    try { j = await r.json(); } catch (e) { /* non-JSON */ }
+    return { ok: r.ok && j.ok !== false, status: r.status, ...j };
+  }
+  function place(pop, anchor) {
+    const r = anchor.getBoundingClientRect();
+    pop.hidden = false;
+    const w = pop.offsetWidth, h = pop.offsetHeight;
+    let x = r.left + window.scrollX, y = r.bottom + window.scrollY + 4;
+    if (x + w > window.innerWidth - 8) x = window.innerWidth - w - 8;
+    if (y + h > window.scrollY + window.innerHeight - 8) y = r.top + window.scrollY - h - 4;
+    pop.style.left = Math.max(8, x) + "px";
+    pop.style.top = Math.max(8, y) + "px";
+  }
+  function closeOnOutside(pop, keep) {
+    document.addEventListener("mousedown", (ev) => {
+      if (!pop.hidden && !pop.contains(ev.target) && !(keep && keep(ev.target))) pop.hidden = true;
+    });
+    document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") pop.hidden = true; });
+  }
+  const fmt = (m) => (m == null ? "" : Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0"));
+
+  /* ---------------- 月間シフト表 ---------------- */
+  function monthly(month) {
+    const ed = $("#editor"), lp = $("#leavePop");
+    let cur = null;
+    closeOnOutside(ed, (t) => t.closest && t.closest(".cell"));
+    closeOnOutside(lp, (t) => t.closest && t.closest("[data-leave]"));
+    async function apply(body) {
+      const res = await post("/mgr/api/cell", { employee_id: cur.dataset.e, date: cur.dataset.d, ...body });
+      if (!res.ok) { $("#edMsg").textContent = res.error || "保存できませんでした"; $("#edMsg").className = "neg"; return; }
+      location.reload();
+    }
+    $$(".cell[data-e]").forEach((c) => {
+      const open = () => {
+        cur = c;
+        const name = c.closest("tr").querySelector(".emp-nm a").textContent;
+        $("#edTitle").textContent = `${name}　${c.dataset.d.replace(/-/g, "/")}`;
+        $("#edMsg").className = "muted";
+        $("#edMsg").textContent = "手で修正したセルは固定され、自動作成で上書きされません。";
+        place(ed, c);
+      };
+      c.addEventListener("click", open);
+      c.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
+    });
+    $$("[data-pattern]", ed).forEach((b) => b.addEventListener("click", () => apply({ pattern_id: b.dataset.pattern })));
+    $$("[data-hol]", ed).forEach((b) => b.addEventListener("click", () => apply({ holiday_type_id: b.dataset.hol })));
+    $("#edSet").addEventListener("click", () => apply({ start: $("#edS").value, end: $("#edE").value }));
+    $("#edClear").addEventListener("click", () => apply({ op: "clear" }));
+    $("#edClose").addEventListener("click", () => (ed.hidden = true));
+
+    $$("[data-leave]").forEach((i) => {
+      const show = async () => {
+        const r = await fetch(`/mgr/api/leave?employee_id=${i.dataset.leave}&month=${month}`, { credentials: "same-origin" }).then((x) => x.json());
+        lp.innerHTML = "<h4>休暇取得日数</h4><table>" +
+          r.rows.map((x) => `<tr><td>${esc(x.name)}：</td><td class="num">${x.month_days}回</td><td class="muted">累計${x.fy_days}回</td></tr>`).join("") + "</table>";
+        place(lp, i);
+      };
+      i.addEventListener("click", show);
+      i.addEventListener("keydown", (e) => { if (e.key === "Enter") show(); });
+    });
+
+    const modal = $("#skillModal");
+    $$("[data-close]", modal).forEach((b) => b.addEventListener("click", () => modal.classList.remove("open")));
+    $("#skillBtn").addEventListener("click", async () => {
+      modal.classList.add("open");
+      const data = await fetch(`/mgr/api/skillcheck?month=${month}`, { credentials: "same-origin" }).then((x) => x.json());
+      renderSkill(data);
+    });
+    function renderSkill(data) {
+      const body = $("#skillBody");
+      const cats = [...new Set(data.rows.map((r) => r.category))];
+      const wd = ["月", "火", "水", "木", "金", "土", "日"];
+      const head = data.days.map((d) => { const dt = new Date(d + "T00:00:00"); return `<th>${dt.getMonth() + 1}/${dt.getDate()}(${wd[(dt.getDay() + 6) % 7]})</th>`; }).join("");
+      body.innerHTML = `
+        <div class="filters"><span class="lbl">スキル分類</span><select id="skCat"><option value="">全て</option>${cats.map((c) => `<option>${esc(c)}</option>`).join("")}</select>
+        <span class="lbl">スキル名称</span><input type="text" id="skQ" placeholder="Search..." aria-label="スキル名称">
+        <span class="muted">充足率</span><span class="band b0">〜50</span><span class="band b1" style="color:#333">50〜79</span><span class="band b2">80〜89</span><span class="band b3">90〜99</span><span class="band b4">100〜</span></div>
+        <div class="scroll"><table class="t sk"><thead><tr><th>スキル分類名称</th><th>スキル名称</th><th>月平均</th>${head}</tr></thead><tbody>
+        ${data.rows.map((r, i) => `<tr data-cat="${esc(r.category)}" data-name="${esc(r.name)}"><td>${esc(r.category)}</td><td><b>${esc(r.name)}</b></td>
+          <td class="num" style="color:var(--b4)">${r.avg == null ? "-" : r.avg + "%"}</td>
+          ${r.days.map((d, j) => `<td class="r ${d.band}" data-i="${i}" data-j="${j}" tabindex="0">${d.rate == null ? "-" : d.rate + "%"}</td>`).join("")}</tr>`).join("")}
+        </tbody></table></div>`;
+      const filt = () => {
+        const c = $("#skCat").value, q = $("#skQ").value.trim();
+        $$("tbody tr", body).forEach((tr) => { tr.hidden = (c && tr.dataset.cat !== c) || (q && !tr.dataset.name.includes(q)); });
+      };
+      $("#skCat").addEventListener("change", filt);
+      $("#skQ").addEventListener("input", filt);
+      $$("td.r", body).forEach((td) => td.addEventListener("click", () => drill(data, +td.dataset.i, +td.dataset.j)));
+    }
+    function drill(data, i, j) {
+      const r = data.rows[i], d = r.days[j];
+      const hrs = d.hours;
+      const avgRate = hrs.length ? Math.round(hrs.reduce((a, h) => a + h.rate, 0) / hrs.length) : 0;
+      const avgN = hrs.length ? (hrs.reduce((a, h) => a + h.have, 0) / hrs.length).toFixed(1) : "0";
+      const warn = hrs.filter((h) => h.rate < 80).length;
+      $("#skillBody").innerHTML = `
+        <div class="filters"><span class="muted">${esc(r.category)}</span><b style="font-size:15px">${esc(r.name)}</b><span class="sp" style="flex:1"></span>
+        <button class="btn sm" id="skPrev" ${j === 0 ? "disabled" : ""}>‹</button><b>${d.date.replace(/-/g, "/")}</b><button class="btn sm" id="skNext" ${j === r.days.length - 1 ? "disabled" : ""}>›</button>
+        <button class="btn sm" id="skBack">戻る</button></div>
+        <div class="drill"><div>${hrs.map((h) => `<div class="hr-card ${h.rate < 50 ? "lo" : h.rate >= 100 ? "full" : ""}">
+          <div style="display:flex"><b style="width:120px">${h.hour}:00〜${h.hour + 1}:00</b><span style="flex:1">${h.rate}%　${h.have}/${h.need}人</span></div>
+          <div class="bar"><i style="width:${Math.min(100, h.rate)}%"></i></div></div>`).join("") || '<p class="muted">この日の必要人数はありません。</p>'}</div>
+        <div><div class="kpi">平均充足率<b style="color:${avgRate >= 100 ? "var(--b4)" : avgRate >= 80 ? "var(--b2)" : "var(--warn)"}">${avgRate}%</b></div><div class="kpi">平均人数<b style="color:var(--teal-d)">${avgN}人</b></div><div class="kpi">要注意<b style="color:${warn ? "var(--warn)" : "var(--ink-3)"}">${warn}件</b></div></div></div>`;
+      $("#skBack").addEventListener("click", () => renderSkill(data));
+      $("#skPrev").addEventListener("click", () => drill(data, i, j - 1));
+      $("#skNext").addEventListener("click", () => drill(data, i, j + 1));
+    }
+  }
+
+  /* ---------------- 日別シフト表: drag-paint ---------------- */
+  function daily(date) {
+    let tool = null, start = null, row = null;
+    $$(".palette [data-task]").forEach((b) => b.addEventListener("click", () => {
+      $$(".palette [data-task]").forEach((x) => x.classList.remove("on"));
+      b.classList.add("on");
+      tool = b.dataset.task;
+    }));
+    const cells = (tr) => $$("td.s.paint", tr);
+    function mark(tr, a, b) {
+      cells(tr).forEach((td) => { const m = +td.dataset.m; td.classList.toggle("sel", m >= Math.min(a, b) && m <= Math.max(a, b)); });
+    }
+    $$("tr[data-e]").forEach((tr) => {
+      cells(tr).forEach((td) => {
+        td.addEventListener("mousedown", (e) => { if (!tool) { $("#paintMsg").textContent = "先に上の作業を選んでください。"; return; } start = +td.dataset.m; row = tr; mark(tr, start, start); e.preventDefault(); });
+        td.addEventListener("mouseenter", () => { if (row === tr) mark(tr, start, +td.dataset.m); });
+      });
+    });
+    document.addEventListener("mouseup", async (e) => {
+      if (!row) return;
+      const sel = cells(row).filter((td) => td.classList.contains("sel")).map((td) => +td.dataset.m);
+      const tr = row; row = null;
+      if (!sel.length) return;
+      const res = await post("/mgr/api/paint", { employee_id: tr.dataset.e, date, start_min: Math.min(...sel), end_min: Math.max(...sel) + 15, task_id: tool === "none" ? null : tool });
+      if (!res.ok) { $("#paintMsg").textContent = res.error || "保存できませんでした"; return; }
+      location.reload();
+    });
+  }
+
+  /* ---------------- 必要人時の定義: row editor ---------------- */
+  function required(cfg) {
+    const tbody = $("#reqRows"), s0 = cfg.s0, s1 = cfg.s1;
+    function parse(v) { const m = /^(\d{1,2}):?(\d{2})$/.exec((v || "").trim()); return m ? +m[1] * 60 + +m[2] : null; }
+    function redraw() {
+      const counts = new Array(s1 - s0).fill(0);
+      let total = 0;
+      $$("tr[data-row]", tbody).forEach((tr) => {
+        const a = parse($("[name=s]", tr).value), b = parse($("[name=e]", tr).value);
+        const ok = a != null && b != null && b > a;
+        $(".len", tr).textContent = ok ? ((b - a) / 60) + "h" : "-";
+        $$("td.s", tr).forEach((td) => {
+          const m = +td.dataset.m;
+          const on = ok && m >= a && m < b;
+          td.classList.toggle("fill", on);
+          if (on) counts[m / 15 - s0] += 1;
+        });
+        if (ok) total += (b - a) / 60;
+      });
+      $$("#needRow td.s").forEach((td, i) => (td.textContent = counts[i] || ""));
+      $("#phTotal").textContent = total.toFixed(2).replace(/\.?0+$/, "");
+    }
+    function addRow(a = "", b = "") {
+      const tr = $("#rowTpl").content.firstElementChild.cloneNode(true);
+      $("[name=s]", tr).value = a; $("[name=e]", tr).value = b;
+      tbody.appendChild(tr);
+      wire(tr);
+    }
+    function wire(tr) {
+      $$("input", tr).forEach((i) => i.addEventListener("input", redraw));
+      $(".del", tr).addEventListener("click", () => { tr.remove(); redraw(); });
+      // drag across the timeline to set a row's span
+      let a0 = null;
+      $$("td.s", tr).forEach((td) => {
+        td.addEventListener("mousedown", (e) => { a0 = +td.dataset.m; e.preventDefault(); });
+        td.addEventListener("mouseenter", () => { if (a0 != null) { const m = +td.dataset.m; $("[name=s]", tr).value = fmt(Math.min(a0, m)); $("[name=e]", tr).value = fmt(Math.max(a0, m) + 15); redraw(); } });
+      });
+      document.addEventListener("mouseup", () => (a0 = null));
+    }
+    $$("tr[data-row]", tbody).forEach(wire);
+    $("#addRow").addEventListener("click", () => { addRow(); redraw(); });
+    $("#saveRows").addEventListener("click", async () => {
+      const rows = $$("tr[data-row]", tbody).map((tr) => ({ start: $("[name=s]", tr).value, end: $("[name=e]", tr).value }));
+      const copy_to = $$("[name=copy]:checked").map((c) => c.value);
+      const res = await post("/mgr/api/required", { day_type: cfg.dayType, task_id: cfg.taskId || null, rows, copy_to });
+      $("#reqMsg").textContent = res.ok ? `保存しました（人時計 ${res.total}${res.copied ? `・${res.copied}曜日にコピー` : ""}）` : "保存できませんでした";
+    });
+    redraw();
+  }
+
+  /* ---------------- skill radar (SVG) ---------------- */
+  function radar(el, labels, values, max) {
+    const n = labels.length, cx = 170, cy = 160, R = 120;
+    const pt = (i, v) => { const a = -Math.PI / 2 + (2 * Math.PI * i) / n; return [cx + Math.cos(a) * R * v / max, cy + Math.sin(a) * R * v / max]; };
+    let s = `<svg class="radar" viewBox="0 0 340 330" width="340" height="330" role="img" aria-label="スキルマップ">`;
+    for (let k = 1; k <= max; k++) s += `<polygon points="${labels.map((_, i) => pt(i, k).join(",")).join(" ")}" fill="none" stroke="#dde5e7"/>`;
+    labels.forEach((l, i) => { const [x, y] = pt(i, max); const [lx, ly] = pt(i, max + 0.9); s += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#dde5e7"/><text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle">${esc(l)}</text>`; });
+    s += `<polygon points="${values.map((v, i) => pt(i, v).join(",")).join(" ")}" fill="rgba(19,150,143,.25)" stroke="#13968f" stroke-width="2"/>`;
+    values.forEach((v, i) => { const [x, y] = pt(i, v); s += `<circle cx="${x}" cy="${y}" r="3.5" fill="#13968f"/>`; });
+    el.innerHTML = s + "</svg>";
+  }
+
+  window.Kumi = { monthly, daily, required, radar, post };
+})();

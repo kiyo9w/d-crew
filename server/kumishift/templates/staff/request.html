@@ -1,0 +1,27 @@
+{% extends "staff/_layout.html" %}{% set active = "request" %}
+{% block title %}シフト希望{% endblock %}
+{% block body %}
+{% set y, m = month.split("-") %}{% set paid_ids = hols|selectattr("kind","equalto","paid")|map(attribute="id")|list %}
+<div class="sp-month"><b>{{ y }}年{{ m|int }}月のシフト希望</b>
+  {% if period %}<span class="muted">受付 {{ period.open_from[5:]|replace("-","/") }}〜{{ period.open_to[5:]|replace("-","/") }}</span>{% endif %}</div>
+{% if saved %}<div class="flash">申請しました。内容は申請期間中であれば何度でも変更できます。</div>{% endif %}
+{% if not is_open %}<div class="flash err">申請期間外のため変更できません。</div>{% endif %}
+<p class="muted" style="margin-top:0">曜日ごとの基本設定が入力済みです。変更する日だけ直して「申請する」を押してください（下書き保存はありません）。</p>
+<form method="post" id="reqform">
+<input type="hidden" name="month" value="{{ month }}">
+<div class="req-list">
+{% for d in days %}{% set k = d.date.isoformat() %}{% set wd = d.date.weekday() %}
+<div class="req-day {{ 'off' if d.kind != 'work' }} {{ 'sub' if d.submitted }}" data-day>
+  <div class="top"><span class="sp-date {{ 'sat' if wd == 5 else 'sun' if wd == 6 }}">{{ d.date.day }}日({{ wd_ja[wd] }})</span>
+  <select name="kind_{{ k }}" aria-label="{{ d.date.day }}日の希望" {{ 'disabled' if not is_open }} onchange="this.closest('[data-day]').classList.toggle('off', this.value!=='work')">
+    <option value="work" {{ 'selected' if d.kind == 'work' }}>出勤</option>
+    <option value="off" {{ 'selected' if d.kind == 'off' and d.hol not in paid_ids }}>休み希望</option>
+    <option value="paid" {{ 'selected' if d.kind == 'off' and d.hol in paid_ids }}>有休</option>
+  </select></div>
+  <div class="times"><input type="text" inputmode="numeric" name="start_{{ k }}" value="{{ d.start }}" placeholder="9:00" aria-label="開始" {{ 'disabled' if not is_open }}>〜<input type="text" inputmode="numeric" name="end_{{ k }}" value="{{ d.end }}" placeholder="18:00" aria-label="終了" {{ 'disabled' if not is_open }}></div>
+</div>
+{% endfor %}
+</div>
+{% if is_open %}<div class="req-submit"><button class="btn primary" type="submit">申請する</button></div>{% endif %}
+</form>
+{% endblock %}

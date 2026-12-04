@@ -1,0 +1,80 @@
+# KumiShift (R-Shift clean-room, Goal C) — Parity Checklist
+
+- **Specification:** [`SPEC.md`](SPEC.md). **Evidence:** [`EVIDENCE-LEDGER.md`](EVIDENCE-LEDGER.md)
+- **Completion rule:** every `must-have` passes in **two consecutive verification runs** with no code edits between them.
+  - Run command: `scripts/verify.sh` (pytest suite plus the Playwright UI walk).
+  - Reports go to `evidence/verify/run-<n>/`.
+- **Status:** see the table. A box is ticked only from a recorded run.
+
+## Plane E — Edge, tenancy, contract
+
+| ID | Tier | Behavior → expected | Verification | Run 1 | Run 2 |
+| --- | --- | --- | --- | :---: | :---: |
+| E-1 | must-have | Unknown or bare tenant host → 403 `Access Denied: Invalid Tenant` + `x-cache: LambdaGeneratedResponse` | `tests/test_contract.py::test_invalid_tenant` | [ ] | [ ] |
+| E-2 | must-have | `GET /frontparts/login_check.php?mode=get_transactionid` → JSON `{transactionid}` (32 hex) | `test_contract::test_transaction_id` | [ ] | [ ] |
+| E-3 | must-have | App login POST with the exact APK field set → `result_code "0"`; bad password → `"2"`; reused or expired tid → `"1"` | `test_contract::test_app_login_*` | [ ] | [ ] |
+| E-4 | must-have | `/staffpage/?transactionid=…&is_app=1` consumes the ticket once, sets the session and lands on staff HTML; a second use → page containing 「不正なページ」 | `test_contract::test_ticket_single_use` | [ ] | [ ] |
+| E-5 | must-have | An idle-expired session on a staff page → redirect containing `?relogin=1` | `test_contract::test_relogin_marker` | [ ] | [ ] |
+| E-6 | must-have | Maintenance window 02:00–04:00 → 503 page; login JSON `"9"`; outside the window normal | `test_contract::test_maintenance` | [ ] | [ ] |
+| E-7 | must-have | IP allow-list: a browser from outside → 「この端末からはアクセス出来ません」; an app session passes | `test_contract::test_ip_allowlist` | [ ] | [ ] |
+| E-8 | must-have | Portal flag `staffpage_app`: the app path works, the other redirects | `test_contract::test_portal_switch` | [ ] | [ ] |
+| E-9 | must-have | APK-sequence simulator (`scripts/shell_sim.py`) replays QR → regex check → tid → login → WebView load → relogin marker handling, end to end | `test_contract::test_shell_simulator` | [ ] | [ ] |
+| E-10 | must-have | Pairing QR encodes JSON `{name,url}` with a URL matching the shell's host rule | `test_contract::test_pairing_qr` | [ ] | [ ] |
+| E-11 | must-have | Device token, os and version are stored on login; vacancy and shift-change pushes are queued with `{title, body, sound, data.url}` | `test_contract::test_push_outbox` | [ ] | [ ] |
+
+## Plane D — Domain and data
+
+| ID | Tier | Behavior → expected | Verification | Run 1 | Run 2 |
+| --- | --- | --- | --- | :---: | :---: |
+| D-1 | must-have | 4-level org; 兼務レベル recomputed on org change (same subarea 1 … cross-block 4); only mismatched rows updated | `tests/test_domain.py::test_kenmu_level` | [ ] | [ ] |
+| D-2 | must-have | Required-headcount row model: headcount per slot = rows covering it; 人時計 = Σ slots × 0.25 | `test_domain::test_required_rows` | [ ] | [ ] |
+| D-3 | must-have | Times beyond 24:00 (`5:00–29:00`) parse, store and render | `test_domain::test_overnight_times` | [ ] | [ ] |
+| D-4 | must-have | Priority bulk upload (CSV and Excel) for 担当作業 and 勤務可能シフト with `◎○△×` and blank | `tests/test_io.py::test_priority_upload` | [ ] | [ ] |
+| D-5 | must-have | Uploads for the employee (HR) master, store master and company org | `test_io::test_master_uploads` | [ ] | [ ] |
+| D-6 | must-have | Monthly shift Excel and CSV export; payroll CSV with a column map and rounding | `test_io::test_exports` | [ ] | [ ] |
+| D-7 | must-have | Leave popover data: days per holiday type, this month and fiscal year to date (FY starts April) | `test_domain::test_leave_counts` | [ ] | [ ] |
+
+## Plane O — Optimization and analytics
+
+| ID | Tier | Behavior → expected | Verification | Run 1 | Run 2 |
+| --- | --- | --- | --- | :---: | :---: |
+| O-1 | must-have | Monthly auto-create on the seed store (~20 staff, 30 days) finishes in ≤ 60 s. Honors: requested days off; × / blank; max consecutive; 11 h interval; NG pairs; locked cells. Fill rate ≥ 90 % | `tests/test_engine.py::test_monthly_*` | [ ] | [ ] |
+| O-2 | must-have | Daily auto-assign: every on-duty non-break slot gets ≤ 1 task; skills, caps and priority are respected; no register run > 60 min (hourly rotation); higher-priority tasks are filled first under shortage | `test_engine::test_daily_*` | [ ] | [ ] |
+| O-3 | must-have | Auto breaks: > 6 h → 45 min, > 8 h → 60 min; `middle` vs `avoid_peak` placement differs as specified | `test_engine::test_breaks` | [ ] | [ ] |
+| O-4 | must-have | AIかんたん設定 from past shifts writes the required rows, patterns (≥ 5 % share) and per-employee windows, weekdays, days off and max consecutive days; the run is logged with its checklist | `test_engine::test_easy_setup` | [ ] | [ ] |
+| O-5 | must-have | Register forecast from POS: lanes per hour = clamp(ceil(items / throughput), 1, cap); writes register requirements; reports hold-out MAPE | `test_engine::test_register_forecast` | [ ] | [ ] |
+| O-6 | must-have | Labor rules R01–R08 each detected on a crafted fixture; HQ rollup counts per store | `tests/test_rules.py` | [ ] | [ ] |
+| O-7 | must-have | シフト診断 100-point score with 5 components; 人時生産性 = sales / person-hours | `test_engine::test_diagnosis` | [ ] | [ ] |
+| O-8 | must-have | 作業別人時管理表 aggregates required / assigned / unassigned person-hours per task by fiscal month across org filters | `test_engine::test_task_hours_table` | [ ] | [ ] |
+| O-9 | must-have | 人員配置チェック: fill rate per skill × day and hourly drill-down match a hand count | `test_engine::test_skill_check` | [ ] | [ ] |
+| O-10 | should-have | Plan vs actual from an attendance CSV | `test_io::test_attendance_actuals` | [ ] | [ ] |
+
+## Plane S — Staff portal (mobile)
+
+| ID | Tier | Behavior → expected | Verification | Run 1 | Run 2 |
+| --- | --- | --- | --- | :---: | :---: |
+| S-1 | must-have | Landing goes to next month's request screen when the period is open; otherwise home | `tests/test_staff.py::test_landing` + UI shot | [ ] | [ ] |
+| S-2 | must-have | Request form prefilled from weekday defaults; 申請する overwrites; no draft; two-column flowing list layout | `test_staff::test_request_overwrite` + `ui/staff-request.png` | [ ] | [ ] |
+| S-3 | must-have | Only confirmed months are visible; editing a confirmed shift queues a change push | `test_staff::test_confirm_gate` | [ ] | [ ] |
+| S-4 | must-have | `hide_others_requests` flag hides co-workers' requests until confirmed | `test_staff::test_others_visibility` | [ ] | [ ] |
+| S-5 | must-have | Vacancy call → staff 応募 → manager 採用 creates a confirmed shift | `test_staff::test_vacancy_flow` | [ ] | [ ] |
+| S-6 | must-have | Daily work schedule, messages, password change, notification toggle and `native://logout` render | UI walk `ui/staff-*.png` | [ ] | [ ] |
+
+## Plane M — Manager / HQ UI (Playwright, 1440×900)
+
+| ID | Tier | Behavior → expected | Verification | Run 1 | Run 2 |
+| --- | --- | --- | --- | :---: | :---: |
+| M-1 | must-have | Shell: icon rail (10 items), top bar with 「お困りの時はこちら」, store/department context on HOME | `scripts/verify_ui.py` `ui/home.png` | [ ] | [ ] |
+| M-2 | must-have | 月間シフト表: grid, 過不足 row, ⚠ marks, ⓘ leave popover, cell edit, シフト自動作成 button runs the engine and refreshes, 確定 | `ui/monthly*.png` | [ ] | [ ] |
+| M-3 | must-have | 人員配置チェック modal: bands, matrix, drill-down cards | `ui/skill-check*.png` | [ ] | [ ] |
+| M-4 | must-have | 日別シフト表: 従業員別 / レジ別 views, 自動割当, drag-paint reassignment persists | `ui/daily*.png` | [ ] | [ ] |
+| M-5 | must-have | 必要人時の定義: weekday/event tabs, rows, 人時計, copy to other days | `ui/required.png` | [ ] | [ ] |
+| M-6 | must-have | 作業別人時管理表 with filters and Apr–Mar columns | `ui/task-hours.png` | [ ] | [ ] |
+| M-7 | must-have | AIかんたん設定 panel with result checklist and history | `ui/easy-setup.png` | [ ] | [ ] |
+| M-8 | must-have | Employee detail with priority symbols, skills radar, 兼任, weekday defaults | `ui/employee.png` | [ ] | [ ] |
+| M-9 | must-have | Vacancy, messages, help (店舗間ヘルプ), diagnosis, analysis, rules rollup, QR page, file I/O, register forecast pages render with live data | `ui/*.png` | [ ] | [ ] |
+| M-10 | must-have | Clean-room hygiene: no vendor names, logos or hotlinks in the code and UI (`rg -i "r-shift\|rshift\|アールシフト\|omnetwork" server/`) | `scripts/verify.sh` grep | [ ] | [ ] |
+
+## Out of scope
+
+AI chat (LLM help), R-Kintai / R-Board / R-Labor, SAML SSO, native mobile builds, real FCM and email delivery, the vendor's private settings and customer-specific customizations.

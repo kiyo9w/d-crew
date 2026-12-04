@@ -1,0 +1,26 @@
+{% extends "mgr/_shell.html" %}
+{% block title %}ファイル入出力{% endblock %}
+{% block body %}
+{% set klabel = {"employees":"従業員マスタ（人事）","stores":"店舗マスタ","org":"会社組織","task_priority":"担当作業の優先度","pattern_priority":"勤務可能シフトの優先度","past_shifts":"過去シフト実績","pos":"POSデータ（時間帯別）","attendance":"勤怠実績"} %}
+{% if result %}<div class="flash {{ 'err' if result.errors }}" id="importResult">{{ klabel.get(result.kind, result.kind) }}：{{ result.ok }}件を取り込みました。{% if result.errors %}エラー {{ result.errors|length }}件<ul style="margin:4px 0">{% for e in result.errors[:10] %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</div>{% endif %}
+<div class="grid2">
+<div class="card"><h2>取込（CSV・Excel）</h2><div class="bd">
+<form method="post" action="/mgr/files/upload" enctype="multipart/form-data">
+<div class="kv"><span class="k">種類</span><select name="kind" aria-label="取込の種類">{% for k in layouts %}<option value="{{ k }}">{{ klabel[k] }}</option>{% endfor %}</select>
+<span class="k">ファイル</span><input type="file" name="file" accept=".csv,.xlsx" required aria-label="ファイル"></div>
+<p class="muted">優先度は ◎ ○ △ × または空欄で指定します。文字コードは UTF-8 / Shift_JIS のどちらでも構いません。</p>
+<button class="btn primary" type="submit">取り込む</button></form>
+<h3 style="font-size:12px;margin:14px 0 4px">テンプレート</h3>
+<table class="t">{% for k, cols in layouts.items() %}<tr><td><a href="/mgr/files/template/{{ k }}">{{ klabel[k] }}</a></td><td class="muted" style="font-size:11px">{{ cols|join("・") }}</td></tr>{% endfor %}</table>
+</div></div>
+<div class="card"><h2>出力</h2><div class="bd">
+<form method="get" action="/mgr/export/monthly" class="filters"><span class="lbl">月間シフト表</span><input type="month" name="month" value="{{ month }}" aria-label="対象月">
+<select name="fmt" aria-label="形式"><option value="xlsx">Excel</option><option value="csv">CSV</option></select><button class="btn sm">出力</button></form>
+<form method="get" action="/mgr/export/payroll" class="filters"><span class="lbl">給与連携CSV</span><input type="month" name="month" value="{{ month }}" aria-label="対象月"><button class="btn sm">出力</button></form>
+<form method="get" action="/mgr/export/settings" class="filters"><span class="lbl">設定一覧</span><button class="btn sm">Excel出力</button></form>
+<h3 style="font-size:12px;margin:14px 0 4px">給与連携の設定</h3>
+<form method="post" action="/mgr/payroll-settings" class="filters"><input name="columns" value="{{ t.payroll_columns }}" style="width:100%" aria-label="出力列">
+<span class="lbl">丸め</span><select name="rounding" aria-label="丸め単位">{% for v in [1,5,10,15,30] %}<option value="{{ v }}" {{ 'selected' if v == t.payroll_rounding }}>{{ v }}分</option>{% endfor %}</select><button class="btn sm">保存</button></form>
+<p class="muted">使える列：employee_code, name, date, start, end, break_min, work_min, wage, pay。出勤は切り上げ、退勤は切り捨てで丸めます。</p>
+</div></div></div>
+{% endblock %}

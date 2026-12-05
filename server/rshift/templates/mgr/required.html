@@ -27,4 +27,4 @@
 </div>
 <p class="muted">1行が1人分の勤務枠です。行のタイムラインをドラッグすると時間を設定できます。各時間帯の必要人数＝その時間帯を含む行の数です。</p>
 {% endblock %}
-{% block script %}<script>Kumi.required({ s0: {{ s0 }}, s1: {{ s1 }}, dayType: "{{ day_type }}", taskId: {{ task_id or 'null' }} });</script>{% endblock %}
+{% block script %}<script>RShift.required({ s0: {{ s0 }}, s1: {{ s1 }}, dayType: "{{ day_type }}", taskId: {{ task_id or 'null' }} });</script>{% endblock %}

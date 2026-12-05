@@ -73,7 +73,7 @@
 | M-7 | must-have | AIかんたん設定 panel with result checklist and history | `ui/easy-setup.png` | [x] | [x] |
 | M-8 | must-have | Employee detail with priority symbols, skills radar, 兼任, weekday defaults | `ui/employee.png` | [x] | [x] |
 | M-9 | must-have | Vacancy, messages, help (店舗間ヘルプ), diagnosis, analysis, rules rollup, QR page, file I/O, register forecast pages render with live data | `ui/*.png` | [x] | [x] |
-| M-10 | must-have | Clean-room hygiene: no vendor names, logos or hotlinks in the code and UI (`rg -i "r-shift\|rshift\|アールシフト\|omnetwork" server/`) | `scripts/verify.sh` grep | [x] | [x] |
+| M-10 | must-have | Clean-room hygiene. The product name R-Shift is kept by owner decision (2026-12-05); the server must contain no vendor company name, no link to the vendor domain and no file byte-identical to a collected vendor file (`rg -i "omnetwork\|om network\|オーエムネットワーク\|rshift\.jp" server/` + SHA-256 match against `evidence/public-recon/` and `artifacts/`) | `scripts/verify.sh` step 5 | [ ] | [ ] |
 
 ## Out of scope
 

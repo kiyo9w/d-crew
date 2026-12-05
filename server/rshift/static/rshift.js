@@ -208,5 +208,5 @@
     el.innerHTML = s + "</svg>";
   }
 
-  window.Kumi = { monthly, daily, required, radar, post };
+  window.RShift = { monthly, daily, required, radar, post };
 })();

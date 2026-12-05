@@ -36,10 +36,28 @@ step "4/5 UI walk (M-1…M-9, S-*)"
 [[ ${PIPESTATUS[0]} -eq 0 ]] || STATUS=1
 
 step "5/5 clean-room hygiene (M-10)"
-if rg -n -i "r-shift|rshift|アールシフト|omnetwork" server/ > "$OUT/hygiene.txt"; then
-  echo "FAIL: vendor names in server/"; cat "$OUT/hygiene.txt"; STATUS=1
+# The product name R-Shift is kept by owner decision (2026-12-05). Clean room still means: no vendor company
+# name, no links to the vendor's domain, and no file copied byte-for-byte from anything we collected from the vendor.
+{
+  rg -n -i "omnetwork|om network|オーエムネットワーク|rshift\.jp" server/ || true
+  "$PY" - <<'PYEOF'
+import hashlib, pathlib
+def h(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+exts = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".ico", ".css", ".js", ".woff", ".woff2", ".ttf", ".otf"}
+vendor = {}
+for root in ("evidence/public-recon", "artifacts"):
+    for f in pathlib.Path(root).rglob("*"):
+        if f.is_file() and f.suffix.lower() in exts:
+            vendor.setdefault(h(f), f)
+for f in pathlib.Path("server").rglob("*"):
+    if f.is_file() and f.suffix.lower() in exts and h(f) in vendor:
+        print(f"{f}: identical to vendor file {vendor[h(f)]}")
+PYEOF
+} > "$OUT/hygiene.txt"
+if [[ -s "$OUT/hygiene.txt" ]]; then
+  echo "FAIL: vendor company name, vendor domain or copied vendor file in server/"; cat "$OUT/hygiene.txt"; STATUS=1
 else
-  echo "clean: no vendor names in server/" | tee "$OUT/hygiene.txt"
+  echo "clean: no vendor company name, vendor-domain link or copied vendor file in server/" | tee "$OUT/hygiene.txt"
 fi
 
 {

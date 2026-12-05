@@ -41,4 +41,4 @@
 </tbody></table></div>
 <div class="legend" style="margin-top:8px">{% for t in tasks %}<span><i class="sw" style="background:{{ t.color }}"></i>{{ t.name }}{% if t.max_run_min %}（連続{{ t.max_run_min }}分まで）{% endif %}</span>{% endfor %}<span><i class="sw brk" style="background:repeating-linear-gradient(-45deg,#ddd,#ddd 3px,#f3f3f3 3px,#f3f3f3 6px)"></i>休憩</span><span>数字＝必要人数</span><span class="neg">赤：不足</span><span class="pos">青：過剰</span></div>
 {% endblock %}
-{% block script %}{% if view == 'emp' %}<script>Kumi.daily("{{ date }}");</script>{% endif %}{% endblock %}
+{% block script %}{% if view == 'emp' %}<script>RShift.daily("{{ date }}");</script>{% endif %}{% endblock %}

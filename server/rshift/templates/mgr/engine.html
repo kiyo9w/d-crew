@@ -1,0 +1,100 @@
+{% extends "mgr/_shell.html" %}
+{% block title %}業種別設定{% endblock %}
+{% block body %}
+{% if msg %}<div class="flash">{{ msg }}</div>{% endif %}
+<nav class="tabs" aria-label="設定の種類">
+{% for k, label in [("store","店舗・ピークタイム"),("skills","資格者・スキル条件"),("tasks","作業（レッスン・作業間インターバル）"),("patterns","シフト（遅番均等・明け）"),("people","従業員（販売力・グループ・交通費）"),("days","特殊日（繁忙・閑散・イベント）")] %}
+<a href="/mgr/engine?tab={{ k }}" class="{{ 'on' if tab == k }}">{{ label }}</a>{% endfor %}
+</nav>
+
+{% if tab == "store" %}
+<div class="grid2">
+<div class="card"><h2>店舗の基本条件</h2><div class="bd">
+<form method="post" class="kv"><input type="hidden" name="action" value="store"><input type="hidden" name="tab" value="store">
+<span class="k">営業時間</span><span><input name="open" value="{{ fmt(store.open_min) }}" size="5" aria-label="開店"> 〜 <input name="close" value="{{ fmt(store.close_min) }}" size="5" aria-label="閉店">
+<span class="muted">0:00〜24:00 にすると24時間営業として、24時を越える勤務が翌日の朝も埋めます。</span></span>
+<span class="k">必要人員の決め方</span><select name="need_mode" aria-label="必要人員の決め方">
+<option value="pattern" {{ 'selected' if store.need_mode not in kinds }}>曜日・特殊日ごとの必要人時</option>
+{% for k, (label, unit) in kinds.items() %}<option value="{{ k }}" {{ 'selected' if store.need_mode == k }}>{{ label }}に応じて自動設定</option>{% endfor %}</select>
+<span class="k">パワーバランス</span><span><input type="number" min="0" max="60" name="power_min" value="{{ store.power_min or 0 }}" style="width:70px" aria-label="時間帯ごとの最低販売力"> 時間帯ごとの販売力の合計がこの値を下回らないように組みます（0で無効）。</span>
+<span></span><span><button class="btn primary">保存</button> <a class="btn sm" href="/mgr/drivers">売上予算・呼量・予約数の設定へ</a></span>
+</form></div></div>
+<div class="card"><h2>ピークタイム</h2><div class="bd">
+<div class="muted" style="margin-bottom:6px">ピーク中の不足は2倍の重みで解消し、休憩はピークを避けて配置します。未設定のときは必要人数の多い時間帯を自動で判定します。</div>
+<table class="t" id="peaks"><thead><tr><th>開始</th><th>終了</th><th></th></tr></thead><tbody>
+{% for p in peaks %}<tr><td>{{ fmt(p.start_min) }}</td><td>{{ fmt(p.end_min) }}</td><td><form method="post" style="margin:0"><input type="hidden" name="action" value="peak_del"><input type="hidden" name="tab" value="store"><input type="hidden" name="id" value="{{ p.id }}"><button class="btn sm danger">削除</button></form></td></tr>
+{% else %}<tr><td colspan="3" class="muted">未設定（自動判定）</td></tr>{% endfor %}</tbody></table>
+<form method="post" class="filters" style="margin-top:8px"><input type="hidden" name="action" value="peak_add"><input type="hidden" name="tab" value="store">
+<input name="start" placeholder="11:00" size="5" aria-label="ピーク開始"> 〜 <input name="end" placeholder="14:00" size="5" aria-label="ピーク終了"><button class="btn sm">追加</button></form>
+</div></div>
+</div>
+
+{% elif tab == "skills" %}
+<div class="card"><h2>資格者・スキルの必要人数</h2><div class="bd">
+<div class="muted" style="margin-bottom:6px">「常時必須」にした条件は、営業時間中ずっと満たすように月間シフト自動作成が組みます（例：医薬品を扱う登録販売者）。それ以外は人員配置チェックで充足率を確認します。</div>
+<table class="t" id="skillReqs"><thead><tr><th>分類</th><th>スキル・資格</th><th>レベル</th><th>時間帯</th><th>人数</th><th>常時必須</th><th></th></tr></thead><tbody>
+{% for r in reqs %}<tr><td>{{ r.category }}</td><td><b>{{ r.skill }}</b></td><td class="num">{{ r.min_level }}以上</td><td>{% if r.always %}営業時間中{% else %}{{ fmt(r.start_min) }}〜{{ fmt(r.end_min) }}{% endif %}</td><td class="num">{{ r.headcount }}</td>
+<td>{% if r.always %}<span class="pill warn">常時必須</span>{% endif %}</td>
+<td><form method="post" style="margin:0"><input type="hidden" name="action" value="req_del"><input type="hidden" name="tab" value="skills"><input type="hidden" name="id" value="{{ r.id }}"><button class="btn sm danger">削除</button></form></td></tr>{% endfor %}
+</tbody></table>
+<form method="post" class="filters" style="margin-top:8px"><input type="hidden" name="action" value="req_add"><input type="hidden" name="tab" value="skills">
+<select name="skill_id" aria-label="スキル">{% for s in skills %}<option value="{{ s.id }}">{{ s.category }}：{{ s.name }}</option>{% endfor %}</select>
+<span class="lbl">レベル</span><input type="number" name="min_level" value="1" min="1" max="5" style="width:50px" aria-label="レベル">
+<span class="lbl">人数</span><input type="number" name="headcount" value="1" min="1" max="9" style="width:50px" aria-label="人数">
+<input name="start" placeholder="10:00" size="5" aria-label="開始"> 〜 <input name="end" placeholder="20:00" size="5" aria-label="終了">
+<label><input type="checkbox" name="always" value="1"> 営業時間中は常時必須</label><button class="btn sm">追加</button></form>
+</div></div>
+
+{% elif tab == "tasks" %}
+<div class="grid2">
+<div class="card"><h2>レッスンプログラム</h2><div class="bd">
+<div class="muted" style="margin-bottom:6px">レッスン作業は他の作業より先に割り当て、担当できる人をその時間に必ず出勤させてから、残りのスタッフを組みます。</div>
+<form method="post"><input type="hidden" name="action" value="tasks"><input type="hidden" name="tab" value="tasks">
+<table class="t" id="lessonTasks"><thead><tr><th>作業</th><th>分類</th><th>必要スキル</th><th>レッスン</th></tr></thead><tbody>
+{% for t in tasks %}<tr><td><span class="chip" style="background:{{ t.color }}"></span> {{ t.name }}</td><td>{{ t.category }}</td><td>{{ t.skill or '' }}</td>
+<td><input type="checkbox" name="lesson{{ t.id }}" value="1" {{ 'checked' if t.lesson }} aria-label="{{ t.name }}をレッスンにする"></td></tr>{% endfor %}</tbody></table>
+<div style="margin-top:8px"><button class="btn primary">保存</button></div></form></div></div>
+<div class="card"><h2>作業間インターバル</h2><div class="bd">
+<div class="muted" style="margin-bottom:6px">売場が離れている作業どうしは、同じ人に連続で割り当てません。</div>
+<table class="t" id="intervals"><thead><tr><th>作業A</th><th>作業B</th><th></th></tr></thead><tbody>
+{% for i in intervals %}<tr><td>{{ i.a_name }}</td><td>{{ i.b_name }}</td><td><form method="post" style="margin:0"><input type="hidden" name="action" value="interval_del"><input type="hidden" name="tab" value="tasks"><input type="hidden" name="a" value="{{ i.task_a }}"><input type="hidden" name="b" value="{{ i.task_b }}"><button class="btn sm danger">削除</button></form></td></tr>
+{% else %}<tr><td colspan="3" class="muted">未設定</td></tr>{% endfor %}</tbody></table>
+<form method="post" class="filters" style="margin-top:8px"><input type="hidden" name="action" value="interval_add"><input type="hidden" name="tab" value="tasks">
+<select name="a" aria-label="作業A">{% for t in tasks %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select> と
+<select name="b" aria-label="作業B">{% for t in tasks %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select><button class="btn sm">追加</button></form>
+</div></div>
+</div>
+
+{% elif tab == "patterns" %}
+<div class="card"><h2>負担の大きいシフトの均等化と夜勤明け</h2><div class="bd">
+<div class="muted" style="margin-bottom:6px">「均等」にしたシフトと土日の勤務は、過去3か月の実績を含めた割合が人によって偏らないように組みます。「明け」にしたシフトの翌日は休み（明け）にします。</div>
+<form method="post"><input type="hidden" name="action" value="patterns"><input type="hidden" name="tab" value="patterns">
+<table class="t" id="patternFlags" style="max-width:760px"><thead><tr><th>コード</th><th>名称</th><th>時間</th><th>均等</th><th>明け</th></tr></thead><tbody>
+{% for p in patterns %}<tr><td><b>{{ p.code }}</b></td><td>{{ p.name }}</td><td>{{ fmt(p.start_min) }}〜{{ fmt(p.end_min) }}</td>
+<td><input type="checkbox" name="balance{{ p.id }}" value="1" {{ 'checked' if p.balance }} aria-label="{{ p.name }}を均等にする"></td>
+<td><input type="checkbox" name="ake{{ p.id }}" value="1" {{ 'checked' if p.ake }} aria-label="{{ p.name }}の翌日を明けにする"></td></tr>{% endfor %}</tbody></table>
+<div style="margin-top:8px"><button class="btn primary">保存</button></div></form></div></div>
+
+{% elif tab == "people" %}
+<div class="card"><h2>販売力・グループ・交通費</h2><div class="bd">
+<div class="muted" style="margin-bottom:6px">販売力（0〜5）はパワーバランスに使います。同じグループ（売場）の人は休憩が重ならないように配置し、誰か一人は売場に残します。交通費は1日あたりの金額で、人件費に加算します。</div>
+<form method="post"><input type="hidden" name="action" value="people"><input type="hidden" name="tab" value="people">
+<div class="scroll" style="max-height:calc(100vh - 300px)"><table class="t" id="people"><thead><tr><th>コード</th><th>氏名</th><th>雇用区分</th><th>販売力</th><th>グループ</th><th>交通費/日</th></tr></thead><tbody>
+{% for e in emps %}<tr><td>{{ e.code }}</td><td>{{ e.name }}</td><td>{{ e.emp_type }}</td>
+<td><input type="number" min="0" max="5" name="power{{ e.id }}" value="{{ e.power if e.power is not none else 3 }}" style="width:50px" aria-label="{{ e.name }}の販売力"></td>
+<td><input name="grp{{ e.id }}" value="{{ e.grp or '' }}" size="10" aria-label="{{ e.name }}のグループ"></td>
+<td><input type="number" min="0" step="10" name="transport{{ e.id }}" value="{{ e.transport or 0 }}" style="width:70px" aria-label="{{ e.name }}の交通費"></td></tr>{% endfor %}</tbody></table></div>
+<div style="margin-top:8px"><button class="btn primary">保存</button></div></form></div></div>
+
+{% elif tab == "days" %}
+<div class="card"><h2>特殊日</h2><div class="bd">
+<div class="muted" style="margin-bottom:6px">繁忙日・閑散日・イベント日は、それぞれの必要人時（シフト作成設定のタブ）で組みます。繁忙日・閑散日の必要人時が未設定なら曜日の設定を使います。</div>
+<table class="t" id="specialDays" style="max-width:640px"><thead><tr><th>日付</th><th>種類</th><th>名称</th><th></th></tr></thead><tbody>
+{% for e in events %}<tr><td>{{ e.date }}</td><td><span class="pill {{ 'warn' if e.kind == 'busy' else 'teal' if e.kind == 'event' else '' }}">{{ event_kinds.get(e.kind, e.kind) }}</span></td><td>{{ e.name or '' }}</td>
+<td><form method="post" style="margin:0"><input type="hidden" name="action" value="event_del"><input type="hidden" name="tab" value="days"><input type="hidden" name="date" value="{{ e.date }}"><button class="btn sm danger">削除</button></form></td></tr>{% endfor %}</tbody></table>
+<form method="post" class="filters" style="margin-top:8px"><input type="hidden" name="action" value="event_add"><input type="hidden" name="tab" value="days">
+<input type="date" name="date" aria-label="日付" required><select name="kind" aria-label="種類">{% for k, v in event_kinds.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+<input name="name" placeholder="名称（例：夏休み繁忙）" aria-label="名称"><button class="btn sm">追加</button></form>
+</div></div>
+{% endif %}
+{% endblock %}

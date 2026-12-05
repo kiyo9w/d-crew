@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS org_unit (
   parent_id INTEGER REFERENCES org_unit(id), code TEXT NOT NULL, name TEXT NOT NULL,
   open_min INTEGER, close_min INTEGER, phone TEXT, register_count INTEGER DEFAULT 0,
   register_throughput INTEGER DEFAULT 450, break_mode TEXT DEFAULT 'middle',
+  power_min INTEGER DEFAULT 0, need_mode TEXT DEFAULT 'pattern',
   UNIQUE(tenant_id, code)
 );
 CREATE TABLE IF NOT EXISTS department (
@@ -30,6 +31,7 @@ CREATE TABLE IF NOT EXISTS employee (
   emp_type TEXT NOT NULL DEFAULT 'パート', position TEXT DEFAULT 'スタッフ', wage INTEGER DEFAULT 1100, birthdate TEXT,
   min_hours INTEGER DEFAULT 0, max_hours INTEGER DEFAULT 160, days_off INTEGER DEFAULT 9, max_consecutive INTEGER DEFAULT 5,
   win_start INTEGER DEFAULT 360, win_end INTEGER DEFAULT 1380, active INTEGER DEFAULT 1, notify INTEGER DEFAULT 1,
+  power INTEGER DEFAULT 3, grp TEXT, transport INTEGER DEFAULT 0,
   UNIQUE(tenant_id, code)
 );
 CREATE TABLE IF NOT EXISTS concurrent_store (
@@ -54,12 +56,13 @@ CREATE TABLE IF NOT EXISTS session (
 );
 CREATE TABLE IF NOT EXISTS shift_pattern (
   id INTEGER PRIMARY KEY, store_id INTEGER NOT NULL REFERENCES org_unit(id), code TEXT NOT NULL, name TEXT NOT NULL,
-  start_min INTEGER NOT NULL, end_min INTEGER NOT NULL, break_min INTEGER NOT NULL DEFAULT 0, UNIQUE(store_id, code)
+  start_min INTEGER NOT NULL, end_min INTEGER NOT NULL, break_min INTEGER NOT NULL DEFAULT 0,
+  balance INTEGER NOT NULL DEFAULT 0, ake INTEGER NOT NULL DEFAULT 0, UNIQUE(store_id, code)
 );
 CREATE TABLE IF NOT EXISTS task (
   id INTEGER PRIMARY KEY, store_id INTEGER NOT NULL REFERENCES org_unit(id), category TEXT NOT NULL, name TEXT NOT NULL,
   color TEXT NOT NULL, rank INTEGER NOT NULL DEFAULT 3, is_register INTEGER DEFAULT 0, cap INTEGER, max_run_min INTEGER,
-  skill_id INTEGER, skill_level INTEGER, UNIQUE(store_id, name)
+  skill_id INTEGER, skill_level INTEGER, lesson INTEGER NOT NULL DEFAULT 0, UNIQUE(store_id, name)
 );
 CREATE TABLE IF NOT EXISTS emp_task_priority (
   employee_id INTEGER NOT NULL REFERENCES employee(id) ON DELETE CASCADE, task_id INTEGER NOT NULL REFERENCES task(id),
@@ -78,7 +81,8 @@ CREATE TABLE IF NOT EXISTS emp_skill (
 );
 CREATE TABLE IF NOT EXISTS skill_requirement (
   store_id INTEGER NOT NULL, skill_id INTEGER NOT NULL, min_level INTEGER NOT NULL DEFAULT 1,
-  start_min INTEGER NOT NULL, end_min INTEGER NOT NULL, headcount INTEGER NOT NULL DEFAULT 1
+  start_min INTEGER NOT NULL, end_min INTEGER NOT NULL, headcount INTEGER NOT NULL DEFAULT 1,
+  always INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS holiday_type (
   id INTEGER PRIMARY KEY, tenant_id INTEGER NOT NULL, code TEXT NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL,
@@ -93,7 +97,8 @@ CREATE TABLE IF NOT EXISTS required_date_row (
   id INTEGER PRIMARY KEY, store_id INTEGER NOT NULL, dept_id INTEGER NOT NULL, date TEXT NOT NULL, task_id INTEGER,
   start_min INTEGER NOT NULL, end_min INTEGER NOT NULL
 );
-CREATE TABLE IF NOT EXISTS event_day (store_id INTEGER NOT NULL, date TEXT NOT NULL, name TEXT, PRIMARY KEY(store_id, date));
+CREATE TABLE IF NOT EXISTS event_day (store_id INTEGER NOT NULL, date TEXT NOT NULL, name TEXT, kind TEXT NOT NULL DEFAULT 'event',
+  PRIMARY KEY(store_id, date));
 CREATE TABLE IF NOT EXISTS pair_rule (
   id INTEGER PRIMARY KEY, store_id INTEGER NOT NULL, emp_a INTEGER NOT NULL, emp_b INTEGER NOT NULL, kind TEXT NOT NULL
 );
@@ -153,6 +158,39 @@ CREATE TABLE IF NOT EXISTS setup_run (
   id INTEGER PRIMARY KEY, store_id INTEGER NOT NULL, dept_id INTEGER NOT NULL, ref_from TEXT NOT NULL, ref_to TEXT NOT NULL,
   ran_at TEXT NOT NULL, result TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS task_interval (
+  store_id INTEGER NOT NULL, task_a INTEGER NOT NULL REFERENCES task(id), task_b INTEGER NOT NULL REFERENCES task(id),
+  PRIMARY KEY(store_id, task_a, task_b)
+);
+CREATE TABLE IF NOT EXISTS peak_band (store_id INTEGER NOT NULL, start_min INTEGER NOT NULL, end_min INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS driver_value (
+  store_id INTEGER NOT NULL, date TEXT NOT NULL, kind TEXT NOT NULL, value REAL NOT NULL, PRIMARY KEY(store_id, date, kind)
+);
+CREATE TABLE IF NOT EXISTS driver_rule (
+  id INTEGER PRIMARY KEY, store_id INTEGER NOT NULL, kind TEXT NOT NULL, min_value REAL NOT NULL, task_id INTEGER REFERENCES task(id),
+  start_min INTEGER NOT NULL, end_min INTEGER NOT NULL, headcount INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS weather (
+  store_id INTEGER NOT NULL, date TEXT NOT NULL, code TEXT NOT NULL, temp_max REAL, precip REAL, is_forecast INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY(store_id, date)
+);
+CREATE TABLE IF NOT EXISTS register_actual (
+  store_id INTEGER NOT NULL, date TEXT NOT NULL, hour INTEGER NOT NULL, lanes INTEGER NOT NULL, PRIMARY KEY(store_id, date, hour)
+);
+CREATE TABLE IF NOT EXISTS task_actual (
+  id INTEGER PRIMARY KEY, store_id INTEGER NOT NULL, employee_id INTEGER NOT NULL, date TEXT NOT NULL,
+  start_min INTEGER NOT NULL, end_min INTEGER NOT NULL, task_id INTEGER
+);
+CREATE TABLE IF NOT EXISTS labor_budget (store_id INTEGER NOT NULL, month TEXT NOT NULL, amount INTEGER NOT NULL, PRIMARY KEY(store_id, month));
+CREATE TABLE IF NOT EXISTS work_model (
+  id INTEGER PRIMARY KEY, tenant_id INTEGER NOT NULL, name TEXT NOT NULL, note TEXT, UNIQUE(tenant_id, name)
+);
+CREATE TABLE IF NOT EXISTS work_model_row (
+  model_id INTEGER NOT NULL REFERENCES work_model(id) ON DELETE CASCADE, day_type TEXT NOT NULL, task_name TEXT,
+  start_min INTEGER NOT NULL, end_min INTEGER NOT NULL, ord INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS store_model (store_id INTEGER PRIMARY KEY, model_id INTEGER NOT NULL, applied_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS tutorial_step (user_id INTEGER NOT NULL, step TEXT NOT NULL, done_at TEXT NOT NULL, PRIMARY KEY(user_id, step));
 CREATE TABLE IF NOT EXISTS favorite (user_id INTEGER NOT NULL, path TEXT NOT NULL, label TEXT NOT NULL, PRIMARY KEY(user_id, path));
 """
 

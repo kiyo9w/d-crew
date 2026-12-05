@@ -1,0 +1,21 @@
+{% extends "mgr/_shell.html" %}
+{% block title %}不足分析（時間帯・ポジション）{% endblock %}
+{% block body %}
+<form class="filters" method="get"><a class="btn sm" href="?month={{ prev }}">◀</a><input type="month" name="month" value="{{ month }}" aria-label="対象月"><a class="btn sm" href="?month={{ next }}">▶</a><button class="btn sm">表示</button>
+<span class="muted">作成したシフトでまだ足りない人時を、曜日×時間帯と、作業（ポジション）×時間帯で集計します。アルバイト採用の目安に使えます。</span></form>
+<div class="grid2" style="margin-bottom:12px">
+<div class="card"><h2>不足人時（月合計）</h2><div class="bd"><div class="stat {{ 'neg' if s.total_short }}">{{ s.total_short }}<small> / 必要 {{ s.total_need }} 人時</small></div></div></div>
+<div class="card"><h2>採用の目安（不足の多い時間帯）</h2><div class="bd">
+{% for t in s.top[:5] %}<div>{{ t.weekday }}曜 {{ t.hour }}:00〜{{ t.hour + 1 }}:00 <b class="neg">{{ t.ph }} 人時</b></div>{% else %}<div class="muted">不足はありません。</div>{% endfor %}</div></div>
+</div>
+{% macro cls(v) %}{{ 'h0' if not v else 'h1' if v < 1 else 'h2' if v < 2.5 else 'h3' if v < 5 else 'h4' }}{% endmacro %}
+<h2 class="sec">曜日 × 時間帯（不足人時）</h2>
+<div class="scroll"><table class="t heat" id="shortHeat"><thead><tr><th></th>{% for h in s.hours %}<th>{{ h }}</th>{% endfor %}</tr></thead><tbody>
+{% for wd in range(7) %}<tr><th>{{ wd_ja[wd] }}</th>{% for h in s.hours %}{% set v = s.heat.get(wd ~ '-' ~ h, 0) %}<td class="h {{ cls(v) }}">{{ v if v else '' }}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div>
+<h2 class="sec">作業（ポジション） × 時間帯（作業割当済みの {{ s.assigned_days }} 日）</h2>
+{% if s.assigned_days %}<div class="scroll"><table class="t heat" id="shortPos"><thead><tr><th></th>{% for h in s.hours %}<th>{{ h }}</th>{% endfor %}</tr></thead><tbody>
+{% for tk in s.tasks %}<tr><th>{{ tk }}</th>{% for h in s.hours %}{% set v = s.pos.get(tk ~ '-' ~ h, 0) %}<td class="h {{ cls(v) }}">{{ v if v else '' }}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div>
+{% else %}<div class="muted">この月はまだ作業の自動割当をしていません。日別シフト表で「作業自動割当」をすると、ポジション別の不足が出ます。</div>{% endif %}
+{% endblock %}

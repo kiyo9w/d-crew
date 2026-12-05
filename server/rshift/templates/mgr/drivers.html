@@ -1,0 +1,30 @@
+{% extends "mgr/_shell.html" %}
+{% block title %}売上予算・呼量・予約数による必要人員{% endblock %}
+{% block body %}
+{% set label, unit = kinds[kind] %}
+<form method="post" class="filters"><input type="hidden" name="action" value="mode"><input type="hidden" name="month" value="{{ month }}">
+<span class="lbl">必要人員の決め方</span><select name="mode" aria-label="必要人員の決め方">
+<option value="pattern" {{ 'selected' if not mode }}>曜日・特殊日ごとの必要人時</option>
+{% for k, (l, u) in kinds.items() %}<option value="{{ k }}" {{ 'selected' if mode == k }}>{{ l }}に応じて自動設定</option>{% endfor %}</select><button class="btn sm">切り替え</button>
+{% if not mode %}<span class="muted">今は曜日ごとの必要人時を使っています。下の体制表は切り替えると有効になります。</span>{% endif %}</form>
+
+<div class="grid2">
+<div class="card"><h2>{{ label }}ごとの体制</h2><div class="bd">
+<div class="muted" style="margin-bottom:6px">その日の{{ label }}が「以上」の値に達した段階のうち、いちばん上の段階の人数を使います。作業を選ばない行は店舗全体の必要人数です。</div>
+<table class="t" id="driverRules"><thead><tr><th>{{ label }}（{{ unit }}）以上</th><th>作業</th><th>時間帯</th><th>人数</th><th></th></tr></thead><tbody>
+{% for r in rules %}<tr><td class="num">{{ '{:,.0f}'.format(r.min_value) }}</td><td>{{ r.task or '店舗全体' }}</td><td>{{ fmt(r.start_min) }}〜{{ fmt(r.end_min) }}</td><td class="num">{{ r.headcount }}</td>
+<td><form method="post" style="margin:0"><input type="hidden" name="action" value="rule_del"><input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="id" value="{{ r.id }}"><button class="btn sm danger">削除</button></form></td></tr>
+{% else %}<tr><td colspan="5" class="muted">未設定</td></tr>{% endfor %}</tbody></table>
+<form method="post" class="filters" style="margin-top:8px"><input type="hidden" name="action" value="rule_add"><input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="kind" value="{{ kind }}">
+<input name="min_value" placeholder="0" size="9" aria-label="以上の値"><select name="task_id" aria-label="作業"><option value="">店舗全体</option>{% for t in tasks %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select>
+<input name="start" placeholder="10:00" size="5" aria-label="開始"> 〜 <input name="end" placeholder="20:00" size="5" aria-label="終了"><input type="number" name="headcount" value="1" min="1" max="20" style="width:50px" aria-label="人数"><button class="btn sm">追加</button></form>
+</div></div>
+<div class="card"><h2>{{ month[:4] }}年{{ month[5:]|int }}月の{{ label }}</h2><div class="bd">
+<div class="filters"><a class="btn sm" href="?month={{ prev }}">◀ 前月</a><a class="btn sm" href="?month={{ next }}">翌月 ▶</a><span class="muted">基幹システムのデータは「ファイル入出力」からも取り込めます。</span></div>
+<form method="post"><input type="hidden" name="action" value="values"><input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="kind" value="{{ kind }}">
+<div class="scroll" style="max-height:440px"><table class="t" id="driverValues"><thead><tr><th>日付</th><th>{{ label }}（{{ unit }}）</th><th>必要人時</th></tr></thead><tbody>
+{% for d in days %}<tr><td>{{ d.date[5:] }}（{{ d.wd }}）</td><td><input name="v_{{ d.date }}" value="{{ '%.0f'|format(d.value) if d.value is not none else '' }}" size="10" aria-label="{{ d.date }}の{{ label }}"></td><td class="num">{{ d.ph }}</td></tr>{% endfor %}
+</tbody></table></div><div style="margin-top:8px"><button class="btn primary">保存して必要人時を再計算</button></div></form>
+</div></div>
+</div>
+{% endblock %}

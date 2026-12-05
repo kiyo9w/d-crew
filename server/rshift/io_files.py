@@ -20,7 +20,12 @@ LAYOUTS = {
     "past_shifts": ["従業員コード", "日付", "開始", "終了", "休憩", "休日区分"],
     "pos": ["店舗コード", "日付", "時", "売上", "点数", "客数"],
     "attendance": ["従業員コード", "日付", "出勤", "退勤"],
+    "weather": ["店舗コード", "日付", "天気", "最高気温", "降水量", "予報"],
+    "drivers": ["店舗コード", "日付", "区分", "値"],
+    "register_actual": ["店舗コード", "日付", "時", "開設台数"],
+    "task_actual": ["従業員コード", "日付", "開始", "終了", "作業名"],
 }
+DRIVER_LABEL = {"売上予算": "budget", "呼量": "calls", "宿泊予約数": "bookings", "budget": "budget", "calls": "calls", "bookings": "bookings"}
 LEVEL = {"ブロック": 1, "エリア": 2, "サブエリア": 3}
 
 
@@ -132,6 +137,36 @@ def import_kind(con, tenant_id: int, kind: str, rows: list[dict]) -> dict:
                 if not e:
                     raise ValueError("従業員コードが見つかりません")
                 con.execute("INSERT OR REPLACE INTO attendance VALUES (?,?,?,?)", (e["id"], r["日付"], T.parse_hm(r.get("出勤")), T.parse_hm(r.get("退勤"))))
+            elif kind in ("weather", "drivers", "register_actual"):
+                st = one(con, "SELECT id FROM org_unit WHERE tenant_id=? AND code=? AND level=4", tenant_id, r["店舗コード"])
+                if not st:
+                    raise ValueError("店舗コードが見つかりません")
+                dt.date.fromisoformat(r["日付"])
+                if kind == "weather":
+                    if r["天気"] not in ("晴", "曇", "雨", "雪"):
+                        raise ValueError(f"天気は 晴・曇・雨・雪 のいずれかです: {r['天気']}")
+                    con.execute("INSERT OR REPLACE INTO weather VALUES (?,?,?,?,?,?)",
+                                (st["id"], r["日付"], r["天気"], float(r["最高気温"]) if r.get("最高気温") else None,
+                                 float(r["降水量"]) if r.get("降水量") else None, 1 if r.get("予報") in ("1", "予報", "○") else 0))
+                elif kind == "drivers":
+                    k = DRIVER_LABEL.get(r["区分"])
+                    if not k:
+                        raise ValueError(f"区分は 売上予算・呼量・宿泊予約数 のいずれかです: {r['区分']}")
+                    con.execute("INSERT OR REPLACE INTO driver_value VALUES (?,?,?,?)", (st["id"], r["日付"], k, float(r["値"])))
+                else:
+                    con.execute("INSERT OR REPLACE INTO register_actual VALUES (?,?,?,?)", (st["id"], r["日付"], int(r["時"]), int(r["開設台数"])))
+            elif kind == "task_actual":
+                e = _emp(con, tenant_id, r["従業員コード"])
+                if not e:
+                    raise ValueError("従業員コードが見つかりません")
+                tk = one(con, "SELECT id FROM task WHERE store_id=? AND name=?", e["home_store_id"], r["作業名"])
+                if not tk:
+                    raise ValueError("作業名が見つかりません")
+                a, b = T.parse_hm(r["開始"]), T.parse_hm(r["終了"])
+                if a is None or b is None or b <= a:
+                    raise ValueError("開始・終了の時刻が正しくありません")
+                con.execute("INSERT INTO task_actual(store_id, employee_id, date, start_min, end_min, task_id) VALUES (?,?,?,?,?,?)",
+                            (e["home_store_id"], e["id"], r["日付"], a, b, tk["id"]))
             else:
                 raise ValueError(f"unknown kind {kind}")
             ok += 1

@@ -2,6 +2,9 @@
 
 Published objective classes (prtimes 130): meet required staffing, fill high-priority tasks first, reduce imbalance.
 Published constraints: skill, inside working hours, equipment caps, max continuous time. Weights are ours [D].
+Industry settings (WB index, pre-2024): 作業間インターバル (task_interval: two far-apart tasks never back-to-back),
+レッスンプログラム (task.lesson: filled before anything else), 従業員グループ化 (employee.grp: breaks spread inside a group so
+someone stays out front), ピークタイム設定 (peak_band: explicit peaks replace the inferred ones for break placement).
 """
 from __future__ import annotations
 
@@ -15,13 +18,14 @@ from .. import timeutil as T
 from ..db import all_, one
 from ..domain import PRIORITY_WEIGHT, required_counts_for_date
 
-W_IDLE, W_SURPLUS, W_SWITCH, W_SPREAD, W_BREAK = 50, 2, 3, 1, 1
+W_IDLE, W_SURPLUS, W_SWITCH, W_SPREAD, W_BREAK, W_GROUP = 50, 2, 3, 1, 1, 400
+LESSON_FACTOR = 10
 REGISTER_MAX_RUN = 60
 
 
-def rank_weight(rank: int) -> int:
-    """rank 1 = highest priority task -> largest shortage weight."""
-    return 1000 * max(1, 6 - rank)
+def rank_weight(rank: int, lesson: int = 0) -> int:
+    """rank 1 = highest priority task -> largest shortage weight; lesson tasks outrank every other task."""
+    return 1000 * max(1, 6 - rank) * (LESSON_FACTOR if lesson else 1)
 
 
 def break_options(sh: dict, brk: int, mode: str, peak: set[int]) -> list[tuple[int, int]]:
@@ -59,7 +63,13 @@ def solve_day(con, store_id: int, date: str, dept_id: int | None = None, time_li
     maxrun = {t["id"]: (t["max_run_min"] or (REGISTER_MAX_RUN if t["is_register"] else None)) for t in tasks}
     total_need = [sum(need[t["id"]][s] for t in tasks) for s in range(120)]
     nz = sorted(v for v in total_need if v)
-    peak = {s for s, v in enumerate(total_need) if nz and v >= nz[int(len(nz) * 0.75)]}
+    set_peaks = all_(con, "SELECT * FROM peak_band WHERE store_id=?", store_id)
+    if set_peaks:
+        peak = {s for b in set_peaks for s in T.slots(b["start_min"], b["end_min"])}
+    else:
+        peak = {s for s, v in enumerate(total_need) if nz and v >= nz[int(len(nz) * 0.75)]}
+    intervals = [(r["task_a"], r["task_b"]) for r in all_(con, "SELECT * FROM task_interval WHERE store_id=?", store_id)]
+    groups = {r["id"]: r["grp"] for r in all_(con, "SELECT id, grp FROM employee WHERE grp IS NOT NULL AND grp<>''")}
     mode = store["break_mode"] or "middle"
 
     m = cp_model.CpModel()
@@ -114,6 +124,13 @@ def solve_day(con, store_id: int, date: str, dept_id: int | None = None, time_li
                 sw = m.NewBoolVar(f"sw{e}_{s}_{t['id']}")
                 m.Add(sw >= y[e, s, t["id"]] - y[e, s - 1, t["id"]])
                 obj.append(sw * W_SWITCH)
+        # 作業間インターバル: never go straight from one task of a far-apart pair to the other
+        for a, b in intervals:
+            for s in sl[:-1]:
+                for p_, q_ in ((a, b), (b, a)):
+                    u, w = y.get((e, s, p_)), y.get((e, s + 1, q_))
+                    if u is not None and w is not None:
+                        m.Add(u + w <= 1)
 
     # demand, caps, priority-ranked shortage
     by_st: dict = {}
@@ -131,11 +148,31 @@ def solve_day(con, store_id: int, date: str, dept_id: int | None = None, time_li
             if req:
                 sh_ = m.NewIntVar(0, req, f"short{tid}_{s}")
                 m.Add(sh_ >= req - sum(terms))
-                obj.append(sh_ * rank_weight(t["rank"]))
+                obj.append(sh_ * rank_weight(t["rank"], t["lesson"]))
             if terms:
                 sp = m.NewIntVar(0, len(terms), f"sur{tid}_{s}")
                 m.Add(sp >= sum(terms) - req)
                 obj.append(sp * W_SURPLUS)
+
+    # 従業員グループ化: at most one member of a group on break at a time, and never the whole group while it is on shift
+    by_group: dict = {}
+    for sh in shifts:
+        g = groups.get(sh["employee_id"])
+        if g:
+            by_group.setdefault(g, []).append(sh)
+    for g, members in by_group.items():
+        if len(members) < 2:
+            continue
+        for s in range(120):
+            present = [sh for sh in members if sh["start_min"] // T.SLOT <= s < sh["end_min"] // T.SLOT]
+            on_break = [brk_slot[sh["employee_id"], s] for sh in present if not isinstance(brk_slot.get((sh["employee_id"], s), 0), int)]
+            if len(on_break) < 2:
+                continue
+            ov = m.NewIntVar(0, len(on_break), f"gov{g}_{s}")
+            m.Add(ov >= sum(on_break) - 1)
+            obj.append(ov * W_GROUP)
+            if len(present) >= 2:
+                m.Add(sum(on_break) <= len(present) - 1)
 
     # spread of register minutes among eligible staff (分散度)
     reg = [t["id"] for t in tasks if t["is_register"]]
@@ -209,8 +246,8 @@ def solve_day(con, store_id: int, date: str, dept_id: int | None = None, time_li
                 got = sum(1 for (e, ss), v in plan.items() if ss == s and v == t["id"])
                 tn += r
                 tf += min(r, got)
-                wn += r * rank_weight(t["rank"])
-                wf += min(r, got) * rank_weight(t["rank"])
+                wn += r * rank_weight(t["rank"], t["lesson"])
+                wf += min(r, got) * rank_weight(t["rank"], t["lesson"])
     reg_min = [sum(T.SLOT for (ee, s), v in plan.items() if ee == e and v in reg) for e in elig]
     kpi = {"status": solver.StatusName(st), "seconds": round(time.time() - t0, 2),
            "fill_rate": round(100 * tf / tn, 1) if tn else 100.0,

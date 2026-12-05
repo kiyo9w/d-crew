@@ -163,7 +163,8 @@ def healthz():
     return {"ok": True}
 
 
-from . import routes_mgr, routes_staff  # noqa: E402
+from . import routes_engine, routes_mgr, routes_staff  # noqa: E402
 
 app.include_router(routes_mgr.router)  # before the staff router: /{portal}/home would otherwise match /mgr/home
+app.include_router(routes_engine.router)
 app.include_router(routes_staff.router)

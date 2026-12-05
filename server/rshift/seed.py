@@ -8,6 +8,7 @@ Logins (all password `demo1234`): hq01 (HQ), tokyo01 (Tokyo creator), yoko01, os
 from __future__ import annotations
 
 import datetime as dt
+import math
 import random
 
 from . import auth
@@ -181,9 +182,9 @@ def seed(path: str | None = None, today: dt.date | None = None) -> dict:
         st = one(con, "SELECT * FROM org_unit WHERE id=?", s)
         # calibrated so monthly demand is ~80-85 % of the roster's combined max hours (a staffable store)
         big = s == st_tokyo
-        for wd, key in enumerate(T.WEEKDAY_KEYS + ["event"]):
+        for wd, key in enumerate(T.WEEKDAY_KEYS + ["event", "busy", "quiet"]):
             weekend = key in ("sat", "sun", "event")
-            add = 1 if weekend else 0
+            add = 2 if key == "busy" else (1 if weekend else (-1 if key == "quiet" else 0))
             peak = (3 if big else 1) + add
             peaks = [(660, 840, peak), (1020, 1200, peak), (540, 660, 1 if big else 0)]
             curve = _curve(peaks, (3 if big else 2), st["open_min"], st["close_min"])
@@ -192,7 +193,7 @@ def seed(path: str | None = None, today: dt.date | None = None) -> dict:
                 con.execute("INSERT INTO required_row(store_id, dept_id, day_type, task_id, start_min, end_min, ord) VALUES (?,?,?,?,?,?,?)",
                             (s, depts[s]["共通"], key, None, a, b, i))
             tasks = {t["name"]: t["id"] for t in all_(con, "SELECT * FROM task WHERE store_id=?", s)}
-            reg_curve = _curve([(660, 840, 2 + add), (1020, 1200, 2 + add)], 1 + add, st["open_min"] + 60, st["close_min"] - 30)
+            reg_curve = _curve([(660, 840, 2 + add), (1020, 1200, 2 + add)], max(1, 1 + add), st["open_min"] + 60, st["close_min"] - 30)
             reg_curve = [min(v, st["register_count"]) for v in reg_curve]
             per_task = {"レジ": reg_curve,
                         "品出し": _curve([(420, 660, 2)], 1, st["open_min"], st["close_min"] - 120),
@@ -239,6 +240,27 @@ def seed(path: str | None = None, today: dt.date | None = None) -> dict:
         for mo in [T.month_add(this_month, k) for k in range(-3, 0)]:
             con.execute("INSERT INTO month_status VALUES (?,?,?)", (s, mo, f"{mo}-25T12:00:00+09:00"))
 
+    # weather: 12 weeks of observations + 14 days of forecast, one region for Tokyo/Yokohama and one for Osaka.
+    # Its own generator keeps the rest of the seed unchanged.
+    wr = random.Random(7)
+    region_wx = {}
+    for region in ("kanto", "kansai"):
+        dd = today - dt.timedelta(weeks=12)
+        while dd < today + dt.timedelta(days=14):
+            doy = dd.timetuple().tm_yday
+            temp = round(17 + 12 * math.cos((doy - 215) / 365 * 2 * math.pi) + wr.uniform(-3, 3) + (1 if region == "kansai" else 0), 1)
+            r = wr.random()
+            code = "晴" if r < 0.45 else ("曇" if r < 0.72 else ("雪" if temp <= 6 and r > 0.93 else "雨"))
+            precip = 0.0 if code in ("晴", "曇") else round(wr.uniform(2, 25), 1)
+            region_wx[region, dd.isoformat()] = (code, temp, precip, 1 if dd >= today else 0)
+            dd += dt.timedelta(days=1)
+    store_region = {st_tokyo: "kanto", st_yoko: "kanto", st_osaka: "kansai"}
+    for s in stores_:
+        for (rg, iso), (code, temp, precip, fc) in region_wx.items():
+            if rg == store_region[s]:
+                con.execute("INSERT INTO weather VALUES (?,?,?,?,?,?)", (s, iso, code, temp, precip, fc))
+    WX_EFFECT = {"晴": 1.08, "曇": 1.0, "雨": 0.82, "雪": 0.65}
+
     # POS hourly history: 12 weeks + forecast horizon handled by engine
     for s in stores_:
         st = one(con, "SELECT * FROM org_unit WHERE id=?", s)
@@ -246,7 +268,8 @@ def seed(path: str | None = None, today: dt.date | None = None) -> dict:
         events = {r["date"] for r in all_(con, "SELECT date FROM event_day WHERE store_id=?", s)}
         base_scale = 1.0 if s == st_tokyo else 0.6
         while dd < today:
-            wk = 1.25 if dd.weekday() >= 5 else 1.0
+            code, temp, _, _ = region_wx[store_region[s], dd.isoformat()]
+            wk = (1.25 if dd.weekday() >= 5 else 1.0) * WX_EFFECT[code] * (0.93 if temp >= 30 else (0.92 if temp <= 5 else 1.0))
             ev = 1.4 if dd.isoformat() in events else 1.0
             for h in range(st["open_min"] // 60, min(24, st["close_min"] // 60)):
                 shape = 0.5 + (1.0 if 11 <= h <= 13 else 0) + (1.2 if 17 <= h <= 19 else 0) + (0.3 if 14 <= h <= 16 else 0)
@@ -254,6 +277,67 @@ def seed(path: str | None = None, today: dt.date | None = None) -> dict:
                 cust = max(1, items // 9)
                 con.execute("INSERT INTO pos_hourly VALUES (?,?,?,?,?,?)", (s, dd.isoformat(), h, items * 230, items, cust))
             dd += dt.timedelta(days=1)
+
+    # industry settings from the vendor's archived homepage (WB index), with their own generator
+    ir = random.Random(11)
+    con.execute("INSERT INTO skill(tenant_id, category, name) VALUES (?,?,?)", (tid, "資格", "登録販売者"))
+    licensed = one(con, "SELECT id FROM skill WHERE tenant_id=? AND name='登録販売者'", tid)["id"]
+    for eid, s, i, etype, ws, we in emp_rows:
+        power = 5 if i < 2 else (4 if i < 6 else ir.choice([1, 2, 2, 3, 3]))
+        grp = (["食品売場", "日用品売場"][i % 2] if s == st_tokyo and i >= 6 else None)
+        con.execute("UPDATE employee SET power=?, grp=?, transport=? WHERE id=?", (power, grp, ir.choice([0, 300, 420, 600]), eid))
+        # 登録販売者: store leads plus staff whose window reaches opening or closing
+        if s == st_tokyo and (i < 2 or (i < 12 and (ws <= 420 or we >= 1380))):
+            con.execute("INSERT INTO emp_skill(employee_id, skill_id, level) VALUES (?,?,?)", (eid, licensed, 1))
+    tokyo_st = one(con, "SELECT * FROM org_unit WHERE id=?", st_tokyo)
+    con.execute("INSERT INTO skill_requirement(store_id, skill_id, min_level, start_min, end_min, headcount, always) VALUES (?,?,?,?,?,?,1)",
+                (st_tokyo, licensed, 1, tokyo_st["open_min"], tokyo_st["close_min"], 1))
+    con.execute("UPDATE org_unit SET power_min=8 WHERE id=?", (st_tokyo,))
+    con.execute("UPDATE shift_pattern SET balance=1 WHERE store_id=? AND code='遅'", (st_tokyo,))
+    con.execute("UPDATE shift_pattern SET ake=1 WHERE store_id=? AND code='夜'", (st_osaka,))
+    for a, b in [(660, 840), (1020, 1200)]:
+        con.execute("INSERT INTO peak_band VALUES (?,?,?)", (st_tokyo, a, b))
+    tk_tasks = {r["name"]: r["id"] for r in all_(con, "SELECT * FROM task WHERE store_id=?", st_tokyo)}
+    con.execute("INSERT INTO task_interval VALUES (?,?,?)", (st_tokyo, tk_tasks["事務所作業"], tk_tasks["清掃"]))
+    # 特殊日: year-end busy days this month, quiet days early next month
+    for dday in T.month_days(this_month)[-6:-1]:
+        con.execute("INSERT OR REPLACE INTO event_day VALUES (?,?,?, 'busy')", (st_tokyo, dday.isoformat(), "年末繁忙"))
+    for dday in T.month_days(next_month)[4:7]:
+        con.execute("INSERT OR REPLACE INTO event_day VALUES (?,?,?, 'quiet')", (st_tokyo, dday.isoformat(), "年始閑散"))
+    # 売上予算モード in Yokohama: staffing per budget band, budgets entered for next month
+    yk = one(con, "SELECT * FROM org_unit WHERE id=?", st_yoko)
+    yk_tasks = {r["name"]: r["id"] for r in all_(con, "SELECT * FROM task WHERE store_id=?", st_yoko)}
+    con.execute("UPDATE org_unit SET need_mode='budget' WHERE id=?", (st_yoko,))
+    for band, extra in [(0, -1), (900_000, 0), (1_300_000, 1)]:
+        for a, b, hc in [(yk["open_min"], yk["close_min"], 2), (660, 840, 1 + extra), (1020, 1200, 1 + extra)]:
+            if not hc:
+                continue
+            con.execute("INSERT INTO driver_rule(store_id, kind, min_value, task_id, start_min, end_min, headcount) VALUES (?,?,?,?,?,?,?)",
+                        (st_yoko, "budget", band, None, a, b, hc))
+        for a, b, hc in [(yk["open_min"] + 60, yk["close_min"] - 30, 1), (660, 840, 1 + extra), (1020, 1200, max(0, extra))]:
+            if hc:
+                con.execute("INSERT INTO driver_rule(store_id, kind, min_value, task_id, start_min, end_min, headcount) VALUES (?,?,?,?,?,?,?)",
+                            (st_yoko, "budget", band, yk_tasks["レジ"], a, b, hc))
+    for dday in T.month_days(next_month):
+        v = 1_400_000 if dday.weekday() >= 5 else ir.choice([700_000, 800_000, 950_000, 1_000_000])
+        con.execute("INSERT INTO driver_value VALUES (?,?,?,?)", (st_yoko, dday.isoformat(), "budget", v))
+    # レジ開設実績 for the last 4 weeks: Yokohama on plan, Osaka over-opens, Tokyo moved to full self-checkout 14 days ago
+    self_checkout = today - dt.timedelta(days=14)
+    for s in stores_:
+        st = one(con, "SELECT * FROM org_unit WHERE id=?", s)
+        for r in all_(con, "SELECT * FROM pos_hourly WHERE store_id=? AND date >= ?", s, (today - dt.timedelta(days=28)).isoformat()):
+            thr = st["register_throughput"] * (1.6 if s == st_tokyo and r["date"] >= self_checkout.isoformat() else 1.0)
+            lanes = max(1, min(st["register_count"], -(-r["items"] // int(thr)))) + (1 if s == st_osaka and ir.random() < 0.7 else 0)
+            lanes += ir.choice([0, 0, 0, 1, -1]) if s != st_osaka else 0
+            con.execute("INSERT INTO register_actual VALUES (?,?,?,?)", (s, r["date"], r["hour"], max(1, min(st["register_count"] + 1, lanes))))
+    # 人件費予算
+    for mo in (this_month, next_month):
+        for s, amount in [(st_tokyo, 3_300_000), (st_yoko, 1_600_000), (st_osaka, 1_950_000)]:
+            con.execute("INSERT INTO labor_budget VALUES (?,?,?)", (s, mo, amount))
+    # 標準作業モデル: HQ keeps two models, built from the Tokyo and Yokohama settings
+    from .domain import model_from_store
+    model_from_store(con, tid, st_tokyo, depts[st_tokyo]["共通"], "大型店モデル", "売上規模 大・駅前立地")
+    model_from_store(con, tid, st_yoko, depts[st_yoko]["共通"], "標準店モデル", "売上規模 中・郊外立地")
 
     # request period for next month (open now) + some staff requests
     for s in stores_:
@@ -315,6 +399,8 @@ def demo(path: str | None = None, time_limit: float = 10.0) -> dict:
     """Seed, then plan + confirm the current month in every demo store and assign tasks for the next 3 days in Tokyo."""
     from .engine import daily
     r = seed(path)
+    if not r.get("seeded", True):
+        return r
     con = connect(path)
     out = {}
     for s in all_(con, "SELECT id, name FROM org_unit WHERE tenant_id=? AND level=4 ORDER BY code", r["tenant_id"]):
@@ -322,6 +408,17 @@ def demo(path: str | None = None, time_limit: float = 10.0) -> dict:
     today = T.today()
     for k in range(3):
         daily.solve_day(con, r["tokyo"], (today + dt.timedelta(days=k)).isoformat(), time_limit=time_limit / 2)
+    # 予実管理: assign tasks for the last three days, then log the task actuals with drift
+    ar = random.Random(13)
+    for k in range(1, 4):
+        d = (today - dt.timedelta(days=k)).isoformat()
+        daily.solve_day(con, r["tokyo"], d, time_limit=time_limit / 2)
+        for a in all_(con, "SELECT * FROM assignment WHERE store_id=? AND date=? AND kind='task'", r["tokyo"], d):
+            s0 = a["start_min"] + ar.choice([0, 0, 5, -5, 10])
+            e0 = a["end_min"] + ar.choice([0, 0, 10, -10, 15, 20])
+            con.execute("INSERT INTO task_actual(store_id, employee_id, date, start_min, end_min, task_id) VALUES (?,?,?,?,?,?)",
+                        (r["tokyo"], a["employee_id"], d, s0, max(s0 + 5, e0), a["task_id"]))
+    con.commit()
     return {**r, "monthly": out}
 
 

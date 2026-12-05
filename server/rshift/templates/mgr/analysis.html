@@ -2,7 +2,7 @@
 {% block title %}分析{% endblock %}
 {% block body %}
 <form class="filters" method="get"><span class="lbl">対象月</span><input type="month" name="month" value="{{ month }}" aria-label="対象月"><button class="btn sm" type="submit">表示</button>
-<a class="btn sm" href="/mgr/diagnosis?month={{ month }}">シフト診断</a><a class="btn sm" href="/mgr/task-hours">作業別人時管理表</a><a class="btn sm" href="/mgr/rules?month={{ month }}">労基ルール遵守状況</a><a class="btn sm" href="/mgr/actual">予実管理</a></form>
+<a class="btn sm" href="/mgr/diagnosis?month={{ month }}">シフト診断</a><a class="btn sm" href="/mgr/task-hours">作業別人時管理表</a><a class="btn sm" href="/mgr/rules?month={{ month }}">労基ルール遵守状況</a><a class="btn sm" href="/mgr/actual">予実管理</a><a class="btn sm" href="/mgr/register-variance">レジ予実</a><a class="btn sm" href="/mgr/shortage?month={{ month }}">不足分析</a><a class="btn sm" href="/mgr/labor-cost?month={{ month }}">人件費</a></form>
 {% set mx = (rows|map(attribute="person_hours")|max) if rows else 1 %}
 <table class="t" id="analysis"><thead><tr><th>店舗</th><th>勤務人時</th><th></th><th>人件費</th><th>売上</th><th>人件費率</th><th>人時生産性</th><th>充足率</th></tr></thead><tbody>
 {% for r in rows %}<tr><td><b>{{ r.store }}</b></td><td class="num">{{ r.person_hours }}</td><td style="width:200px"><div class="bar" style="height:10px"><i style="width:{{ (100 * r.person_hours / (mx or 1))|round }}%;background:var(--teal)"></i></div></td>

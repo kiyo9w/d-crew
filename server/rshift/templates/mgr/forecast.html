@@ -1,0 +1,29 @@
+{% extends "mgr/_shell.html" %}
+{% block title %}客数予測（天気予報連動）{% endblock %}
+{% block body %}
+<form class="filters" method="get"><span class="lbl">開始日</span><input type="date" name="date" value="{{ date }}" aria-label="開始日"><button class="btn sm">表示</button>
+<span class="muted">同じ曜日・時間帯のPOS実績から天気・気温・イベントの影響を除いて平滑化し、予報日の天気の係数を掛けて14日分を予測します。</span>
+<a class="btn sm" href="/mgr/registers?date={{ date }}">レジ稼働計画へ</a></form>
+<div class="grid2" style="margin-bottom:12px">
+<div class="card" id="mapeCard"><h2>予測精度（{{ holdout_from }}から3週間、時間帯別点数のMAPE）</h2><div class="bd">
+<div class="stat">{{ mape_w if mape_w is not none else '-' }}<small> %　天気予報連動あり</small></div>
+<div class="muted">天気を使わない場合：{{ mape_n if mape_n is not none else '-' }}%</div></div></div>
+<div class="card" id="factorCard"><h2>この店舗の過去実績から求めた係数</h2><div class="bd">
+{% if factors and factors.code %}<table class="t"><thead><tr><th>天気</th>{% for c in codes %}<th><span class="wx {{ c }}">{{ c }}</span></th>{% endfor %}<th>猛暑日（30℃以上）</th><th>寒い日（5℃以下）</th></tr></thead>
+<tbody><tr><td>来店係数</td>{% for c in codes %}<td class="num">{{ '%.2f'|format(factors.code[c]) if c in factors.code else '-' }}</td>{% endfor %}
+<td class="num">{{ '%.2f'|format(factors.band.hot) if 'hot' in factors.band else '-' }}</td><td class="num">{{ '%.2f'|format(factors.band.cold) if 'cold' in factors.band else '-' }}</td></tr></tbody></table>
+<div class="muted" style="margin-top:4px">{{ factors.days }}日分の天気実績から算出。日数の少ない係数は1.00に近づけています。</div>
+{% else %}<div class="muted">天気の実績がありません。「ファイル入出力」から天気を取り込んでください。</div>{% endif %}</div></div>
+</div>
+<table class="t" id="forecastDays"><thead><tr><th>日付</th><th>天気</th><th>最高気温</th><th>降水量</th><th>係数</th><th>予測客数</th><th>必要レジ（台時）</th><th>天気予報の修正</th></tr></thead><tbody>
+{% for d in days %}<tr><td>{{ d.date }}</td>
+<td>{% if d.weather %}<span class="wx {{ d.weather.code }}">{{ d.weather.code }}</span>{% if d.weather.is_forecast %} <small class="muted">予報</small>{% endif %}{% else %}<span class="muted">未入力</span>{% endif %}</td>
+<td class="num">{{ d.weather.temp_max ~ '℃' if d.weather and d.weather.temp_max is not none else '' }}</td><td class="num">{{ d.weather.precip ~ 'mm' if d.weather and d.weather.precip is not none else '' }}</td>
+<td class="num {{ 'neg' if d.factor < 0.95 else 'pos' if d.factor > 1.05 }}">{{ '%.2f'|format(d.factor) }}</td>
+<td class="num"><b>{{ '{:,}'.format(d.customers) }}</b></td><td class="num">{{ d.lane_hours }}</td>
+<td><form method="post" class="filters" style="margin:0"><input type="hidden" name="date" value="{{ d.date }}"><input type="hidden" name="back" value="{{ date }}">
+<select name="code" aria-label="{{ d.date }}の天気">{% for c in codes %}<option {{ 'selected' if d.weather and d.weather.code == c }}>{{ c }}</option>{% endfor %}</select>
+<input name="temp" size="3" value="{{ d.weather.temp_max if d.weather and d.weather.temp_max is not none else '' }}" aria-label="最高気温">℃
+<input name="precip" size="3" value="{{ d.weather.precip if d.weather and d.weather.precip is not none else '' }}" aria-label="降水量">mm<button class="btn sm">更新</button></form></td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

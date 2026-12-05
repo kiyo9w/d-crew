@@ -74,24 +74,11 @@ def task_hours_table(con, tenant_id: int, fy: int, unit_id: int | None = None, d
         for dpt in depts:
             if dpt["id"] != common:
                 continue  # requirements are defined on 共通 in the seed; other departments have none
-            events = {r["date"] for r in all_(con, "SELECT date FROM event_day WHERE store_id=?", s["id"])}
             for tk in all_(con, "SELECT * FROM task WHERE store_id=? ORDER BY rank, id", s["id"]):
-                per_type = {}
-                for dtp in T.WEEKDAY_KEYS + ["event"]:
-                    per_type[dtp] = sum(rows_to_counts(all_(con, """SELECT * FROM required_row WHERE store_id=? AND dept_id=?
-                                         AND day_type=? AND task_id=?""", s["id"], dpt["id"], dtp, tk["id"]))) / 4
-                dated = {}
-                for r in all_(con, "SELECT * FROM required_date_row WHERE store_id=? AND dept_id=? AND task_id=?", s["id"], dpt["id"], tk["id"]):
-                    dated[r["date"]] = dated.get(r["date"], 0) + (r["end_min"] - r["start_min"]) / 60
                 need_m, asg_m = [], []
                 for mo in months:
-                    nd = 0.0
-                    for d in T.month_days(mo):
-                        iso = d.isoformat()
-                        if iso in dated:
-                            nd += dated[iso]
-                        else:
-                            nd += per_type["event" if iso in events else T.WEEKDAY_KEYS[d.weekday()]]
+                    # same resolution as the engines: date rows > driver mode > day type (特殊日 fall back to the weekday)
+                    nd = sum(sum(required_counts_for_date(con, s["id"], dpt["id"], d, tk["id"])) for d in T.month_days(mo)) / 4
                     a = one(con, """SELECT COALESCE(SUM(end_min-start_min),0)/60.0 AS h FROM assignment WHERE store_id=? AND task_id=?
                                     AND kind='task' AND substr(date,1,7)=?""", s["id"], tk["id"], mo)["h"]
                     need_m.append(round(nd, 2))

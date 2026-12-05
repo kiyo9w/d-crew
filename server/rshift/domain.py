@@ -110,12 +110,55 @@ def person_hours(counts: list[int]) -> float:
     return sum(counts) * T.SLOT / 60
 
 
+DRIVER_KINDS = {"budget": ("売上予算", "円"), "calls": ("呼量", "件"), "bookings": ("宿泊予約数", "室")}
+
+
+def driver_rows(con, store_id: int, d: dt.date, task_id: int | None = None) -> list[dict] | None:
+    """売上予算モード / 呼量 / 宿泊予約数 (WB index): the store defines staffing per driver band; the day's value picks the band.
+
+    Returns None when the store is not in a driver mode or no value was entered for the date.
+    For each task the band with the largest threshold not above the value applies. task_id=None means the store total:
+    rows defined for no task, or else the sum of every task's rows.
+    """
+    st = one(con, "SELECT need_mode FROM org_unit WHERE id=?", store_id)
+    kind = st and st["need_mode"]
+    if kind not in DRIVER_KINDS:
+        return None
+    v = one(con, "SELECT value FROM driver_value WHERE store_id=? AND date=? AND kind=?", store_id, d.isoformat(), kind)
+    if not v:
+        return None
+    rules = all_(con, "SELECT * FROM driver_rule WHERE store_id=? AND kind=? AND min_value<=? ORDER BY min_value", store_id, kind, v["value"])
+    band: dict = {}
+    for r in rules:
+        band[r["task_id"]] = r["min_value"]
+    chosen = [r for r in rules if band.get(r["task_id"]) == r["min_value"]]
+    out = []
+    for r in chosen:
+        if task_id is None and None in band and r["task_id"] is not None:
+            continue
+        if task_id is not None and r["task_id"] != task_id:
+            continue
+        out += [{"start_min": r["start_min"], "end_min": r["end_min"], "task_id": r["task_id"]}] * r["headcount"]
+    return out
+
+
 def required_counts_for_date(con, store_id: int, dept_id: int, d: dt.date, task_id: int | None = None) -> list[int]:
+    """Order: rows pinned to the date (register plan, manual edits) > driver mode > the day type's rows.
+
+    A 繁忙日 / 閑散日 without rows of its own falls back to the weekday's rows.
+    """
     dated = all_(con, "SELECT * FROM required_date_row WHERE store_id=? AND dept_id=? AND date=? AND task_id IS ?",
                  store_id, dept_id, d.isoformat(), task_id)
     if dated:
         return rows_to_counts(dated)
-    return rows_to_counts(required_rows(con, store_id, dept_id, T.day_type(con, store_id, d), task_id))
+    drv = driver_rows(con, store_id, d, task_id)
+    if drv is not None:
+        return rows_to_counts(drv)
+    kind = T.day_type(con, store_id, d)
+    rows = required_rows(con, store_id, dept_id, kind, task_id)
+    if not rows and kind in ("busy", "quiet"):
+        rows = required_rows(con, store_id, dept_id, T.WEEKDAY_KEYS[d.weekday()], task_id)
+    return rows_to_counts(rows)
 
 
 # ---------- shifts ----------
@@ -246,3 +289,65 @@ def band(rate: float | None) -> str:
     if rate < 100:
         return "b3"
     return "b4"
+
+
+# ---------- 標準作業モデル (WB index, drugstores) ----------
+def model_from_store(con, tenant_id: int, store_id: int, dept_id: int, name: str, note: str = "") -> int:
+    """Save a store's required-staff rows (all day types, store total and per task) as a reusable model."""
+    con.execute("INSERT OR REPLACE INTO work_model(tenant_id, name, note) VALUES (?,?,?)", (tenant_id, name, note))
+    mid = one(con, "SELECT id FROM work_model WHERE tenant_id=? AND name=?", tenant_id, name)["id"]
+    con.execute("DELETE FROM work_model_row WHERE model_id=?", (mid,))
+    rows = all_(con, """SELECT r.*, t.name AS task_name FROM required_row r LEFT JOIN task t ON t.id=r.task_id
+                        WHERE r.store_id=? AND r.dept_id=?""", store_id, dept_id)
+    con.executemany("INSERT INTO work_model_row(model_id, day_type, task_name, start_min, end_min, ord) VALUES (?,?,?,?,?,?)",
+                    [(mid, r["day_type"], r["task_name"], r["start_min"], r["end_min"], r["ord"]) for r in rows])
+    con.commit()
+    return mid
+
+
+def apply_model(con, model_id: int, store_id: int, dept_id: int) -> dict:
+    """Replace the store's required-staff rows with the model's; tasks are matched by name, unknown names are reported."""
+    tasks = {t["name"]: t["id"] for t in all_(con, "SELECT id, name FROM task WHERE store_id=?", store_id)}
+    rows = all_(con, "SELECT * FROM work_model_row WHERE model_id=?", model_id)
+    skipped = sorted({r["task_name"] for r in rows if r["task_name"] and r["task_name"] not in tasks})
+    con.execute("DELETE FROM required_row WHERE store_id=? AND dept_id=?", (store_id, dept_id))
+    ins = [(store_id, dept_id, r["day_type"], tasks.get(r["task_name"]) if r["task_name"] else None, r["start_min"], r["end_min"], r["ord"])
+           for r in rows if not r["task_name"] or r["task_name"] in tasks]
+    con.executemany("INSERT INTO required_row(store_id, dept_id, day_type, task_id, start_min, end_min, ord) VALUES (?,?,?,?,?,?,?)", ins)
+    con.execute("INSERT OR REPLACE INTO store_model VALUES (?,?,?)", (store_id, model_id, T.now().isoformat()))
+    con.commit()
+    return {"rows": len(ins), "skipped": skipped}
+
+
+# ---------- 初期設定チュートリアル (WB index FAQ) ----------
+SETUP_STEPS = [
+    ("store", "店舗情報（営業時間・レジ台数）", "/mgr/masters?tab=store"),
+    ("patterns", "シフトパターン", "/mgr/masters?tab=patterns"),
+    ("tasks", "作業マスタ", "/mgr/masters?tab=tasks"),
+    ("required", "必要人時", "/mgr/required"),
+    ("skills", "スキルと資格者条件", "/mgr/masters?tab=skills"),
+    ("priorities", "従業員の勤務可能シフト・担当作業", "/mgr/employees"),
+]
+
+
+def setup_progress(con, store_id: int) -> list[dict]:
+    """Each step is done when the data it sets up exists; the first open step is the one to do next."""
+    st = one(con, "SELECT * FROM org_unit WHERE id=?", store_id)
+    have = {
+        "store": bool(st["open_min"] is not None and st["close_min"]),
+        "patterns": bool(one(con, "SELECT 1 AS x FROM shift_pattern WHERE store_id=?", store_id)),
+        "tasks": bool(one(con, "SELECT 1 AS x FROM task WHERE store_id=?", store_id)),
+        "required": bool(one(con, "SELECT 1 AS x FROM required_row WHERE store_id=?", store_id)),
+        "skills": bool(one(con, "SELECT 1 AS x FROM skill_requirement WHERE store_id=?", store_id)),
+        "priorities": bool(one(con, """SELECT 1 AS x FROM emp_pattern_priority p JOIN shift_pattern s ON s.id=p.pattern_id
+                                       WHERE s.store_id=?""", store_id)),
+    }
+    out, nxt = [], None
+    for key, label, url in SETUP_STEPS:
+        done = have[key]
+        if not done and nxt is None:
+            nxt = key
+        out.append({"key": key, "label": label, "url": url, "done": done, "next": False})
+    for r in out:
+        r["next"] = r["key"] == nxt
+    return out

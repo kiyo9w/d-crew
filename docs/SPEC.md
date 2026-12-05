@@ -146,7 +146,7 @@ Input: shifts in the reference period (existing data or an uploaded CSV/Excel).
 ## 8. Register forecast (レジ自動開設) `[E-09]`
 
 - **Input**: hourly POS rows (store, date, hour, sales, items, customers), imported as CSV.
-- **Forecast** [D]: per weekday×hour, an exponentially weighted mean over the last 8 same-weekday weeks (α = 0.3), times an event-day uplift learned from past event days.
+- **Forecast** [D]: per weekday×hour, an exponentially weighted mean over the last 8 same-weekday weeks (α = 0.3), times an event-day uplift learned from past event days and the causal factors of §12.4 (weather code, temperature band).
 - **Lanes per hour** = clamp(ceil(items / throughput), 1, register_count). Throughput defaults to 450 items/lane/h.
 - The forecast writes the register task's requirement rows for the target dates. Accuracy is reported as MAPE on a hold-out week.
 - Plan vs actual: actual lane openings (attendance or assignment) are compared with the forecast per store [E-16 PPIH practice].
@@ -244,6 +244,63 @@ All screens sit inside the shell.
 16. **QR 接続設定**: the pairing QR for the staff app.
 17. **予実 (plan vs actual)**: attendance CSV actuals against the plan per employee and day.
 
-## 12. Out of scope
+## 12. Industry settings, forecast and 予実 `[WB index (pre-2024), prtimes 162]`
+
+Source: the 業種別シフト作成のポイント block, the 追加オプション block and the FAQ of the vendor's pre-2024 homepage (Wayback), plus PR TIMES 162 (PPIH).
+The vendor states each feature in one sentence; every rule, weight and formula below is ours `[D]`.
+
+### 12.1 Monthly engine (`engine/monthly.py`)
+
+| Setting | Data | Rule |
+| --- | --- | --- |
+| 資格者を常時必須 (drugstores) | `skill_requirement.always = 1` | For every opening slot of every day, staff on shift with the skill at ≥ `min_level` ≥ `headcount`. Soft at weight 300 per slot (3 × shortage), so the solve never fails; the KPI `skill_gap_slots` reports any gap. Rows with `always = 0` stay check-only (人員配置チェック). |
+| レッスンプログラム (fitness) | `task.lesson = 1` | Monthly: over each slot where the lesson task needs staff, at least that many people who may do the task (priority ◎○△ and the task's skill) are on shift; weight 300. Daily: the lesson's shortage weight is × 10, so it is filled before any other task. |
+| パワーバランス (fashion) | `org_unit.power_min`, `employee.power` (0–5) | In every slot that needs staff, Σ power of staff on shift ≥ `power_min`; shortfall weight 20 per unit. |
+| 「遅番」均等 + 過去のシフトを基に平等 | `shift_pattern.balance = 1` | Two burdens: flagged patterns, and weekend days worked. Share = (count in the last 3 months + count this month) ÷ (days worked in the last 3 months + days available this month), scaled to integers. The solve minimises the spread (max − min) × 40 plus each person's distance from the average. |
+| 当直・夜勤明け (airports) | `shift_pattern.ake = 1` | Hard: no work the day after a flagged pattern, including one on the last day of the previous month. That day is written with 休日種別 「明」 (created on first use, kind `ake`). |
+| 24時間シフト (hotels) | store open 0:00, close ≥ 24:00 | The part of a shift after 24:00 also covers the next business day's slots 0:00–(end − 24:00), in the model and in the KPIs. |
+| ピークタイム設定 (restaurants) | `peak_band` | Shortage inside a set peak costs double. |
+| 人件費予算 (option) | `labor_budget(store, month)` | Planned cost = Σ shift cost (§12.3) + transport. Cost above the budget is penalised at 1 per yen, below the shortage weight, so the budget trims surplus first. |
+
+### 12.2 Daily engine (`engine/daily.py`)
+
+| Setting | Data | Rule |
+| --- | --- | --- |
+| 作業間インターバル (home centers) | `task_interval(task_a, task_b)` | Hard: for each employee and slot, never `a` at s and `b` at s + 1, or the reverse. |
+| 従業員グループ化 (specialty retail) | `employee.grp` | Within a group: overlap of breaks penalised at 400 per extra person; hard, never all present members on break at once. |
+| ピークタイム設定 | `peak_band` | When set, it replaces the inferred peak (top quartile of need) in `avoid_peak` break placement. |
+
+### 12.3 Need resolution (`domain.required_counts_for_date`)
+
+Order: rows pinned to the date (register plan, manual edits) → driver mode → day type.
+
+- **Driver modes** (`org_unit.need_mode` = `budget` 売上予算 / `calls` 呼量 / `bookings` 宿泊予約数). `driver_rule` rows hold (threshold, task or store total, time band, headcount). For each task, the band with the largest threshold not above the day's `driver_value` applies. The store total uses rows without a task, or else the sum of every task's rows. A day without a value falls back to the day type.
+- **特殊日**: `event_day.kind` ∈ `event` / `busy` (繁忙日) / `quiet` (閑散日) is the day type. A 繁忙日 or 閑散日 without rows of its own uses the weekday's rows.
+
+### 12.4 Forecast with causal data (`engine/forecast.py`)
+
+- `causal_factors`: the store's own history before the target date. Each day's items are divided by the mean of its weekday (event days excluded). A weather-code factor is the mean ratio of its days, shrunk toward 1 by k ÷ (k + 3). A temperature-band factor (≤ 5 °C cold, ≥ 30 °C hot, mild as reference) is fitted on the residual.
+- `forecast_day`: history is divided by each day's causal factor, smoothed per (weekday, hour) with α = 0.3 over 8 weeks, then multiplied by the target day's factor and the event uplift. The output is items, sales and customers per hour, so a visitor forecast sits next to the register plan.
+- Weather comes from `weather(store, date, code, temp_max, precip, is_forecast)`, entered on 客数予測 or imported (`weather` CSV). The vendor's weather feed is UNKNOWN, and no external API is called.
+
+### 12.5 予実 and analysis (`engine/variance.py`)
+
+- **レジ予実**: predicted lanes per hour come from the applied register plan for the date, or else a forecast made from history before that week. Actual lanes come from `register_actual` (CSV `register_actual`). Deviation % = (actual − predicted) ÷ predicted lane-hours. Stores above the threshold (default 10 %) are 要フォロー. The hourly profile is shown for the current store.
+- **導入前後**: two periods, compared on lane-hours per day, items per lane-hour and the hourly profile.
+- **不足分析**: max(0, need − coverage) per slot, summed to weekday × hour. By task × hour on days that have a task assignment.
+- **作業の予実**: planned task minutes (`assignment`) vs logged minutes (`task_actual`, CSV `task_actual`).
+- **人件費**: wage × work hours, + 25 % for minutes between 22:00 and 29:00, + 25 % beyond 8 h of work per day, + transport per worked day. The month total is compared with `labor_budget`, and each day with the budget ÷ days.
+
+### 12.6 Screens
+
+業種別設定 `/mgr/engine` (store, skills, tasks, patterns, people, special days), 客数予測 `/mgr/forecast`, 売上予算・呼量・予約数 `/mgr/drivers`, レジ予実 `/mgr/register-variance`, 不足分析 `/mgr/shortage`, 人件費 `/mgr/labor-cost`, 標準作業モデル `/mgr/models` (HQ creates from a store; a store applies, tasks matched by name), task 予実 on `/mgr/actual`.
+
+Other additions:
+- the store / 部門 (案件) switcher in the top bar of every manager page;
+- the 初期設定チュートリアル on HOME, whose steps are done when their data exists;
+- 繁忙日 / 閑散日 tabs on 必要人時;
+- the 繁忙 / 閑散 marks in the monthly header.
+
+## 13. Out of scope
 
 AI chat (LLM), R-Kintai / R-Board / R-Labor, SAML SSO (unknown for R-Shift), the native mobile shells (the contract is verified by a simulator that replays the APK's exact sequence), real FCM delivery, email delivery, and the vendor's private 760 settings.

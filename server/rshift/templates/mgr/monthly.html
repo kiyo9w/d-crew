@@ -30,7 +30,7 @@
 <div class="scroll" style="max-height:calc(100vh - 210px)">
 <table class="mg" id="grid">
 <thead><tr><th class="nm">従業員</th><th class="agg">時間</th><th class="agg">休日</th>
-{% for d in g.days %}{% set ev = g.excess[loop.index0].event %}<th class="{{ 'ev' if ev else 'sat' if d.weekday() == 5 else 'sun' if d.weekday() == 6 }}">{{ d.day }}<br>{{ wd_ja[d.weekday()] }}{% if ev %}<br><small>イベ</small>{% endif %}</th>{% endfor %}</tr></thead>
+{% for d in g.days %}{% set ev = g.excess[loop.index0].event %}<th class="{{ 'ev' if ev else 'sat' if d.weekday() == 5 else 'sun' if d.weekday() == 6 }}">{{ d.day }}<br>{{ wd_ja[d.weekday()] }}{% if ev %}<br><small>{{ ev }}</small>{% endif %}</th>{% endfor %}</tr></thead>
 <tbody>
 <tr class="excess"><td class="nm">過不足（人時）</td><td class="agg"></td><td class="agg"></td>
 {% for x in g.excess %}<td class="{{ 'neg' if x.diff < 0 else 'pos' if x.diff > 0 }}" title="必要 {{ x.need }} / 配置 {{ x.have }}">{{ '%+.1f'|format(x.diff) if x.diff else '0' }}</td>{% endfor %}</tr>

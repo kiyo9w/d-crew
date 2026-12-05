@@ -1,6 +1,6 @@
 # Evidence → rebuild traceability (R-Shift vs public R-Shift evidence)
 
-Measured 2026-12-04 at commit `9acbb35`; re-measured 2026-12-05 after the source audit in [06-gap-audit](06-gap-audit.md), which added 10 claims from archived vendor pages and decoded APK resources. Every behavior-level claim in the public evidence is listed once and checked against the rebuild code. The score is computed by [`scripts/trace_score.py`](../scripts/trace_score.py) from this table, so re-run it after each change.
+Measured 2026-12-04 at commit `9acbb35`; re-measured 2026-12-05 after the source audit in [06-gap-audit](06-gap-audit.md), which added 10 claims from archived vendor pages and decoded APK resources; re-measured again the same day after the engine push, which first added 20 claims from the pre-2024 homepage's industry and option blocks (score 62 % before building) and then built them (O17–O33, M61–M64). Every behavior-level claim in the public evidence is listed once and checked against the rebuild code. The score is computed by [`scripts/trace_score.py`](../scripts/trace_score.py) from this table, so re-run it after each change.
 
 **Sources of claims:**
 - [01 staff app](01-staff-app.md), [02 manager](02-manager-plane.md), [03 engine](03-engine.md), [04 integrations](04-integrations-infra.md);
@@ -140,6 +140,10 @@ User reviews count as evidence only for what the user observed on screen.
 | M58 | Daily 作業別 view (task bands with 必要 / 投入 / 過不足 people per hour) next to 従業員別; an edit in either shows at once in the other | WB `product.php` (pre-2024) | PARTIAL | 従業員別 and レジ別 only |
 | M59 | 月間勤務内訳: per employee 出勤日数, 休み日数, 勤務時間, count of each shift pattern | WB `product.php` (pre-2024) | PARTIAL | hours and days off only |
 | M60 | 機能ON/OFF設定: tenant switches features on and off | WB `lite.php` | MISSING | |
+| M61 | 標準作業モデル: HQ builds task models by sales size and location; a store just picks one | WB `index` (pre-2024), drugstores | BUILT | M-11: HQ creates, store applies |
+| M62 | Option: labor cost computed on the shift, with allowances, transport and overtime; re-adjust to the labor budget | WB `index` options | BUILT | O-25, M-11: premiums, transport, budget in the solve |
+| M63 | Call centers: switch 案件 (project) to see its shift at once | WB `index` (pre-2024) | BUILT | M-11: store / 部門 switcher in the top bar of every page |
+| M64 | Tutorial during master setup | WB `index` FAQ | PARTIAL | M-11: setup checklist with the next step on HOME; no in-page guided tour |
 
 ## Plane O — engines (weight 25 %, public reach 40 %)
 
@@ -148,7 +152,7 @@ User reviews count as evidence only for what the user observed on screen.
 | O01 | Monthly inputs: requests, patterns, priorities, 15-min need, per-employee rules, pairings, labor rules | 03 | BUILT | O-1 |
 | O02 | "Fastest 1 min" monthly solve | product.php | BUILT | O-1 (≤ 60 s) |
 | O03 | Minimize surplus staff while honoring requests | BrainPad | BUILT | O-1 |
-| O04 | Fairness relative to **past** shifts | brochure | PARTIAL | fairness toward each person's hour range, not history |
+| O04 | Fairness relative to **past** shifts | brochure | BUILT | O-14: shares include the last 3 months (遅番 and weekend days) |
 | O05 | Daily: employee × band → task | prtimes 130 | BUILT | O-2 |
 | O06 | Objectives: coverage, priority first, less imbalance | prtimes 130 | BUILT | O-2 |
 | O07 | Constraints: skill, inside hours, equipment caps, max continuous time | prtimes 130 | BUILT | O-2 |
@@ -156,12 +160,28 @@ User reviews count as evidence only for what the user observed on screen.
 | O09 | Registers rotate hourly | prtimes 111 | BUILT | O-2 |
 | O10 | Auto breaks: middle / avoid peak | 2016, product.php | BUILT | O-3 |
 | O11 | POS hourly sales / items → lanes / hour → person-hours → lanes | E-09 | BUILT | O-5 |
-| O12 | Visitor forecast from weather (R-Customer lineage) | 03 lineage | MISSING | event uplift only |
-| O13 | Predicted vs actual register hours compared afterward | prtimes 162 | PARTIAL | hold-out MAPE; no per-store deviation screen |
+| O12 | Visitor forecast from weather (R-Customer lineage; 天気予報連動 listed as a standard feature) | 03 lineage, WB `index` (pre-2024) | BUILT | O-22: causal factors from the store's weather history; vendor model UNKNOWN |
+| O13 | Predicted vs actual register hours compared afterward; stores with large gaps are followed up | prtimes 162 | BUILT | O-23: レジ予実 per store, 要フォロー above 10 % |
 | O14 | AIかんたん設定 outputs by statistics | E-20 | BUILT | O-4 |
 | O15 | Diagnosis: ムリ・ムラ・ムダ, 100 points, 人時生産性 | 03 | BUILT | O-7 (formula ours) |
 | O16 | 2026 speedup, engine reuse for calendars | prtimes 118, 119, 130 | N/A | |
-| O17 | A qualified (licensed) person must be on shift for all opening hours, enforced by the monthly solve | WB `r-shift-en` (drugstore case) | MISSING | skill is enforced only in the daily task assignment |
+| O17 | A qualified (licensed) person must be on shift for all opening hours, enforced by the monthly solve | WB `r-shift-en` (drugstore case) | BUILT | O-11: `skill_requirement.always`, 0 gap slots |
+| O18 | 作業間インターバル: tasks far apart on the floor are never given to one person back-to-back | WB `index` (pre-2024), home centers | BUILT | O-17 |
+| O19 | レッスンプログラム設定: lesson tasks are assigned first, instructors are rostered around the lessons and other staff around them | WB `index` (pre-2024), fitness | BUILT | O-12: monthly coverage + daily ×10 |
+| O20 | パワーバランス: the roster balances selling power (販売力) across the day | WB `index` (pre-2024), fashion | BUILT | O-13 |
+| O21 | 売上予算モード: a daily sales budget sets the required staff automatically | WB `index` (pre-2024), fashion | BUILT | O-20: driver mode `budget` |
+| O22 | ピークタイム設定: peak times are set per store, and required staff per position | WB `index` (pre-2024), restaurants | BUILT | O-15: `peak_band` |
+| O23 | Shortage by time band and position, measured from the result (hiring input) | WB `index` (pre-2024), restaurants | BUILT | O-18: 不足分析 |
+| O24 | 特殊日: seasonal busy and quiet days, plus events, change the required staff beyond the weekday | WB `index` (pre-2024), amusement | BUILT | O-21: 繁忙日 / 閑散日 / イベント日 |
+| O25 | 従業員グループ化: floors grouped, breaks spread within a group so someone stays out front | WB `index` (pre-2024), specialty retail | BUILT | O-16 |
+| O26 | 「遅番」均等: each person gets a burden shift (late shift) about equally often | WB `index` (pre-2024), specialty retail | BUILT | O-14 |
+| O27 | 呼量に応じたシフト作成: staffing defined per call volume; entering the day's forecast sets the need | WB `index` (pre-2024), call centers | BUILT | O-20: driver mode `calls` |
+| O28 | 当直 / 夜勤 rostered automatically, with the day after night duty (明け) kept off | WB `index` (pre-2024), airports | BUILT | O-19: 「明」 after flagged patterns |
+| O29 | 24時間シフト | WB `index` (pre-2024), hotels | BUILT | O-19: 24h stores carry shifts past 24:00 into the next day; one shift still ends by 30:00 |
+| O30 | 宿泊予約数に応じたシフト作成: positions such as bed-making scale with the number of bookings | WB `index` (pre-2024), hotels | BUILT | O-20: driver mode `bookings`, per task |
+| O31 | Option: sales and visitor forecast from POS and causal data, turned into a person-hour forecast | WB `index` options | BUILT | O-22: weather code, temperature band, events; customers forecast |
+| O32 | Option: 予実管理, plan vs actual for both attendance and tasks | WB `index` options | BUILT | O-24 + O-10: tasks and attendance |
+| O33 | Register operation compared before and after an equipment change (e.g. full self-checkout) | prtimes 162 | BUILT | O-23: 導入前後 |
 
 ## Plane I — integrations (weight 15 %, public reach 18 %)
 
@@ -200,16 +220,16 @@ User reviews count as evidence only for what the user observed on screen.
 | Plane | Built | Partial | Shell | Missing | N/A | Coverage of public evidence | Public reach | Share of real product |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Staff app and portal | 26 | 6 | 3 | 14 | 0 | 62 % | 78 % | 5.8 of 9.4 |
-| Manager / HQ web | 44 | 6 | 0 | 8 | 2 | 81 % | 32 % | 9.1 of 11.2 |
-| Engines | 12 | 2 | 0 | 2 | 1 | 81 % | 40 % | 8.1 of 10.0 |
+| Manager / HQ web | 47 | 7 | 0 | 8 | 2 | 81 % | 32 % | 9.1 of 11.2 |
+| Engines | 32 | 0 | 0 | 0 | 1 | 100 % | 40 % | 10.0 of 10.0 |
 | Integrations | 7 | 0 | 0 | 1 | 1 | 88 % | 18 % | 2.4 of 2.7 |
 | Edge and infra | 3 | 1 | 0 | 0 | 1 | 88 % | 55 % | 2.4 of 2.8 |
 | Marketing site | 0 | 0 | 0 | 1 | 0 | 0 % | 95 % | 0.0 of 2.8 |
-| **Total** | | | | | | **74 %** of claims | | **27.8 % of 38.9 %** |
+| **Total** | | | | | | **79 %** of claims | | **29.7 % of 38.9 %** |
 
-- Claims scored: 136 (N/A excluded). Unweighted coverage: **74 %**.
-- Weighted: the rebuild reproduces **27.8 %** of the real product, out of the **38.9 %** that public evidence makes replicable, i.e. **72 %** of the public ceiling.
-- MISSING: S04, S13, S16, S18, S20, S25, S29, S30, S35, S36, S37, S47, S48, S49, M05, M37, M43, M44, M51, M52, M57, M60, O12, O17, I08, W01.
-- PARTIAL: S03, S08, S11, S19, S39, S45, M17, M18, M19, M32, M58, M59, O04, O13, F04. SHELL: S01, S02, S09.
+- Claims scored: 156 (N/A excluded). Unweighted coverage: **79 %**.
+- Weighted: the rebuild reproduces **29.7 %** of the real product, out of the **38.9 %** that public evidence makes replicable, i.e. **76 %** of the public ceiling.
+- MISSING: S04, S13, S16, S18, S20, S25, S29, S30, S35, S36, S37, S47, S48, S49, M05, M37, M43, M44, M51, M52, M57, M60, I08, W01.
+- PARTIAL: S03, S08, S11, S19, S39, S45, M17, M18, M19, M32, M58, M59, M64, F04. SHELL: S01, S02, S09.
 
 <!-- trace_score:end -->

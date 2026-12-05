@@ -59,8 +59,9 @@ def month_add(month: str, k: int) -> str:
 
 
 def day_type(con, store_id: int, d: dt.date) -> str:
-    r = con.execute("SELECT 1 FROM event_day WHERE store_id=? AND date=?", (store_id, d.isoformat())).fetchone()
-    return "event" if r else WEEKDAY_KEYS[d.weekday()]
+    """Weekday key, or the 特殊日 kind registered for the date: event, busy (繁忙日) or quiet (閑散日)."""
+    r = con.execute("SELECT kind FROM event_day WHERE store_id=? AND date=?", (store_id, d.isoformat())).fetchone()
+    return (r[0] or "event") if r else WEEKDAY_KEYS[d.weekday()]
 
 
 def fiscal_year(d: dt.date, start_month: int = 4) -> int:

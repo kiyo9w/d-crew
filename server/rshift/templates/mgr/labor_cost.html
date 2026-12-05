@@ -1,0 +1,22 @@
+{% extends "mgr/_shell.html" %}
+{% block title %}人件費{% endblock %}
+{% block body %}
+<form class="filters" method="get"><a class="btn sm" href="?month={{ prev }}">◀</a><input type="month" name="month" value="{{ month }}" aria-label="対象月"><a class="btn sm" href="?month={{ next }}">▶</a><button class="btn sm">表示</button>
+<span class="muted">シフト上の勤務から計算：時給×勤務時間、深夜（22時〜翌5時）25%割増、1日8時間を超える分25%割増、交通費。</span></form>
+<div class="grid2" style="margin-bottom:12px">
+<div class="card" id="costTotal"><h2>人件費（月合計）</h2><div class="bd"><div class="stat {{ 'neg' if lc.over and lc.over > 0 }}">¥{{ '{:,}'.format(lc.total) }}</div>
+<div class="muted">基本 ¥{{ '{:,}'.format(lc.parts.base) }}　深夜 ¥{{ '{:,}'.format(lc.parts.night) }}　残業 ¥{{ '{:,}'.format(lc.parts.overtime) }}　交通費 ¥{{ '{:,}'.format(lc.parts.transport) }}</div></div></div>
+<div class="card" id="costBudget"><h2>人件費予算</h2><div class="bd">
+<form method="post" class="filters" style="margin:0"><input type="hidden" name="month" value="{{ month }}"><span>¥</span><input name="amount" value="{{ '{:,}'.format(lc.budget) if lc.budget else '' }}" size="12" aria-label="人件費予算"><button class="btn sm">保存</button></form>
+{% if lc.budget %}<div style="margin-top:6px">予算比 <b class="{{ 'neg' if lc.rate > 100 else 'pos' }}">{{ lc.rate }}%</b>（{{ '超過' if lc.over > 0 else '残り' }} ¥{{ '{:,}'.format(lc.over|abs) }}）</div>
+<div class="muted">予算を入れると、月間シフト自動作成が予算を超えないように組みます。</div>{% endif %}</div></div>
+</div>
+<h2 class="sec">日別</h2>
+{% set mx = (lc.days|map(attribute="cost")|max) or 1 %}
+<div class="bar2" id="costDays" aria-label="日別の人件費">{% for d in lc.days %}<i class="{{ 'b' if d.over }}" style="height:{{ (100 * d.cost / mx)|round }}%" title="{{ d.date }}（{{ d.wd }}） ¥{{ '{:,}'.format(d.cost) }}"></i>{% endfor %}</div>
+<div class="muted" style="margin:4px 0 12px">オレンジの日は、月の予算を日割りした額を超えています。</div>
+<div class="scroll" style="max-height:calc(100vh - 420px)"><table class="t" id="costEmp"><thead><tr><th>コード</th><th>氏名</th><th>日数</th><th>勤務時間</th><th>基本</th><th>深夜割増</th><th>残業割増</th><th>交通費</th><th>合計</th></tr></thead><tbody>
+{% for r in lc.rows %}<tr><td>{{ r.code }}</td><td>{{ r.name }}</td><td class="num">{{ r.days }}</td><td class="num">{{ r.work_h }}</td><td class="num">¥{{ '{:,}'.format(r.base) }}</td>
+<td class="num">¥{{ '{:,}'.format(r.night) }}</td><td class="num">¥{{ '{:,}'.format(r.overtime) }}</td><td class="num">¥{{ '{:,}'.format(r.transport) }}</td><td class="num"><b>¥{{ '{:,}'.format(r.total) }}</b></td></tr>
+{% else %}<tr><td colspan="9" class="muted">この月のシフトがありません。</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

@@ -31,8 +31,19 @@ PYTEST = {
     "S-1": ["test_staff::test_landing"], "S-2": ["test_staff::test_request_overwrite"],
     "S-3": ["test_staff::test_confirm_gate"], "S-4": ["test_staff::test_others_visibility"],
     "S-5": ["test_staff::test_vacancy_flow"],
+    "O-11": ["test_industry::test_licensed_person"], "O-12": ["test_industry::test_lesson_"],
+    "O-13": ["test_industry::test_power_floor"], "O-14": ["test_industry::test_late_shift_and_weekend"],
+    "O-15": ["test_industry::test_set_peak_times"], "O-16": ["test_industry::test_group_breaks"],
+    "O-17": ["test_industry::test_far_apart_tasks"], "O-18": ["test_industry::test_shortage_by"],
+    "O-19": ["test_industry::test_day_after_night_duty", "test_industry::test_24h_store"],
+    "O-20": ["test_industry::test_sales_budget", "test_industry::test_call_volume"],
+    "O-21": ["test_industry::test_busy_and_quiet"], "O-22": ["test_industry::test_weather_linked"],
+    "O-23": ["test_industry::test_register_variance"], "O-24": ["test_industry::test_task_plan_vs_actual"],
+    "O-25": ["test_industry::test_labor_cost"],
+    "M-11": ["test_industry::test_work_model_", "test_industry::test_models_screen_", "test_industry::test_context_switch_",
+             "test_industry::test_industry_screens_"],
 }
-UI = {f"M-{i}": [f"M-{i}"] for i in range(1, 10)} | {"S-1": ["S-1"], "S-2": ["S-2"], "S-6": ["S-6"]}
+UI = {f"M-{i}": [f"M-{i}"] for i in range(1, 10)} | {"M-11": ["M-11"]} | {"S-1": ["S-1"], "S-2": ["S-2"], "S-6": ["S-6"]}
 
 
 def results(run: Path):

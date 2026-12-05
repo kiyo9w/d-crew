@@ -14,10 +14,10 @@ from . import auth, io_files
 from . import timeutil as T
 from .app import BASE_DOMAIN, templates
 from .db import all_, one
-from .domain import (SYMBOLS, ancestors, band, is_confirmed, leave_counts, month_shifts, person_hours,
+from .domain import (SYMBOLS, ancestors, band, is_confirmed, leave_counts, month_shifts, person_hours, setup_progress,
                      queue_push, recompute_kenmu, required_counts_for_date, required_rows, rows_to_counts, skill_check,
                      store_employees)
-from .engine import daily, easy_setup, forecast, monthly, reports, rules
+from .engine import daily, easy_setup, forecast, monthly, reports, rules, variance
 
 router = APIRouter(prefix="/mgr")
 
@@ -90,7 +90,7 @@ def home(request: Request):
     cards = {"period": per, "submitted": submitted, "n_emp": n_emp, "this_confirmed": is_confirmed(con, st["id"], this_m),
              "next_confirmed": is_confirmed(con, st["id"], next_m), "violations": len(viol), "vacancies": vac, "unread": unread,
              "this_m": this_m, "next_m": next_m}
-    return page(request, "mgr/home.html", "home", cards=cards)
+    return page(request, "mgr/home.html", "home", cards=cards, setup=setup_progress(con, st["id"]))
 
 
 @router.post("/context")
@@ -148,7 +148,9 @@ def monthly_grid(con, store: dict, dept: dict, month: str) -> dict:
     for d in days:
         need = person_hours(required_counts_for_date(con, store["id"], dept["id"], d))
         have = round(net.get(d.isoformat(), 0.0), 2)
-        excess.append({"need": need, "have": have, "diff": round(have - need, 1), "event": T.day_type(con, store["id"], d) == "event"})
+        kind = T.day_type(con, store["id"], d)
+        excess.append({"need": need, "have": have, "diff": round(have - need, 1),
+                       "event": {"event": "イベ", "busy": "繁忙", "quiet": "閑散"}.get(kind, False)})
     return {"days": days, "rows": rows, "excess": excess, "nviol": len(viol)}
 
 
@@ -359,8 +361,8 @@ def required_page(request: Request, day_type: str = "mon", task_id: int = 0, mod
     if r:
         return r
     con, st = c["con"], c["store"]
-    if mode == "event":
-        day_type = "event"
+    if mode in ("event", "busy", "quiet"):  # イベント日 and 特殊日 (繁忙日 / 閑散日)
+        day_type = mode
     tasks = all_(con, "SELECT * FROM task WHERE store_id=? ORDER BY rank, id", st["id"])
     rows = required_rows(con, st["id"], c["dept"]["id"], day_type, task_id or None)
     counts = rows_to_counts(rows)
@@ -550,7 +552,7 @@ async def masters_save(request: Request):
         con.execute("UPDATE shift SET pattern_id=NULL WHERE pattern_id=?", (int(f["id"]),))
         con.execute("DELETE FROM shift_pattern WHERE id=? AND store_id=?", (int(f["id"]), st["id"]))
     elif act == "event_add":
-        con.execute("INSERT OR REPLACE INTO event_day VALUES (?,?,?)", (st["id"], f["date"], f.get("name")))
+        con.execute("INSERT OR REPLACE INTO event_day VALUES (?,?,?,?)", (st["id"], f["date"], f.get("name"), f.get("kind") or "event"))
     elif act == "event_del":
         con.execute("DELETE FROM event_day WHERE store_id=? AND date=?", (st["id"], f["date"]))
     elif act == "pair_add":
@@ -805,7 +807,11 @@ def actual_page(request: Request, month: str = ""):
     if r:
         return r
     month = month or T.month_add(T.today().strftime("%Y-%m"), -1)
-    return page(request, "mgr/actual.html", "analysis", month=month, rows=io_files.plan_vs_actual(c["con"], c["store"]["id"], month))
+    t_to = T.today() - dt.timedelta(days=1)
+    tasks = variance.task_plan_vs_actual(c["con"], c["store"]["id"], t_to - dt.timedelta(days=6), t_to)
+    tasks.update(d_from=(t_to - dt.timedelta(days=6)).isoformat(), d_to=t_to.isoformat())
+    return page(request, "mgr/actual.html", "analysis", month=month, rows=io_files.plan_vs_actual(c["con"], c["store"]["id"], month),
+                tasks=tasks, prev=T.month_add(month, -1), next=T.month_add(month, 1))
 
 
 # ---------------- registers (POS) ----------------

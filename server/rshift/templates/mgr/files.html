@@ -1,7 +1,7 @@
 {% extends "mgr/_shell.html" %}
 {% block title %}ファイル入出力{% endblock %}
 {% block body %}
-{% set klabel = {"employees":"従業員マスタ（人事）","stores":"店舗マスタ","org":"会社組織","task_priority":"担当作業の優先度","pattern_priority":"勤務可能シフトの優先度","past_shifts":"過去シフト実績","pos":"POSデータ（時間帯別）","attendance":"勤怠実績"} %}
+{% set klabel = {"employees":"従業員マスタ（人事）","stores":"店舗マスタ","org":"会社組織","task_priority":"担当作業の優先度","pattern_priority":"勤務可能シフトの優先度","past_shifts":"過去シフト実績","pos":"POSデータ（時間帯別）","attendance":"勤怠実績","weather":"天気（実績・予報）","drivers":"売上予算・呼量・宿泊予約数","register_actual":"レジ開設実績","task_actual":"作業実績"} %}
 {% if result %}<div class="flash {{ 'err' if result.errors }}" id="importResult">{{ klabel.get(result.kind, result.kind) }}：{{ result.ok }}件を取り込みました。{% if result.errors %}エラー {{ result.errors|length }}件<ul style="margin:4px 0">{% for e in result.errors[:10] %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</div>{% endif %}
 <div class="grid2">
 <div class="card"><h2>取込（CSV・Excel）</h2><div class="bd">

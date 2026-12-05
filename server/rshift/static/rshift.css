@@ -219,3 +219,21 @@ body.staff { background: #f2f5f6; font-size: 14px; }
 
 .login-err { display: flex; flex-direction: column; gap: 6px; }
 .login-err .link { align-self: flex-end; background: none; border: 0; color: var(--teal); cursor: pointer; font: inherit; padding: 0; }
+
+/* engine settings & 予実 reports */
+.chip { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle; }
+h2.sec { font-size: 14px; margin: 16px 0 8px; color: var(--teal-d); }
+.heat td.h { text-align: center; font-size: 11px; min-width: 34px; }
+.heat td.h0 { background: #fff; color: var(--ink-3); }
+.heat td.h1 { background: #fde9d8; } .heat td.h2 { background: #f8c9a4; } .heat td.h3 { background: #f39a6b; color: #fff; } .heat td.h4 { background: #d9534f; color: #fff; }
+.wx { display: inline-block; min-width: 22px; text-align: center; font-weight: 700; }
+.wx.晴 { color: #e08a00; } .wx.曇 { color: #6b7a80; } .wx.雨 { color: #2f7fd8; } .wx.雪 { color: #5aa9c9; }
+.ctxsw { display: inline-flex; gap: 4px; align-items: center; margin: 0; }
+.ctxsw select { height: 24px; font-size: 12px; padding: 0 4px; border: 1px solid rgba(255,255,255,.5); background: rgba(255,255,255,.12); color: #fff; border-radius: 3px; }
+.ctxsw select option { color: var(--ink); }
+.steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.steps li { display: flex; gap: 8px; align-items: center; }
+.steps li.next { font-weight: 700; }
+.bar2 { display: flex; gap: 2px; align-items: flex-end; height: 60px; }
+.bar2 i { display: block; width: 10px; background: var(--teal); }
+.bar2 i.b { background: #f39a2b; }

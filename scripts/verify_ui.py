@@ -259,6 +259,37 @@ def main(argv=None) -> int:
             assert set(j) == {"name", "url"}
         m9()
 
+        @check("M-11", "industry settings and 予実 screens render with live data; a setting saves")
+        def m11():
+            pages = {
+                "engine": ("/mgr/engine", "input[name=power_min]"), "engine-skills": ("/mgr/engine?tab=skills", "#skillReqs tbody tr"),
+                "engine-patterns": ("/mgr/engine?tab=patterns", "#patternFlags tbody tr"), "engine-days": ("/mgr/engine?tab=days", "#specialDays tbody tr"),
+                "forecast": (f"/mgr/forecast?date={today}", "#forecastDays tbody tr"), "drivers": (f"/mgr/drivers?month={next_m}", "#driverValues tbody tr"),
+                "register-variance": ("/mgr/register-variance", "#variance tbody tr"), "shortage": (f"/mgr/shortage?month={this_m}", "#shortHeat tbody tr"),
+                "labor-cost": (f"/mgr/labor-cost?month={this_m}", "#costEmp tbody tr"), "models": ("/mgr/models", "#models tbody tr"),
+                "actual-tasks": ("/mgr/actual", "#taskActual tbody tr"), "required-busy": ("/mgr/required?mode=busy", ".tabs a.on"),
+            }
+            for name, (path, sel) in pages.items():
+                page.goto(base + path)
+                assert page.locator(sel).count() >= 1, (name, sel)
+                shot(page, out, name)
+            expect(page.locator("body")).not_to_contain_text("Internal Server Error")
+            page.goto(base + "/mgr/register-variance")
+            expect(page.locator("#variance")).to_contain_text("要フォロー")
+            page.goto(base + f"/mgr/monthly?month={this_m}")
+            expect(page.locator("thead")).to_contain_text("繁忙")
+            page.goto(base + "/mgr/engine?tab=store")
+            page.fill("input[name=power_min]", "9")
+            page.click("form:has(input[name=power_min]) button.primary")
+            expect(page.locator(".flash")).to_contain_text("保存しました")
+            assert page.locator("input[name=power_min]").input_value() == "9"
+            page.fill("input[name=power_min]", "8")
+            page.click("form:has(input[name=power_min]) button.primary")
+            page.goto(base + "/mgr/home")
+            expect(page.locator("#tutorial")).to_contain_text("初期設定チュートリアル")
+            assert page.locator("header select[name=dept_id]").count() == 1
+        m11()
+
         @check("M-1", "no console errors on manager pages")
         def mconsole():
             assert not console_errors, console_errors[:5]

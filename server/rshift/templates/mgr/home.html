@@ -8,6 +8,11 @@
   <input type="hidden" name="next" value="/mgr/home">
   <span class="muted">各画面の対象店舗・部門はここで切り替えます。</span>
 </form></div></div>
+{% set open_steps = setup|rejectattr("done")|list %}
+<div class="card" id="tutorial"><h2>初期設定チュートリアル（{{ setup|selectattr("done")|list|length }} / {{ setup|length }} 完了）</h2><div class="bd">
+{% if open_steps %}<div class="muted" style="margin-bottom:6px">上から順に設定すると、シフト自動作成ができるようになります。</div>{% else %}<div class="muted" style="margin-bottom:6px">すべての初期設定が完了しています。</div>{% endif %}
+<ol class="steps">{% for s in setup %}<li class="{{ 'next' if s.next }}">{% if s.done %}<span class="pill ok">完了</span>{% elif s.next %}<span class="pill warn">次はここ</span>{% else %}<span class="pill">未設定</span>{% endif %}
+<a href="{{ s.url }}">{{ loop.index }}. {{ s.label }}</a></li>{% endfor %}</ol></div></div>
 <div class="grid2">
   <div class="card"><h2>{{ cards.next_m[:4] }}年{{ cards.next_m[5:]|int }}月のシフト希望</h2><div class="bd">
     {% if cards.period %}<div class="muted">受付期間 {{ cards.period.open_from }} 〜 {{ cards.period.open_to }}</div>{% else %}<div class="muted">受付期間が未設定です</div>{% endif %}
@@ -23,7 +28,7 @@
     <div>未読の連絡：<a href="/mgr/messages"><b>{{ cards.unread }} 件</b></a></div></div></div>
 </div>
 <div class="card"><h2>メニュー</h2><div class="bd" style="display:flex;flex-wrap:wrap;gap:8px">
-{% for label, href in [("月間シフト表","/mgr/monthly"),("日別シフト表","/mgr/daily"),("必要人時の定義（タイムライン）","/mgr/required"),("AIかんたん設定","/mgr/easy-setup"),("作業別人時管理表","/mgr/task-hours"),("従業員一覧","/mgr/employees"),("マスタ設定","/mgr/masters"),("ファイル入出力","/mgr/files"),("欠員募集","/mgr/vacancy"),("連絡事項","/mgr/messages"),("店舗間ヘルプ","/mgr/help"),("シフト診断","/mgr/diagnosis"),("分析","/mgr/analysis"),("労基ルール遵守状況","/mgr/rules"),("予実管理","/mgr/actual"),("レジ稼働計画","/mgr/registers"),("アプリ接続QR","/mgr/qr")] %}
+{% for label, href in [("月間シフト表","/mgr/monthly"),("日別シフト表","/mgr/daily"),("必要人時の定義（タイムライン）","/mgr/required"),("AIかんたん設定","/mgr/easy-setup"),("作業別人時管理表","/mgr/task-hours"),("従業員一覧","/mgr/employees"),("マスタ設定","/mgr/masters"),("ファイル入出力","/mgr/files"),("欠員募集","/mgr/vacancy"),("連絡事項","/mgr/messages"),("店舗間ヘルプ","/mgr/help"),("シフト診断","/mgr/diagnosis"),("分析","/mgr/analysis"),("労基ルール遵守状況","/mgr/rules"),("予実管理","/mgr/actual"),("レジ稼働計画","/mgr/registers"),("客数予測（天気予報連動）","/mgr/forecast"),("レジ予実","/mgr/register-variance"),("不足分析","/mgr/shortage"),("人件費","/mgr/labor-cost"),("業種別設定","/mgr/engine"),("売上予算・呼量・予約数","/mgr/drivers"),("標準作業モデル","/mgr/models"),("アプリ接続QR","/mgr/qr")] %}
 <a class="btn" href="{{ href }}">{{ label }}</a>{% endfor %}
 </div></div>
 {% endblock %}

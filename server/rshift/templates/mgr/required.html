@@ -1,10 +1,10 @@
 {% extends "mgr/_shell.html" %}
 {% block title %}必要人時の定義（タイムライン）{% endblock %}
 {% block body %}
-{% set wlabel = {"mon":"月","tue":"火","wed":"水","thu":"木","fri":"金","sat":"土","sun":"日","event":"イベント日"} %}
-<div class="tabs"><a class="{{ 'on' if mode != 'event' }}" href="?mode=weekday&day_type={{ 'mon' if day_type == 'event' else day_type }}&task_id={{ task_id }}">曜日</a><a class="{{ 'on' if mode == 'event' }}" href="?mode=event&task_id={{ task_id }}">イベント日</a></div>
+{% set wlabel = {"mon":"月","tue":"火","wed":"水","thu":"木","fri":"金","sat":"土","sun":"日","event":"イベント日","busy":"繁忙日","quiet":"閑散日"} %}
+{% set special = mode in ('event', 'busy', 'quiet') %}<div class="tabs"><a class="{{ 'on' if not special }}" href="?mode=weekday&day_type={{ 'mon' if special else day_type }}&task_id={{ task_id }}">曜日</a>{% for k in ['event', 'busy', 'quiet'] %}<a class="{{ 'on' if mode == k }}" href="?mode={{ k }}&task_id={{ task_id }}">{{ wlabel[k] }}</a>{% endfor %}</div>
 <div class="filters">
-  {% if mode != 'event' %}<div class="seg">{% for w in weekdays %}<a class="{{ 'on' if w == day_type }}" href="?mode=weekday&day_type={{ w }}&task_id={{ task_id }}">{{ wlabel[w] }}</a>{% endfor %}</div>{% endif %}
+  {% if not special %}<div class="seg">{% for w in weekdays %}<a class="{{ 'on' if w == day_type }}" href="?mode=weekday&day_type={{ w }}&task_id={{ task_id }}">{{ wlabel[w] }}</a>{% endfor %}</div>{% endif %}
   <span class="lbl">店舗</span><b>{{ store.name }}</b><span class="lbl">部門</span><b>{{ dept.name }}</b>
   <span class="lbl">作業</span><select onchange="location.href='?mode={{ mode }}&day_type={{ day_type }}&task_id='+this.value" aria-label="作業">
     <option value="0">全体（作業を問わない人数）</option>{% for t in tasks %}<option value="{{ t.id }}" {{ 'selected' if t.id == task_id }}>{{ t.name }}</option>{% endfor %}</select>
@@ -22,7 +22,7 @@
 {% for sl in range(s0, s1) %}<td class="s {{ 'h' if sl % 4 == 0 }}" data-m="{{ sl * 15 }}"></td>{% endfor %}</tr></template>
 <div class="filters" style="margin-top:10px">
   <button type="button" class="btn" id="addRow">＋ 行を追加</button>
-  {% if mode != 'event' %}<span class="muted">表示中の設定を他の日にコピー：</span>{% for w in weekdays if w != day_type %}<label><input type="checkbox" name="copy" value="{{ w }}"> {{ wlabel[w] }}</label>{% endfor %}{% endif %}
+  {% if not special %}<span class="muted">表示中の設定を他の日にコピー：</span>{% for w in weekdays if w != day_type %}<label><input type="checkbox" name="copy" value="{{ w }}"> {{ wlabel[w] }}</label>{% endfor %}{% endif %}
   <button type="button" class="btn primary" id="saveRows">保存</button><span id="reqMsg" class="muted"></span>
 </div>
 <p class="muted">1行が1人分の勤務枠です。行のタイムラインをドラッグすると時間を設定できます。各時間帯の必要人数＝その時間帯を含む行の数です。</p>

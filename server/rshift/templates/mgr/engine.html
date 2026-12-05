@@ -9,7 +9,7 @@
 
 {% if tab == "store" %}
 <div class="grid2">
-<div class="card"><h2>店舗の基本条件</h2><div class="bd">
+<div class="card span2"><h2>店舗の基本条件</h2><div class="bd">
 <form method="post" class="kv"><input type="hidden" name="action" value="store"><input type="hidden" name="tab" value="store">
 <span class="k">営業時間</span><span><input name="open" value="{{ fmt(store.open_min) }}" size="5" aria-label="開店"> 〜 <input name="close" value="{{ fmt(store.close_min) }}" size="5" aria-label="閉店">
 <span class="muted">0:00〜24:00 にすると24時間営業として、24時を越える勤務が翌日の朝も埋めます。</span></span>

@@ -69,7 +69,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--teal); outl
 .card > h2 { background: var(--teal); color: #fff; font-size: 13px; padding: 7px 12px; border-radius: 3px 3px 0 0; }
 .card > .bd { padding: 12px 14px; }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
-.kv { display: grid; grid-template-columns: 120px 1fr; gap: 8px 12px; align-items: center; }
+.kv { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px 12px; align-items: center; }
+.kv select { max-width: 100%; }
+.span2 { grid-column: span 2; }
+@media (max-width: 700px) { .span2 { grid-column: auto; } }
 .kv > .k { background: var(--teal); color: #fff; font-weight: 700; text-align: center; padding: 4px 6px; border-radius: 2px; font-size: 12px; }
 .stat { font-size: 26px; font-weight: 800; color: var(--teal-d); }
 .stat small { font-size: 12px; color: var(--ink-3); font-weight: 400; }

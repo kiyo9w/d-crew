@@ -208,7 +208,13 @@ def test_breaks(planned, daily_run):
         assert bm == need, (e, s, t, bm)
         if need:
             assert brk[e]["end_min"] - brk[e]["start_min"] == need
-    # placement: `middle` centres the break; `avoid_peak` keeps breaks out of peak slots more than `middle` does
+    # placement: `middle` centres the break; `avoid_peak` keeps breaks out of peak slots more than `middle` does.
+    # The seed's 売場 groups and set peak bands also move breaks (tested in test_industry), so clear them here.
+    groups = con.execute("SELECT id, grp FROM employee WHERE grp IS NOT NULL").fetchall()
+    bands = con.execute("SELECT store_id, start_min, end_min FROM peak_band").fetchall()
+    con.execute("UPDATE employee SET grp=NULL")
+    con.execute("DELETE FROM peak_band")
+
     def peak_slots(mode):
         con.execute("UPDATE org_unit SET break_mode=? WHERE id=?", (mode, st))
         con.commit()
@@ -226,6 +232,8 @@ def test_breaks(planned, daily_run):
     mid_peak, mid_off = peak_slots("middle")
     av_peak, av_off = peak_slots("avoid_peak")
     con.execute("UPDATE org_unit SET break_mode='middle' WHERE id=?", (st,))
+    con.executemany("UPDATE employee SET grp=? WHERE id=?", [(g, e) for e, g in groups])
+    con.executemany("INSERT INTO peak_band VALUES (?,?,?)", bands)
     con.commit()
     assert mid_off <= 30, mid_off             # within half an hour of the shift's midpoint on average
     assert av_peak < mid_peak, (av_peak, mid_peak)

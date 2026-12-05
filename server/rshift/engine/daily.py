@@ -46,6 +46,15 @@ def break_options(sh: dict, brk: int, mode: str, peak: set[int]) -> list[tuple[i
     return opts
 
 
+def peak_slots(con, store_id: int, total_need: list[int]) -> set[int]:
+    """Slots treated as peak for break placement: the store's set bands, else the top quartile of need."""
+    set_peaks = all_(con, "SELECT * FROM peak_band WHERE store_id=?", store_id)
+    if set_peaks:
+        return {s for b in set_peaks for s in T.slots(b["start_min"], b["end_min"])}
+    nz = sorted(v for v in total_need if v)
+    return {s for s, v in enumerate(total_need) if nz and v >= nz[int(len(nz) * 0.75)]}
+
+
 def solve_day(con, store_id: int, date: str, dept_id: int | None = None, time_limit: float = 8.0, write: bool = True) -> dict:
     t0 = time.time()
     d = dt.date.fromisoformat(date)
@@ -62,12 +71,7 @@ def solve_day(con, store_id: int, date: str, dept_id: int | None = None, time_li
     caps = {t["id"]: (t["cap"] if t["cap"] is not None else (store["register_count"] if t["is_register"] else None)) for t in tasks}
     maxrun = {t["id"]: (t["max_run_min"] or (REGISTER_MAX_RUN if t["is_register"] else None)) for t in tasks}
     total_need = [sum(need[t["id"]][s] for t in tasks) for s in range(120)]
-    nz = sorted(v for v in total_need if v)
-    set_peaks = all_(con, "SELECT * FROM peak_band WHERE store_id=?", store_id)
-    if set_peaks:
-        peak = {s for b in set_peaks for s in T.slots(b["start_min"], b["end_min"])}
-    else:
-        peak = {s for s, v in enumerate(total_need) if nz and v >= nz[int(len(nz) * 0.75)]}
+    peak = peak_slots(con, store_id, total_need)
     intervals = [(r["task_a"], r["task_b"]) for r in all_(con, "SELECT * FROM task_interval WHERE store_id=?", store_id)]
     groups = {r["id"]: r["grp"] for r in all_(con, "SELECT id, grp FROM employee WHERE grp IS NOT NULL AND grp<>''")}
     mode = store["break_mode"] or "middle"

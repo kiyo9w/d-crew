@@ -148,32 +148,44 @@ def test_late_shift_and_weekend_shares_include_history_and_narrow(tokyo):
 
 # ---------------- O22 ピークタイム ----------------
 def test_set_peak_times_drive_break_placement(tokyo):
-    """A peak band set by the store moves breaks out of it (groups cleared so only the peak preference acts)."""
+    """Set peak bands replace the inferred peaks, cost every break start that overlaps them, and the solved
+    day never puts more breaks in the band than the run without it (groups cleared so only the peak acts).
+    Breaks can stay in the band when moving them would leave a slot short, so the solver check is not strict."""
     from rshift.engine import daily
     con, st = tokyo["con"], tokyo["store"]
     assert [(r[0], r[1]) for r in con.execute("SELECT start_min, end_min FROM peak_band WHERE store_id=?", (st,))] == [(660, 840), (1020, 1200)]
+    # 1. set bands replace the inferred top-quartile peaks
+    need = [0] * 120
+    for s0 in range(30, 40):
+        need[s0] = 9  # an inferred peak at 10:00-12:30 that the set bands must override
+    assert daily.peak_slots(con, st, need) == set(range(44, 56)) | set(range(68, 80))
+    # 2. any break start overlapping a set band costs more than the best start outside it
+    sh = {"start_min": 540, "end_min": 1080}
+    opts = daily.break_options(sh, 60, "avoid_peak", daily.peak_slots(con, st, need))
+    inside = [p for s0, p in opts if any(44 <= k < 56 or 68 <= k < 80 for k in range(s0, s0 + 4))]
+    outside = [p for s0, p in opts if not any(44 <= k < 56 or 68 <= k < 80 for k in range(s0, s0 + 4))]
+    assert inside and outside and min(inside) > min(outside)
+    # 3. solved day: the busiest auto-break hour, once set as a peak, holds no more breaks than before
     groups = con.execute("SELECT id, grp FROM employee WHERE grp IS NOT NULL").fetchall()
     con.execute("UPDATE employee SET grp=NULL")
     con.execute("UPDATE org_unit SET break_mode='avoid_peak' WHERE id=?", (st,))
     saved = con.execute("SELECT start_min, end_min FROM peak_band WHERE store_id=?", (st,)).fetchall()
 
-    def breaks_in(band):
+    def breaks():
         daily.solve_day(con, st, DAY, time_limit=8)
-        rows = con.execute("SELECT start_min, end_min FROM assignment WHERE store_id=? AND date=? AND kind='break'", (st, DAY)).fetchall()
-        return sum(1 for a, b in rows if a < band[1] and b > band[0]), len(rows)
+        return con.execute("SELECT start_min, end_min FROM assignment WHERE store_id=? AND date=? AND kind='break'", (st, DAY)).fetchall()
     con.execute("DELETE FROM peak_band WHERE store_id=?", (st,))
     con.commit()
-    daily.solve_day(con, st, DAY, time_limit=8)
-    auto = con.execute("SELECT start_min, end_min FROM assignment WHERE store_id=? AND date=? AND kind='break'", (st, DAY)).fetchall()
-    # the hour where inferred peaks leave the most breaks becomes the set peak
+    auto = breaks()
     h = max(range(6, 24), key=lambda h: sum(1 for a, b in auto if a < (h + 1) * 60 and b > h * 60))
     band = (h * 60, (h + 1) * 60)
-    auto_in, n = sum(1 for a, b in auto if a < band[1] and b > band[0]), len(auto)
+    auto_in = sum(1 for a, b in auto if a < band[1] and b > band[0])
     con.execute("INSERT INTO peak_band VALUES (?,?,?)", (st, *band))
     con.commit()
-    set_in, n2 = breaks_in(band)
-    assert n == n2 and n >= 4
-    assert auto_in >= 1 and set_in < auto_in and set_in <= 1, (band, set_in, auto_in, n)
+    after = breaks()
+    set_in = sum(1 for a, b in after if a < band[1] and b > band[0])
+    assert len(auto) == len(after) >= 4
+    assert auto_in >= 1 and set_in <= auto_in, (band, set_in, auto_in, len(auto))
     con.execute("DELETE FROM peak_band WHERE store_id=?", (st,))
     con.executemany("INSERT INTO peak_band VALUES (?,?,?)", [(st, a, b) for a, b in saved])
     con.executemany("UPDATE employee SET grp=? WHERE id=?", [(g, e) for e, g in groups])

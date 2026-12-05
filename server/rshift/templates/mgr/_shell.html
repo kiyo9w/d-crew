@@ -14,11 +14,12 @@
 <header class="topbar">
   <a class="brand" href="/mgr/home" aria-label="HOME"><img src="/static/mark.svg" alt=""></a>
   <span class="wordmark">R-Shift</span>
-  <span class="ctx">{{ t.name }}　|　</span>
+  {% if path == '/mgr/home' %}<span class="ctx">{{ t.name }}　|　{{ store.name }} ／ {{ dept.name }}</span>{# HOME has its own switcher in the page #}
+  {% else %}<span class="ctx">{{ t.name }}　|　</span>
   <form class="ctxsw" method="post" action="/mgr/context" aria-label="店舗・部門（案件）の切り替え"><input type="hidden" name="next" value="{{ path }}">
     <select name="store_id" aria-label="店舗" onchange="this.form.dept_id.value='';this.form.submit()">{% for s in stores %}<option value="{{ s.id }}" {{ 'selected' if s.id == store.id }}>{{ s.name }}</option>{% endfor %}</select>
     <select name="dept_id" aria-label="部門・案件" onchange="this.form.submit()">{% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if d.id == dept.id }}>{{ d.name }}</option>{% endfor %}</select>
-  </form>
+  </form>{% endif %}
   <span class="sp"></span>
   <a class="help" href="/mgr/search">お困りの時はこちら ?</a>
   <span class="user">{{ u.login_id }}{% if is_hq %}（本部）{% endif %}</span>

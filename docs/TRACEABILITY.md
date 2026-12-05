@@ -142,7 +142,7 @@ User reviews count as evidence only for what the user observed on screen.
 | M60 | 機能ON/OFF設定: tenant switches features on and off | WB `lite.php` | MISSING | |
 | M61 | 標準作業モデル: HQ builds task models by sales size and location; a store just picks one | WB `index` (pre-2024), drugstores | BUILT | M-11: HQ creates, store applies |
 | M62 | Option: labor cost computed on the shift, with allowances, transport and overtime; re-adjust to the labor budget | WB `index` options | BUILT | O-25, M-11: premiums, transport, budget in the solve |
-| M63 | Call centers: switch 案件 (project) to see its shift at once | WB `index` (pre-2024) | BUILT | M-11: store / 部門 switcher in the top bar of every page |
+| M63 | Call centers: switch 案件 (project) to see its shift at once | WB `index` (pre-2024) | BUILT | M-11: store / 部門 switcher in the top bar of every page except HOME, which has its own in-page switcher |
 | M64 | Tutorial during master setup | WB `index` FAQ | PARTIAL | M-11: setup checklist with the next step on HOME; no in-page guided tour |
 
 ## Plane O — engines (weight 25 %, public reach 40 %)

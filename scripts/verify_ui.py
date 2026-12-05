@@ -177,7 +177,7 @@ def main(argv=None) -> int:
         @check("M-5", "必要人時の定義: tabs, rows, 人時計, copy to other days")
         def m5():
             page.goto(base + "/mgr/required?mode=weekday&day_type=mon")
-            expect(page.locator(".tabs a")).to_have_count(2)
+            expect(page.locator(".tabs a")).to_have_text(["曜日", "イベント日", "繁忙日", "閑散日"])
             n = page.locator("tr[data-row]").count()
             assert n >= 3
             before = float(page.locator("#phTotal").inner_text())
@@ -274,7 +274,10 @@ def main(argv=None) -> int:
                 assert page.locator(sel).count() >= 1, (name, sel)
                 shot(page, out, name)
             expect(page.locator("body")).not_to_contain_text("Internal Server Error")
+            # a store manager sees only their store (Tokyo, -5.9 %): on plan at the default 10 %, flagged at 5 %
             page.goto(base + "/mgr/register-variance")
+            expect(page.locator("#variance")).to_contain_text("計画どおり")
+            page.goto(base + "/mgr/register-variance?threshold=5")
             expect(page.locator("#variance")).to_contain_text("要フォロー")
             page.goto(base + f"/mgr/monthly?month={this_m}")
             expect(page.locator("thead")).to_contain_text("繁忙")
@@ -287,7 +290,14 @@ def main(argv=None) -> int:
             page.click("form:has(input[name=power_min]) button.primary")
             page.goto(base + "/mgr/home")
             expect(page.locator("#tutorial")).to_contain_text("初期設定チュートリアル")
-            assert page.locator("header select[name=dept_id]").count() == 1
+            assert page.locator("header select").count() == 0  # HOME keeps its own switcher in the page
+            page.goto(base + f"/mgr/monthly?month={this_m}")
+            page.select_option("header select[name=dept_id]", label="レジ")
+            page.wait_for_load_state("networkidle")
+            assert "/mgr/monthly" in page.url
+            expect(page.locator("header select[name=dept_id] option:checked")).to_have_text("レジ")
+            page.select_option("header select[name=dept_id]", label="共通")
+            page.wait_for_load_state("networkidle")
         m11()
 
         @check("M-1", "no console errors on manager pages")

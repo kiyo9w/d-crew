@@ -9,9 +9,9 @@ from __future__ import annotations
 import json
 import re
 import sys
+import subprocess
 import time
 import urllib.parse
-import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,15 +24,13 @@ UA = "Mozilla/5.0 (research crawler; read-only)"
 
 
 def get(url: str, tries: int = 4) -> bytes | None:
+    """Fetch with curl (uses the system trust store, unlike urllib here)."""
     for i in range(tries):
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA})
-            with urllib.request.urlopen(req, timeout=60) as r:
-                return r.read()
-        except Exception as e:  # noqa: BLE001 - retry any network error
-            time.sleep(DELAY * (i + 2) * 2)
-            last = e
-    print(f"  give up {url}: {last}", file=sys.stderr)
+        r = subprocess.run(["curl", "-sfL", "--max-time", "60", "-A", UA, url], capture_output=True)
+        if r.returncode == 0:
+            return r.stdout
+        time.sleep(DELAY * (i + 2) * 2)
+    print(f"  give up {url}: curl exit {r.returncode}", file=sys.stderr)
     return None
 
 

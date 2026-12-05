@@ -68,11 +68,11 @@ function bullets(s, items, x, y, w, h, o = {}) {
 {
   const s = pres.addSlide();
   s.background = { color: C.deep };
-  text(s, "REVERSE-ENGINEERING REVIEW  ·  2026-12-04", { x: 0.55, y: 0.6, w: 5, h: 0.25, fontSize: 9, bold: true, charSpacing: 1.5, color: "8FD3CC" });
+  text(s, "REVERSE-ENGINEERING REVIEW  ·  2026-12-05", { x: 0.55, y: 0.6, w: 5, h: 0.25, fontSize: 9, bold: true, charSpacing: 1.5, color: "8FD3CC" });
   text(s, "R-Shift,\nreverse engineered", { x: 0.55, y: 1.0, w: 4.6, h: 1.65, fontSize: 38, bold: true, color: C.white, lineSpacingMultiple: 1.0 });
   text(s, "What public evidence reveals about a Japanese enterprise shift-optimization SaaS, and the clean-room rebuild it made possible.",
     { x: 0.55, y: 3.0, w: 4.3, h: 1.0, fontSize: 14, color: C.tealL, lineSpacingMultiple: 1.25 });
-  text(s, "targets/web/rshift  ·  rebuild: R-Shift", { x: 0.55, y: 4.95, w: 4.5, h: 0.25, fontSize: 9, color: "A9C9C5" });
+  text(s, "targets/web/rshift  ·  our clean-room rebuild", { x: 0.55, y: 4.95, w: 4.5, h: 0.25, fontSize: 9, color: "A9C9C5" });
   await img(s, "k-monthly-auto.png", 5.25, 1.0, 4.35, 3.6, { frameColor: C.teal });
 }
 
@@ -83,7 +83,7 @@ function bullets(s, items, x, y, w, h, o = {}) {
   const cards = [
     ["58 %", "Know what it does", "Workflows, features and the problem class, as described by public sources.", C.bg, C.deep, C.ink2],
     ["39 %", "Replicable from evidence", "The public ceiling: behavior, UI and engine output where each piece cites a source.", C.bg, C.deep, C.ink2],
-    ["29 %", "Rebuilt and verified", "R-Shift today. That is 75 % of the replicable ceiling, traced claim by claim.", C.teal, C.white, C.white],
+    ["28 %", "Rebuilt and verified", "Our rebuild today: 72 % of the replicable ceiling, traced claim by claim.", C.teal, C.white, C.white],
   ];
   cards.forEach(([n, label, desc, fill, big, small], i) => {
     const x = 0.5 + i * 3.07;
@@ -219,7 +219,7 @@ function bullets(s, items, x, y, w, h, o = {}) {
 // 9 — R-Shift architecture -----------------------------------------------------------------
 {
   const s = pres.addSlide();
-  header(s, "Phase 2: the rebuild", "R-Shift: a clean-room rebuild of every evidenced plane");
+  header(s, "Phase 2: the rebuild", "Our clean-room rebuild of every evidenced plane");
   const box = (t, x, y, w, h, fill, color, size = 11) => {
     s.addShape(pres.ShapeType.rect, { x, y, w, h, fill: { color: fill }, line: { color: fill, width: 0 } });
     text(s, t, { x: x + 0.1, y, w: w - 0.2, h, fontSize: size, bold: true, color, align: "center", valign: "middle" });
@@ -235,7 +235,7 @@ function bullets(s, items, x, y, w, h, o = {}) {
   bullets(s, [
     "FastAPI + Jinja2, server-rendered like the original",
     "OR-Tools CP-SAT, SQLite, Playwright",
-    "~3,500 lines of Python, 35 templates, 50 tests",
+    "~3,500 lines of Python, 35 templates, 51 tests",
     "Spec and 44-item parity checklist written before any code",
     "Own name, mark and palette. No vendor code, assets or text.",
   ], 7.0, 1.6, 2.35, 3.1, { size: 10.5, gap: 7 });
@@ -246,8 +246,8 @@ function bullets(s, items, x, y, w, h, o = {}) {
 async function pair(kicker, title, rows, note) {
   const s = pres.addSlide();
   header(s, kicker, title);
-  text(s, "R-Shift (press image)", { x: 0.5, y: 1.3, w: 4.4, h: 0.22, fontSize: 9.5, bold: true, color: C.mute });
-  text(s, "R-Shift (rebuild)", { x: 5.1, y: 1.3, w: 4.4, h: 0.22, fontSize: 9.5, bold: true, color: C.teal });
+  text(s, "Vendor (press image)", { x: 0.5, y: 1.3, w: 4.4, h: 0.22, fontSize: 9.5, bold: true, color: C.mute });
+  text(s, "Our rebuild", { x: 5.1, y: 1.3, w: 4.4, h: 0.22, fontSize: 9.5, bold: true, color: C.teal });
   const top = 1.58, avail = 3.55, gap = 0.12, rh = (avail - gap * (rows.length - 1)) / rows.length;
   for (const [i, [v, k]] of rows.entries()) {
     const y = top + i * (rh + gap);
@@ -304,7 +304,7 @@ await pair("Side by side", "日別シフト and 作業別人時管理表", [["v-
 {
   const s = pres.addSlide();
   header(s, "Phase 3: proof", "Verified twice in a row, with no edits in between");
-  const chips = ["pytest\n50 / 50", "Fresh server,\nseeded demo", "App handshake\nreplayed over HTTP", "Chromium UI walk\n15 / 15", "Vendor-name\ngrep: clean"];
+  const chips = ["pytest\n51 / 51", "Fresh server,\nseeded demo", "App handshake\nreplayed over HTTP", "Chromium UI walk\n15 / 15", "Clean-room\ncheck: clean"];
   chips.forEach((t, i) => {
     const x = 0.5 + i * 1.86;
     s.addShape(pres.ShapeType.roundRect, { x, y: 1.5, w: 1.6, h: 0.85, rectRadius: 0.08, fill: { color: C.tealL }, line: { color: C.teal, width: 1 } });
@@ -313,12 +313,12 @@ await pair("Side by side", "日別シフト and 作業別人時管理表", [["v-
   });
   text(s, "43 / 43", { x: 0.5, y: 2.75, w: 3.4, h: 1.0, fontSize: 54, bold: true, color: C.teal });
   text(s, "must-have checklist items passed in both runs, plus the one should-have.", { x: 0.5, y: 3.8, w: 3.3, h: 0.8, fontSize: 12.5, color: C.ink2, lineSpacingMultiple: 1.25 });
-  [["Run 1", "12:29 JST"], ["Run 2", "12:31 JST"]].forEach(([r, t], i) => {
+  [["Run 1", "20:31 JST"], ["Run 2", "20:33 JST"]].forEach(([r, t], i) => {
     const x = 4.3 + i * 2.65;
     s.addShape(pres.ShapeType.rect, { x, y: 2.85, w: 2.45, h: 1.75, fill: { color: C.bg }, line: { color: C.bg, width: 0 } });
     text(s, r, { x: x + 0.2, y: 3.0, w: 1.3, h: 0.35, fontSize: 15, bold: true });
     tag(s, "PASS", x + 1.55, 3.05, 0.7, C.white, "1F9D55");
-    text(s, `${t}\ncommit 968cae6\n0 uncommitted files`, { x: x + 0.2, y: 3.5, w: 2.1, h: 0.95, fontSize: 11, color: C.ink2, lineSpacingMultiple: 1.25 });
+    text(s, `${t}\ncommit db15154\n0 uncommitted files`, { x: x + 0.2, y: 3.5, w: 2.1, h: 0.95, fontSize: 11, color: C.ink2, lineSpacingMultiple: 1.25 });
   });
   foot(s, "evidence/verify/run-1 and run-2 (SUMMARY.txt, pytest.xml, ui-report.json, screenshots); ticks written by scripts/tick_parity.py");
 }
@@ -327,7 +327,7 @@ await pair("Side by side", "日別シフト and 作業別人時管理表", [["v-
 {
   const s = pres.addSlide();
   header(s, "How close is it?", "Every public claim, traced to code");
-  const rows = [["Engines", 87], ["Integrations", 88], ["Edge and infra", 88], ["Manager / HQ web", 85], ["Staff app and portal", 66], ["Marketing site", 0]];
+  const rows = [["Integrations", 88], ["Edge and infra", 88], ["Engines", 81], ["Manager / HQ web", 81], ["Staff app and portal", 62], ["Marketing site", 0]];
   text(s, "Share of public claims rebuilt, by plane", { x: 0.5, y: 1.35, w: 5.4, h: 0.28, fontSize: 11, bold: true, color: C.ink2 });
   rows.forEach(([n, v], i) => {
     const y = 1.75 + i * 0.52;
@@ -337,10 +337,10 @@ await pair("Side by side", "日別シフト and 作業別人時管理表", [["v-
     text(s, v ? `${v} %` : "left out", { x: 5.48, y, w: 0.8, h: 0.36, fontSize: 11, bold: true, valign: "middle", color: C.ink2 });
   });
   s.addShape(pres.ShapeType.rect, { x: 6.5, y: 1.35, w: 3.0, h: 3.7, fill: { color: C.deep }, line: { color: C.deep, width: 0 } });
-  text(s, "131", { x: 6.75, y: 1.55, w: 2.5, h: 0.6, fontSize: 32, bold: true, color: C.white });
-  text(s, "behavior claims from docs, ledger, 33 vendor replies and 73 reviews", { x: 6.75, y: 2.15, w: 2.5, h: 0.6, fontSize: 10, color: C.tealL });
-  text(s, "29.1 % of 38.9 %", { x: 6.75, y: 2.95, w: 2.6, h: 0.45, fontSize: 20, bold: true, color: C.white });
-  text(s, "of the real product is rebuilt, out of what public evidence makes replicable: 75 % of the ceiling.", { x: 6.75, y: 3.45, w: 2.5, h: 0.9, fontSize: 10, color: C.tealL, lineSpacingMultiple: 1.2 });
+  text(s, "136", { x: 6.75, y: 1.55, w: 2.5, h: 0.6, fontSize: 32, bold: true, color: C.white });
+  text(s, "behavior claims from docs, ledger, vendor replies, reviews, archived pages and app resources", { x: 6.75, y: 2.15, w: 2.5, h: 0.6, fontSize: 10, color: C.tealL });
+  text(s, "27.8 % of 38.9 %", { x: 6.75, y: 2.95, w: 2.6, h: 0.45, fontSize: 20, bold: true, color: C.white });
+  text(s, "of the real product is rebuilt, out of what public evidence makes replicable: 72 % of the ceiling.", { x: 6.75, y: 3.45, w: 2.5, h: 0.9, fontSize: 10, color: C.tealL, lineSpacingMultiple: 1.2 });
   text(s, "Partial and simulated items count half.", { x: 6.75, y: 4.5, w: 2.5, h: 0.4, fontSize: 9, color: "A9C9C5" });
   foot(s, "The marketing site is left out on purpose: its value is vendor copy.  docs/TRACEABILITY.md, scripts/trace_score.py");
 }
@@ -351,8 +351,8 @@ await pair("Side by side", "日別シフト and 作業別人時管理表", [["v-
   header(s, "Honest gaps", "What is still missing");
   const cols = [
     ["Staff app", ["No native shell yet: QR camera, push dialog, deep links, one device per login", "「明日のシフトと重複しています」 overlap check", "Request comments (申請者 / 管理者)", "Privacy consent screen and notification list", "Forgot-password form with email and name"]],
-    ["Manager / HQ", ["AI help chat", "2人制 (two-person) lane instructions", "Both daily views side by side", "A chart per row in 作業別人時管理表", "Help-pool applications (登録制メイト)", "Old 兼務 cells greyed after a transfer"]],
-    ["Engines and data", ["Weather-driven visitor forecast", "Fairness measured against past shifts", "Mail delivery outbox", "Per-store predicted vs actual register hours"]],
+    ["Manager / HQ", ["AI help chat", "2人制 (two-person) lane instructions", "Both daily views side by side", "A chart per row in 作業別人時管理表", "Help-pool applications (登録制メイト)", "Print-friendly sheets, feature switches"]],
+    ["Engines and data", ["A qualified person on shift all day", "Weather-driven visitor forecast", "Fairness measured against past shifts", "Mail delivery outbox", "Per-store predicted vs actual register hours"]],
   ];
   cols.forEach(([t, items], i) => {
     const x = 0.5 + i * 3.07;
@@ -360,7 +360,7 @@ await pair("Side by side", "日別シフト and 作業別人時管理表", [["v-
     text(s, t, { x, y: 1.55, w: 2.86, h: 0.32, fontSize: 13.5, bold: true, color: C.deep });
     bullets(s, items, x, 1.98, 2.8, 3.1, { size: 10.5, gap: 7 });
   });
-  foot(s, "20 claims MISSING and 16 PARTIAL or simulated, out of 131.  docs/TRACEABILITY.md");
+  foot(s, "26 claims MISSING and 18 PARTIAL or simulated, out of 136.  docs/TRACEABILITY.md");
 }
 
 // 18 — boundaries ---------------------------------------------------------------------------
@@ -373,7 +373,7 @@ await pair("Side by side", "日別シフト and 作業別人時管理表", [["v-
     ["Static only", "The third-party XAPK was checked by signature and never installed or run"],
     ["No keys", "Encryption key material inside the app was deliberately not inspected"],
     ["Privacy", "Reviewer names are stripped from stored reviews"],
-    ["Clean room", "R-Shift has its own name, mark, palette and code; a grep keeps vendor names out"],
+    ["Clean room", "Own code, mark, palette and assets. Name kept by owner decision; a check bars the vendor company name, links and copied files"],
   ];
   items.forEach(([k, v], i) => {
     const x = 0.5 + (i % 2) * 4.6, y = 1.45 + Math.floor(i / 2) * 1.2;
@@ -389,11 +389,11 @@ await pair("Side by side", "日別シフト and 作業別人時管理表", [["v-
   const s = pres.addSlide();
   header(s, "Next", "Next pushes, in order");
   const steps = [
-    ["Native shell", "Build our own Android app to the APK contract and pair it with R-Shift on the emulator (6 staff claims)"],
-    ["Layout pass", "Match the 8 vendor screens and 14 store screenshots field by field"],
-    ["Review-derived rules", "Overlap check, request comments, consent screen, notification list, forgot-password form"],
-    ["AI help chat", "Generative help, as the vendor added in 2024-06"],
-    ["Engine tuning", "Tune toward 'minimize surplus staff' and run a scale test"],
+    ["Engine gaps", "Qualified person on shift all day, fairness vs past months: most gain per hour"],
+    ["Native shell", "Our own Android app, built from the decoded APK layouts"],
+    ["Manager screens", "作業別 view, print-friendly sheets, totals by pattern, feature switches"],
+    ["Review-derived rules", "Overlap check, request comments, consent, notifications, forgot password"],
+    ["Visual fidelity score", "Score our screens against vendor crops and store screenshots"],
   ];
   steps.forEach(([k, v], i) => {
     const y = 1.4 + i * 0.66;
@@ -402,11 +402,11 @@ await pair("Side by side", "日別シフト and 作業別人時管理表", [["v-
     text(s, k, { x: 1.15, y: y - 0.02, w: 5.6, h: 0.26, fontSize: 13, bold: true, color: C.deep });
     text(s, v, { x: 1.15, y: y + 0.25, w: 5.6, h: 0.3, fontSize: 10.5, color: C.ink2 });
   });
-  s.addShape(pres.ShapeType.rect, { x: 7.1, y: 1.4, w: 2.4, h: 2.0, fill: { color: C.tealL }, line: { color: C.tealL, width: 0 } });
-  text(s, "Also running", { x: 7.3, y: 1.55, w: 2.0, h: 0.28, fontSize: 11, bold: true, color: C.deep });
-  text(s, "A Wayback Machine crawl of 2,330 archived vendor URLs (2016–2025), including the product page from before the 2024 redesign.",
-    { x: 7.3, y: 1.9, w: 2.05, h: 1.4, fontSize: 10, color: C.ink2, lineSpacingMultiple: 1.2 });
-  foot(s, "Expected upside from new sources is small (about +1–3 points); most headroom is in building what the evidence already shows.");
+  s.addShape(pres.ShapeType.rect, { x: 7.1, y: 1.4, w: 2.4, h: 2.6, fill: { color: C.tealL }, line: { color: C.tealL, width: 0 } });
+  text(s, "Audit, 2026-12-05", { x: 7.3, y: 1.55, w: 2.0, h: 0.28, fontSize: 11, bold: true, color: C.deep });
+  text(s, "Archived vendor pages and the app's decoded resources were read for the first time. They confirmed the vendor's login wording (now matched) and added 10 claims to the score.",
+    { x: 7.3, y: 1.9, w: 2.05, h: 2.0, fontSize: 10, color: C.ink2, lineSpacingMultiple: 1.2 });
+  foot(s, "The trial's terms forbid analysis (clause 14(2)), so it stays closed.  docs/06-gap-audit.md");
 }
 
 // 20 — live demo ----------------------------------------------------------------------------

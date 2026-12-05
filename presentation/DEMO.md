@@ -14,7 +14,7 @@ First run seeds `data/rshift.sqlite` and plans the current month (about 40 s). L
 
 Server: `http://demo.localhost:8077/` (second tenant: `http://kita.localhost:8077/`). A bare `localhost` host is rejected with `403 Access Denied: Invalid Tenant`.
 
-Password for every login: `demo1234`.
+Password for every login: the `PASSWORD` constant in `server/rshift/seed.py`.
 
 | Login | Role | Lands on |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ Password for every login: `demo1234`.
 ```bash
 scripts/shell_sim.py \
   --qr '{"name":"デモリテール株式会社","url":"http://demo.localhost:8077/"}' \
-  --login s0001 --password demo1234
+  --login s0001 --password "$(.venv/bin/python -c 'import sys; sys.path.insert(0, "server"); from rshift.seed import PASSWORD; print(PASSWORD)')"
 ```
 
 Expect `result_code` `0`, then a WebView load. A wrong password returns a non-zero code and no page.

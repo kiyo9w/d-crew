@@ -6,7 +6,7 @@ The owner asked what we still have not used, built or exploited on the way to th
 
 | Source | What it held | Status |
 | --- | --- | --- |
-| Wayback pull (`scripts/wayback_pull.py`; 105 pre-2024 pages, 189 latest pages, 70 images; `artifacts/wayback/`, gitignored) | **A real vendor login screen** (2019 FAQ image `img/naka/related/rshift_login_failed.png`): light-blue page, R-Shift logo, error dialog 「IDまたは、パスワードが間違っています。」 with 閉じる, link 「パスワードを忘れた場合はこちら」. The pre-2024 `product.php` numbered feature lists for the 月間, 日別 and 作業別 screens. The R-Shift Lite page (`lite.php`). The trial terms (`trial_rule.php`). The English landing page (`r-shift-en.php`). The client spec (`client_spec.php`). | Mined in this audit. 11 new claims were added to [TRACEABILITY](TRACEABILITY.md) (S46–S49, M56–M60, O17) |
+| Wayback pull (`scripts/wayback_pull.py`; 105 pre-2024 pages, 189 latest pages, 70 images; `artifacts/wayback/`, gitignored) | **A real vendor login screen** (2019 FAQ image `img/naka/related/rshift_login_failed.png`): light-blue page, R-Shift logo, error dialog 「IDまたは、パスワードが間違っています。」 with 閉じる, link 「パスワードを忘れた場合はこちら」. The pre-2024 `product.php` numbered feature lists for the 月間, 日別 and 作業別 screens. The R-Shift Lite page (`lite.php`). The trial terms (`trial_rule.php`). The English landing page (`r-shift-en.php`). The client spec (`client_spec.php`). | Mined in this audit. 10 new claims were added to [TRACEABILITY](TRACEABILITY.md) (S46–S49, M56–M60, O17) |
 | APK resources (1.0.21 `base.apk` + `split_config.ja.apk`, decoded with `apktool d -s` into `artifacts/apk/res-1.0.21/`, gitignored) | The whole native shell screen set: `activity_login` (設定 top right, ID / パスワード, ログイン, 「パスワードを忘れた場合はこちら」, background `#ffe9ef`); `activity_access_list` + `access_list_row` (接続先リスト, selection checkbox, ＋, 完了); `activity_access_register` (接続先名, 接続先URL, 接続先選択, QRコード読み取り, 保存); `activity_notification_setting` (通知許可); `activity_call_dialog`; `custom_dialog` (Ok). App strings: アールシフト, QRコードスキャナー. | Mined. This is enough to build the native shell screen by screen |
 
 ## Fixed during the audit
@@ -36,7 +36,7 @@ The owner asked what we still have not used, built or exploited on the way to th
 
 ## Re-score
 
-Adding the new claims grew the denominator from 131 to 136 scored claims (11 new ones: 5 BUILT, PARTIAL or N/A-adjacent and 6 open). Weighted coverage moved from **75 %** to **72 %** of the public ceiling (27.8 % of 38.9 %). The drop comes from measuring more claims, not from losing any behavior.
+The 10 new claims (2 BUILT, 2 PARTIAL, 6 MISSING) grew the scored claims from 126 to 136 (141 listed, 5 N/A). Weighted coverage moved from **75 %** to **72 %** of the public ceiling (27.8 % of 38.9 %). The drop comes from measuring more claims, not from losing any behavior.
 
 ## What is left, by expected gain
 

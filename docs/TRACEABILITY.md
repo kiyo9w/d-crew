@@ -1,6 +1,6 @@
 # Evidence → rebuild traceability (R-Shift vs public R-Shift evidence)
 
-Measured 2026-12-04 at commit `9acbb35`; re-measured 2026-12-05 after the source audit in [06-gap-audit](06-gap-audit.md), which added 11 claims from archived vendor pages and decoded APK resources. Every behavior-level claim in the public evidence is listed once and checked against the rebuild code. The score is computed by [`scripts/trace_score.py`](../scripts/trace_score.py) from this table, so re-run it after each change.
+Measured 2026-12-04 at commit `9acbb35`; re-measured 2026-12-05 after the source audit in [06-gap-audit](06-gap-audit.md), which added 10 claims from archived vendor pages and decoded APK resources. Every behavior-level claim in the public evidence is listed once and checked against the rebuild code. The score is computed by [`scripts/trace_score.py`](../scripts/trace_score.py) from this table, so re-run it after each change.
 
 **Sources of claims:**
 - [01 staff app](01-staff-app.md), [02 manager](02-manager-plane.md), [03 engine](03-engine.md), [04 integrations](04-integrations-infra.md);

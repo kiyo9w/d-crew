@@ -14,7 +14,7 @@
    "item": "M-2",
    "check": "monthly grid: 過不足 row, ⚠ marks, ⓘ leave popover",
    "ok": true,
-   "s": 0.3
+   "s": 0.2
   },
   {
    "item": "M-2",
@@ -32,7 +32,7 @@
    "item": "M-4",
    "check": "daily timeline: 従業員別 / レジ別, 自動割当, drag-paint persists",
    "ok": true,
-   "s": 9.0
+   "s": 8.9
   },
   {
    "item": "M-5",

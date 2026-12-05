@@ -23,6 +23,9 @@ BASE_DOMAIN = os.environ.get("RSHIFT_BASE_DOMAIN", "localhost")
 INVALID_PAGE = "<!doctype html><meta charset=utf-8><title>エラー</title><p>不正なページです。もう一度ログインしてください。</p>"
 
 
+# Vendor wording, confirmed by the 2019 login screenshot on the vendor FAQ (Wayback, related/20191225_001).
+LOGIN_FAILED = "IDまたは、パスワードが間違っています。"
+
 def tenant_slug(host: str) -> str | None:
     host = (host or "").split(":")[0].lower()
     if not host.endswith("." + BASE_DOMAIN):
@@ -115,7 +118,7 @@ def login_post(request: Request, mode: str = Form(""), transactionid: str = Form
         if not auth.consume_txn_for_login(con, t["id"], transactionid):
             return JSONResponse({"result_code": "1", "result_message": "通信エラーが発生しました。もう一度お試しください。"})
         if not ok:
-            return JSONResponse({"result_code": "2", "result_message": "ログインIDまたはパスワードが違います。"})
+            return JSONResponse({"result_code": "2", "result_message": LOGIN_FAILED})
         if user["role"] != "staff" and not user["employee_id"]:
             return JSONResponse({"result_code": "3", "result_message": "このアカウントはアプリをご利用いただけません。"})
         if device_token:
@@ -125,7 +128,7 @@ def login_post(request: Request, mode: str = Form(""), transactionid: str = Form
         return JSONResponse({"result_code": "0", "result_message": "ログインしました。"})
     # browser form login
     if not ok:
-        return templates.TemplateResponse(request, "login.html", {"t": t, "error": "ログインIDまたはパスワードが違います。"}, status_code=200)
+        return templates.TemplateResponse(request, "login.html", {"t": t, "error": LOGIN_FAILED}, status_code=200)
     tok = auth.new_session(con, t["id"], user["id"], is_app=False)
     dest = portal_path(t) if user["role"] == "staff" else "/mgr/home"
     r = RedirectResponse(dest, status_code=302)

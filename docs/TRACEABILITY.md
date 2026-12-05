@@ -1,12 +1,14 @@
 # Evidence → rebuild traceability (R-Shift vs public R-Shift evidence)
 
-Measured 2026-12-04 at commit `9acbb35`. Every behavior-level claim in the public evidence is listed once and checked against the R-Shift code. The score is computed by [`scripts/trace_score.py`](../scripts/trace_score.py) from this table, so re-run it after each change.
+Measured 2026-12-04 at commit `9acbb35`; re-measured 2026-12-05 after the source audit in [06-gap-audit](06-gap-audit.md), which added 11 claims from archived vendor pages and decoded APK resources. Every behavior-level claim in the public evidence is listed once and checked against the rebuild code. The score is computed by [`scripts/trace_score.py`](../scripts/trace_score.py) from this table, so re-run it after each change.
 
 **Sources of claims:**
 - [01 staff app](01-staff-app.md), [02 manager](02-manager-plane.md), [03 engine](03-engine.md), [04 integrations](04-integrations-infra.md);
 - the [ledger](EVIDENCE-LEDGER.md);
 - 33 developer replies in `evidence/public-recon/2026-12-04/play-reviews.json` (`P..`);
-- 73 App Store reviews in `ios-app-store-reviews.json` (`I..`).
+- 73 App Store reviews in `ios-app-store-reviews.json` (`I..`);
+- archived vendor pages from the Wayback Machine (`WB`, pulled by `scripts/wayback_pull.py`, 2026-12-05 audit);
+- decoded APK resources (`APK res`, `apktool d -s` of 1.0.21 `base.apk`, 2026-12-05 audit).
 
 User reviews count as evidence only for what the user observed on screen.
 
@@ -69,6 +71,10 @@ User reviews count as evidence only for what the user observed on screen.
 | S43 | Password change, notification toggle in settings | 01 §4 | BUILT | S-6 |
 | S44 | Session idle expiry forces re-login; unsaved input lost | I28, I43 | BUILT | E-5 |
 | S45 | Layout of the 14 App Store screenshots | E-05 | PARTIAL | not compared screen by screen |
+| S46 | Web login wording: 「パスワードを忘れた場合はこちら」 link; failed login shows 「IDまたは、パスワードが間違っています。」 with a 閉じる button | WB `related/20191225_001` screenshot, APK `activity_login.xml` | BUILT | `login.html`, `test_login_copy_matches_vendor` |
+| S47 | Native login screen: 設定 button top right, ID / パスワード fields, ログイン button, forgot-password link, background `#ffe9ef` | APK res `activity_login.xml` | MISSING | no native UI; `shell_sim.py` is headless |
+| S48 | Native 接続先リスト (rows with a selection checkbox, ＋ add, 完了) and 接続先設定 (接続先名, 接続先URL, 接続先選択, QRコード読み取り, 保存) | APK res `activity_access_list.xml`, `access_list_row.xml`, `activity_access_register.xml` | MISSING | layout of S04 |
+| S49 | Native 通知許可 setting screen and the in-app call dialog for vacancy pushes | APK res `activity_notification_setting.xml`, `activity_call_dialog.xml` | MISSING | no native UI |
 
 ## Plane M — manager / HQ web (weight 35 %, public reach 32 %)
 
@@ -129,6 +135,11 @@ User reviews count as evidence only for what the user observed on screen.
 | M53 | Creator edits / locks cells; 確定 | 2016, P20 | BUILT | M-2 |
 | M54 | ~800 settings | brochure | N/A | ~40 known |
 | M55 | Pricing, trial scope, 2016 UI, new 2026 UI | 02 | N/A | |
+| M56 | 公休 and 有休 colour-coded in the monthly grid | WB `product.php` (pre-2024) | BUILT | `.cell.off` / `.cell.paid` + legend |
+| M57 | Sheets that stay readable when printed in black and white | WB `product.php` (pre-2024) | MISSING | no print stylesheet |
+| M58 | Daily 作業別 view (task bands with 必要 / 投入 / 過不足 people per hour) next to 従業員別; an edit in either shows at once in the other | WB `product.php` (pre-2024) | PARTIAL | 従業員別 and レジ別 only |
+| M59 | 月間勤務内訳: per employee 出勤日数, 休み日数, 勤務時間, count of each shift pattern | WB `product.php` (pre-2024) | PARTIAL | hours and days off only |
+| M60 | 機能ON/OFF設定: tenant switches features on and off | WB `lite.php` | MISSING | |
 
 ## Plane O — engines (weight 25 %, public reach 40 %)
 
@@ -150,6 +161,7 @@ User reviews count as evidence only for what the user observed on screen.
 | O14 | AIかんたん設定 outputs by statistics | E-20 | BUILT | O-4 |
 | O15 | Diagnosis: ムリ・ムラ・ムダ, 100 points, 人時生産性 | 03 | BUILT | O-7 (formula ours) |
 | O16 | 2026 speedup, engine reuse for calendars | prtimes 118, 119, 130 | N/A | |
+| O17 | A qualified (licensed) person must be on shift for all opening hours, enforced by the monthly solve | WB `r-shift-en` (drugstore case) | MISSING | skill is enforced only in the daily task assignment |
 
 ## Plane I — integrations (weight 15 %, public reach 18 %)
 
@@ -187,17 +199,17 @@ User reviews count as evidence only for what the user observed on screen.
 
 | Plane | Built | Partial | Shell | Missing | N/A | Coverage of public evidence | Public reach | Share of real product |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Staff app and portal | 25 | 6 | 3 | 11 | 0 | 66 % | 78 % | 6.1 of 9.4 |
-| Manager / HQ web | 43 | 4 | 0 | 6 | 2 | 85 % | 32 % | 9.5 of 11.2 |
-| Engines | 12 | 2 | 0 | 1 | 1 | 87 % | 40 % | 8.7 of 10.0 |
+| Staff app and portal | 26 | 6 | 3 | 14 | 0 | 62 % | 78 % | 5.8 of 9.4 |
+| Manager / HQ web | 44 | 6 | 0 | 8 | 2 | 81 % | 32 % | 9.1 of 11.2 |
+| Engines | 12 | 2 | 0 | 2 | 1 | 81 % | 40 % | 8.1 of 10.0 |
 | Integrations | 7 | 0 | 0 | 1 | 1 | 88 % | 18 % | 2.4 of 2.7 |
 | Edge and infra | 3 | 1 | 0 | 0 | 1 | 88 % | 55 % | 2.4 of 2.8 |
 | Marketing site | 0 | 0 | 0 | 1 | 0 | 0 % | 95 % | 0.0 of 2.8 |
-| **Total** | | | | | | **78 %** of claims | | **29.1 % of 38.9 %** |
+| **Total** | | | | | | **74 %** of claims | | **27.8 % of 38.9 %** |
 
-- Claims scored: 126 (N/A excluded). Unweighted coverage: **78 %**.
-- Weighted: R-Shift reproduces **29.1 %** of the real product, out of the **38.9 %** that public evidence makes replicable, i.e. **75 %** of the public ceiling.
-- MISSING: S04, S13, S16, S18, S20, S25, S29, S30, S35, S36, S37, M05, M37, M43, M44, M51, M52, O12, I08, W01.
-- PARTIAL: S03, S08, S11, S19, S39, S45, M17, M18, M19, M32, O04, O13, F04. SHELL: S01, S02, S09.
+- Claims scored: 136 (N/A excluded). Unweighted coverage: **74 %**.
+- Weighted: the rebuild reproduces **27.8 %** of the real product, out of the **38.9 %** that public evidence makes replicable, i.e. **72 %** of the public ceiling.
+- MISSING: S04, S13, S16, S18, S20, S25, S29, S30, S35, S36, S37, S47, S48, S49, M05, M37, M43, M44, M51, M52, M57, M60, O12, O17, I08, W01.
+- PARTIAL: S03, S08, S11, S19, S39, S45, M17, M18, M19, M32, M58, M59, O04, O13, F04. SHELL: S01, S02, S09.
 
 <!-- trace_score:end -->

@@ -216,3 +216,6 @@ body.staff { background: #f2f5f6; font-size: 14px; }
 .req-submit { position: sticky; bottom: 64px; background: rgba(242, 245, 246, .95); padding: 8px 0; text-align: center; }
 .req-submit .btn { width: 100%; max-width: 360px; justify-content: center; height: 44px; font-size: 15px; }
 .blk { display: inline-block; color: #fff; border-radius: 3px; padding: 1px 6px; font-size: 12px; font-weight: 700; }
+
+.login-err { display: flex; flex-direction: column; gap: 6px; }
+.login-err .link { align-self: flex-end; background: none; border: 0; color: var(--teal); cursor: pointer; font: inherit; padding: 0; }

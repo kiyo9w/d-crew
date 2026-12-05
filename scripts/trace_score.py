@@ -1,4 +1,4 @@
-"""Score docs/TRACEABILITY.md: how much of the public R-Shift evidence R-Shift reproduces.
+"""Score docs/TRACEABILITY.md: how much of the public R-Shift evidence the rebuild reproduces.
 
 coverage(plane) = (BUILT + 0.5 * (PARTIAL + SHELL)) / (claims that are not N/A)
 real-product share = sum(weight * public_reach * coverage), with weights and reach from docs/00-feasibility.md.
@@ -53,7 +53,7 @@ def main() -> int:
     summary = [
         "",
         f"- Claims scored: {int(tot_claims)} (N/A excluded). Unweighted coverage: **{100 * tot_credit / tot_claims:.0f} %**.",
-        f"- Weighted: R-Shift reproduces **{100 * product:.1f} %** of the real product, out of the **{100 * ceiling:.1f} %** "
+        f"- Weighted: the rebuild reproduces **{100 * product:.1f} %** of the real product, out of the **{100 * ceiling:.1f} %** "
         f"that public evidence makes replicable, i.e. **{100 * product / ceiling:.0f} %** of the public ceiling.",
         f"- MISSING: {', '.join(missing['MISSING']) or 'none'}.",
         f"- PARTIAL: {', '.join(missing['PARTIAL']) or 'none'}. SHELL: {', '.join(missing['SHELL']) or 'none'}.",

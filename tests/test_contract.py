@@ -208,3 +208,10 @@ def test_push_outbox(client, con, password):
     assert r.json() == {"ok": True, "pushed": 1}
     last = json.loads(con.execute("SELECT payload FROM push_outbox ORDER BY id DESC LIMIT 1").fetchone()[0])
     assert last["notification"]["title"] == "シフトが変更されました" and month in last["data"]["url"]
+
+
+def test_login_copy_matches_vendor(client):
+    """Wording confirmed by the APK login layout and the 2019 vendor FAQ screenshot."""
+    r = client.post("/frontparts/login_check.php", data={"mode": "login", "login_id": "nobody", "login_pass": "x"})
+    assert "IDまたは、パスワードが間違っています。" in r.text and "閉じる" in r.text
+    assert "パスワードを忘れた場合はこちら" in client.get("/").text

@@ -1,7 +1,7 @@
 run: 1
-date: 2026-12-05 20:31:02 JST
-commit: db15154
+date: 2026-12-06 07:22:53 JST
+commit: 33b6b3f
 tree: 0 uncommitted paths in server/scripts/tests
-pytest: 51 passed in 62.70s (0:01:02)
-ui: UI OK 15/15
+pytest: 73 passed in 189.70s (0:03:09)
+ui: UI OK 16/16
 status: PASS

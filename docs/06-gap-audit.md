@@ -62,6 +62,35 @@ Value of one claim = plane weight × public reach ÷ claims in the plane, as com
 | Customer manuals posted publicly, staff screenshots on X / Instagram | Not searched | Real tenant screens | Privacy and gray-area: needs owner decision. Do not enumerate tenants. |
 | Paid trial / demo | Excluded | — | Trial terms forbid analysis (clause 14(2)) |
 
+## Engine push (2026-12-05, same day)
+
+The owner chose the engine push first and asked for the fullest version.
+
+**A missed source first.** This audit had marked the Wayback pull as mined, but the pre-2024 homepage (`index.html`) was only skimmed. Its 「業種別シフト作成のポイント」 block lists one or two engine features for each of ten industries, tagged 「おすすめ標準機能」. The 「追加オプション」 block lists three paid options, and the FAQ adds the master-setup tutorial and a cross-store comparison. That is 20 behavior claims nobody had counted.
+
+The push in four steps:
+
+1. **Measure first.** The 20 claims went into [TRACEABILITY](TRACEABILITY.md) as O18–O33 and M61–M64, and the score dropped from 72 % to **62 %** of the public ceiling before any code.
+2. **Build.** Every engine claim was built (spec in [SPEC §12](SPEC.md)):
+   - 資格者常時必須, レッスン, パワーバランス;
+   - 遅番 and weekend fairness against the last 3 months (O04);
+   - 明け after night duty, 24h carry-over, peak times, a labor budget in the solve;
+   - 作業間インターバル, staggered group breaks;
+   - 売上予算 / 呼量 / 宿泊予約数 need;
+   - 繁忙日 / 閑散日;
+   - a weather-linked causal forecast (O12);
+   - レジ予実 with before/after (O13, O33), 不足分析, task 予実, 人件費;
+   - 標準作業モデル, a store / 案件 switcher on every page, and a setup checklist.
+3. **Test.** 22 tests in `tests/test_industry.py`. Where the solver is time-limited, each test compares the same day or month with and without the setting, not one absolute outcome.
+4. **Result.** Engines went from 50 % to **100 %** of their 32 scored claims. The product moved to **76 %** of the public ceiling (29.7 % of 38.9 %). M64 stays PARTIAL: the tutorial is a checklist, not a guided tour.
+
+Two numbers from the seed:
+
+| Measure | Result |
+| --- | --- |
+| Weather-linked forecast, hold-out MAPE over 3 weeks of hourly items (Tokyo) | 6.5 % with weather vs 11.3 % without |
+| 遅番 share spread across Tokyo staff, with the last 3 months counted | 14.2 points with balancing vs 32.5 without |
+
 ## Next step
 
-Push 2 (engine gaps) gives the most score per hour. Push 1 (native shell) gives the largest single gain and is now fully specified by the decoded layouts.
+Push 2 (engines) is done. Push 1 (native shell, ≈ +5–6 pts) is now the largest single gain and is fully specified by the decoded layouts; after it come the manager screens (push 3) and the staff portal (push 4, S29 first).

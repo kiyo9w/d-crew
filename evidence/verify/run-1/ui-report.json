@@ -1,8 +1,8 @@
 {
  "base": "http://demo.localhost:8078",
  "ok": true,
- "passed": 15,
- "total": 15,
+ "passed": 16,
+ "total": 16,
  "results": [
   {
    "item": "M-1",
@@ -20,7 +20,7 @@
    "item": "M-2",
    "check": "monthly: シフト自動作成 runs the engine and refreshes; cell edit locks; 確定",
    "ok": true,
-   "s": 11.6
+   "s": 11.7
   },
   {
    "item": "M-3",
@@ -63,6 +63,12 @@
    "check": "secondary pages render with live data",
    "ok": true,
    "s": 0.6
+  },
+  {
+   "item": "M-11",
+   "check": "industry settings and 予実 screens render with live data; a setting saves",
+   "ok": true,
+   "s": 1.4
   },
   {
    "item": "M-1",

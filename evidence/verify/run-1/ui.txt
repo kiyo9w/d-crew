@@ -8,9 +8,10 @@ PASS M-6   作業別人時管理表 with filters and Apr–Mar columns
 PASS M-7   AIかんたん設定 panel, result checklist, history
 PASS M-8   employee detail: priority symbols, skills radar, 兼任, weekday defaults
 PASS M-9   secondary pages render with live data
+PASS M-11  industry settings and 予実 screens render with live data; a setting saves
 PASS M-1   no console errors on manager pages
 PASS S-1   landing goes to next month's request screen while the period is open
 PASS S-2   request form: prefilled, two-column flowing list, 申請する
 PASS S-6   staff pages: home, shift, work, messages, settings (browser)
 PASS S-6   app session: ticket landing and native://logout
-UI OK 15/15
+UI OK 16/16

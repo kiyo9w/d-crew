@@ -48,21 +48,21 @@
 | O-8 | must-have | 作業別人時管理表 aggregates required / assigned / unassigned person-hours per task by fiscal month across org filters | `test_engine::test_task_hours_table` | [x] | [x] |
 | O-9 | must-have | 人員配置チェック: fill rate per skill × day and hourly drill-down match a hand count | `test_engine::test_skill_check` | [x] | [x] |
 | O-10 | should-have | Plan vs actual from an attendance CSV | `test_io::test_attendance_actuals` | [x] | [x] |
-| O-11 | must-have | 資格者を常時必須 (WB index): with a qualification marked 常時必須, every opening slot of the month has a qualified person on shift; the engine reports 0 gap slots | `test_industry::test_licensed_person_on_shift_every_opening_slot` | [ ] | [ ] |
-| O-12 | must-have | レッスンプログラム: staff able to teach are rostered over every lesson slot; the daily engine fills lesson slots before any other task | `test_industry::test_lesson_` | [ ] | [ ] |
-| O-13 | must-have | パワーバランス: summed selling power ≥ the store floor on ≥ 95 % of slots that need staff; the engine's own short-slot count matches the roster | `test_industry::test_power_floor_held_while_staff_needed` | [ ] | [ ] |
-| O-14 | must-have | 「遅番」均等 + fairness against past shifts: shares include the last 3 months; the late-shift share spread is narrower than the same solve without the flag | `test_industry::test_late_shift_and_weekend_shares_include_history_and_narrow` | [ ] | [ ] |
-| O-15 | must-have | ピークタイム設定: a set peak band moves breaks out of it, compared with inferred peaks on the same day | `test_industry::test_set_peak_times_drive_break_placement` | [ ] | [ ] |
-| O-16 | must-have | 従業員グループ化: breaks inside one group never overlap, where they did without the group | `test_industry::test_group_breaks_do_not_overlap` | [ ] | [ ] |
-| O-17 | must-have | 作業間インターバル: a far-apart task pair is never back-to-back after the setting, where it was before | `test_industry::test_far_apart_tasks_never_back_to_back` | [ ] | [ ] |
-| O-18 | must-have | 不足分析: shortage person-hours by weekday × hour (sums to the month total) and by position × hour on assigned days | `test_industry::test_shortage_by_time_band_and_position` | [ ] | [ ] |
-| O-19 | must-have | 当直・夜勤明け: the day after a night duty is off with 休日種別 「明」; 24時間営業: shifts past 24:00 cover the next day's early slots | `test_industry::test_day_after_night_duty_is_ake`, `test_24h_store_covers_after_midnight_from_previous_day` | [ ] | [ ] |
-| O-20 | must-have | 売上予算モード / 呼量 / 宿泊予約数: the day's value picks the band; store total and per-task need follow; no value falls back to the weekday | `test_industry::test_sales_budget_sets_required_staff`, `test_call_volume_and_bookings_modes` | [ ] | [ ] |
-| O-21 | must-have | 特殊日: 繁忙日 need > weekday, 閑散日 need < weekday; a 繁忙日 without rows uses the weekday | `test_industry::test_busy_and_quiet_days_change_need` | [ ] | [ ] |
-| O-22 | must-have | 天気予報連動: causal factors learned from history (雨 < 1 < 晴); hold-out MAPE with weather < without; a rain forecast lowers visitors | `test_industry::test_weather_linked_forecast_beats_plain_forecast` | [ ] | [ ] |
-| O-23 | must-have | レジ予実 (prtimes 162): stores whose actual openings deviate > 10 % from the forecast are flagged; before/after comparison of an equipment change | `test_industry::test_register_variance_flags_stores_and_compares_periods` | [ ] | [ ] |
-| O-24 | must-have | 予実管理 for tasks: planned task hours vs logged task actuals; task actuals import from CSV | `test_industry::test_task_plan_vs_actual_and_import` | [ ] | [ ] |
-| O-25 | must-have | 人件費: night (22–29 h) and overtime (> 8 h) premiums, transport; a month budget lowers the planned cost of the solve | `test_industry::test_labor_cost_premiums_and_budget` | [ ] | [ ] |
+| O-11 | must-have | 資格者を常時必須 (WB index): with a qualification marked 常時必須, every opening slot of the month has a qualified person on shift; the engine reports 0 gap slots | `test_industry::test_licensed_person_on_shift_every_opening_slot` | [x] | [x] |
+| O-12 | must-have | レッスンプログラム: staff able to teach are rostered over every lesson slot; the daily engine fills lesson slots before any other task | `test_industry::test_lesson_` | [x] | [x] |
+| O-13 | must-have | パワーバランス: summed selling power ≥ the store floor on ≥ 95 % of slots that need staff; the engine's own short-slot count matches the roster | `test_industry::test_power_floor_held_while_staff_needed` | [x] | [x] |
+| O-14 | must-have | 「遅番」均等 + fairness against past shifts: shares include the last 3 months; the late-shift share spread is narrower than the same solve without the flag | `test_industry::test_late_shift_and_weekend_shares_include_history_and_narrow` | [x] | [x] |
+| O-15 | must-have | ピークタイム設定: a set peak band moves breaks out of it, compared with inferred peaks on the same day | `test_industry::test_set_peak_times_drive_break_placement` | [x] | [x] |
+| O-16 | must-have | 従業員グループ化: breaks inside one group never overlap, where they did without the group | `test_industry::test_group_breaks_do_not_overlap` | [x] | [x] |
+| O-17 | must-have | 作業間インターバル: a far-apart task pair is never back-to-back after the setting, where it was before | `test_industry::test_far_apart_tasks_never_back_to_back` | [x] | [x] |
+| O-18 | must-have | 不足分析: shortage person-hours by weekday × hour (sums to the month total) and by position × hour on assigned days | `test_industry::test_shortage_by_time_band_and_position` | [x] | [x] |
+| O-19 | must-have | 当直・夜勤明け: the day after a night duty is off with 休日種別 「明」; 24時間営業: shifts past 24:00 cover the next day's early slots | `test_industry::test_day_after_night_duty_is_ake`, `test_24h_store_covers_after_midnight_from_previous_day` | [x] | [x] |
+| O-20 | must-have | 売上予算モード / 呼量 / 宿泊予約数: the day's value picks the band; store total and per-task need follow; no value falls back to the weekday | `test_industry::test_sales_budget_sets_required_staff`, `test_call_volume_and_bookings_modes` | [x] | [x] |
+| O-21 | must-have | 特殊日: 繁忙日 need > weekday, 閑散日 need < weekday; a 繁忙日 without rows uses the weekday | `test_industry::test_busy_and_quiet_days_change_need` | [x] | [x] |
+| O-22 | must-have | 天気予報連動: causal factors learned from history (雨 < 1 < 晴); hold-out MAPE with weather < without; a rain forecast lowers visitors | `test_industry::test_weather_linked_forecast_beats_plain_forecast` | [x] | [x] |
+| O-23 | must-have | レジ予実 (prtimes 162): stores whose actual openings deviate > 10 % from the forecast are flagged; before/after comparison of an equipment change | `test_industry::test_register_variance_flags_stores_and_compares_periods` | [x] | [x] |
+| O-24 | must-have | 予実管理 for tasks: planned task hours vs logged task actuals; task actuals import from CSV | `test_industry::test_task_plan_vs_actual_and_import` | [x] | [x] |
+| O-25 | must-have | 人件費: night (22–29 h) and overtime (> 8 h) premiums, transport; a month budget lowers the planned cost of the solve | `test_industry::test_labor_cost_premiums_and_budget` | [x] | [x] |
 
 ## Plane S — Staff portal (mobile)
 
@@ -89,7 +89,7 @@
 | M-8 | must-have | Employee detail with priority symbols, skills radar, 兼任, weekday defaults | `ui/employee.png` | [x] | [x] |
 | M-9 | must-have | Vacancy, messages, help (店舗間ヘルプ), diagnosis, analysis, rules rollup, QR page, file I/O, register forecast pages render with live data | `ui/*.png` | [x] | [x] |
 | M-10 | must-have | Clean-room hygiene. The product name R-Shift is kept by owner decision (2026-12-05); the server must contain no vendor company name, no link to the vendor domain and no file byte-identical to a collected vendor file (`rg -i "omnetwork\|om network\|オーエムネットワーク\|rshift\.jp" server/` + SHA-256 match against `evidence/public-recon/` and `artifacts/`) | `scripts/verify.sh` step 5 | [x] | [x] |
-| M-11 | must-have | 業種別設定, 客数予測, 売上予算・呼量・予約数, レジ予実, 不足分析, 人件費, 標準作業モデル and task 予実 render with live data; a setting saves; HQ creates and a store applies a 標準作業モデル; store / 案件 switcher in the top bar of every page (HOME keeps its in-page switcher); setup tutorial on HOME | `test_industry::test_work_model_`, `test_models_screen_`, `test_context_switch_`, `test_industry_screens_`; UI walk `ui/engine*.png`… | [ ] | [ ] |
+| M-11 | must-have | 業種別設定, 客数予測, 売上予算・呼量・予約数, レジ予実, 不足分析, 人件費, 標準作業モデル and task 予実 render with live data; a setting saves; HQ creates and a store applies a 標準作業モデル; store / 案件 switcher in the top bar of every page (HOME keeps its in-page switcher); setup tutorial on HOME | `test_industry::test_work_model_`, `test_models_screen_`, `test_context_switch_`, `test_industry_screens_`; UI walk `ui/engine*.png`… | [x] | [x] |
 
 ## Out of scope
 

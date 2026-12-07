@@ -28,7 +28,7 @@ Both live in the D-Crew chat's Studio files in Tira, on the White background:
 ## Regenerate
 
 ```bash
-cd docs/flow-map
+cd atlas/maps/dcrew-v1
 python3 build_dcrew_map.py            # main map: dcrew-flow.tira.json
 python3 build_dcrew_map_detailed.py   # earlier version: dcrew-flow-old.tira.json
 ```

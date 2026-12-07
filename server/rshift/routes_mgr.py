@@ -25,6 +25,21 @@ NAV = [("home", "HOME", "/mgr/home"), ("fav", "お気に入り", "/mgr/favorites
        ("daily", "日別シフト表", "/mgr/daily"), ("settings", "シフト作成設定", "/mgr/required"), ("masters", "マスタ設定", "/mgr/masters"),
        ("files", "ファイル入出力", "/mgr/files"), ("help", "店舗間ヘルプ・兼任", "/mgr/help"), ("analysis", "分析", "/mgr/analysis"),
        ("search", "検索", "/mgr/search")]
+# Rail labels short enough to sit under the icon; the full name stays in the tooltip and aria-label.
+NAV_SHORT = {"home": "HOME", "fav": "お気に入り", "monthly": "月間シフト", "daily": "日別シフト", "settings": "作成設定",
+             "masters": "マスタ", "files": "ファイル", "help": "店舗間ヘルプ", "analysis": "分析", "search": "検索"}
+# Every screen in an area, so nothing is reachable only from the HOME menu. Order follows how often a store uses them.
+AREA_TABS = {
+    "home": [("HOME", "/mgr/home"), ("連絡事項", "/mgr/messages")],
+    "monthly": [("月間シフト表", "/mgr/monthly"), ("欠員募集", "/mgr/vacancy")],
+    "daily": [("日別シフト表", "/mgr/daily"), ("レジ稼働計画", "/mgr/registers"), ("客数予測", "/mgr/forecast")],
+    "settings": [("必要人時", "/mgr/required"), ("AIかんたん設定", "/mgr/easy-setup"), ("売上予算から人員", "/mgr/drivers"),
+                 ("標準作業モデル", "/mgr/models"), ("業種別設定", "/mgr/engine"), ("アプリ接続QR", "/mgr/qr")],
+    "masters": [("従業員", "/mgr/employees"), ("マスタ設定", "/mgr/masters")],
+    "analysis": [("分析", "/mgr/analysis"), ("不足分析", "/mgr/shortage"), ("人件費", "/mgr/labor-cost"), ("予実管理", "/mgr/actual"),
+                 ("レジ予実", "/mgr/register-variance"), ("作業別人時", "/mgr/task-hours"), ("シフト診断", "/mgr/diagnosis"),
+                 ("労基ルール", "/mgr/rules")],
+}
 
 
 class Redirect(Exception):
@@ -48,7 +63,7 @@ def gate(request: Request) -> dict:
     depts = all_(con, "SELECT * FROM department WHERE store_id=? ORDER BY id", sid)
     dept = next((d for d in depts if d["id"] == sess["ctx_dept_id"]), depts[0])
     return {"t": t, "u": u, "con": con, "stores": stores, "store": store, "depts": depts, "dept": dept, "nav": NAV,
-            "is_hq": u["role"] == "hq"}
+            "nav_short": NAV_SHORT, "area_tabs": AREA_TABS, "is_hq": u["role"] == "hq"}
 
 
 def page(request: Request, tpl: str, active: str, **kw):
@@ -59,7 +74,8 @@ def page(request: Request, tpl: str, active: str, **kw):
     con = c["con"]
     favs = all_(con, "SELECT * FROM favorite WHERE user_id=?", c["u"]["id"])
     ctx = {k: v for k, v in c.items() if k != "con"}
-    ctx.update(active=active, favs=favs, path=request.url.path + (("?" + request.url.query) if request.url.query else ""), **kw)
+    ctx.update(active=active, favs=favs, path=request.url.path + (("?" + request.url.query) if request.url.query else ""),
+               url_path=request.url.path, **kw)
     return templates.TemplateResponse(request, tpl, ctx)
 
 
@@ -87,10 +103,35 @@ def home(request: Request):
     vac = one(con, "SELECT COUNT(*) AS n FROM vacancy WHERE store_id=? AND status='open'", st["id"])["n"]
     unread = one(con, """SELECT COUNT(*) AS n FROM message m WHERE m.tenant_id=? AND m.audience='managers'
                          AND NOT EXISTS (SELECT 1 FROM message_read r WHERE r.message_id=m.id AND r.user_id=?)""", c["t"]["id"], c["u"]["id"])["n"]
+    next_confirmed = is_confirmed(con, st["id"], next_m)
+    n_next = one(con, "SELECT COUNT(*) AS n FROM shift WHERE store_id=? AND substr(date,1,7)=? AND start_min IS NOT NULL",
+                 st["id"], next_m)["n"]
+    ts = today.isoformat()
+    # 1 collecting requests, 2 ready to build, 3 built (draft), 4 confirmed and visible to staff
+    stage = 4 if next_confirmed else 3 if n_next else 1 if per and ts <= per["open_to"] else 2
+    missing = all_(con, """SELECT e.id, e.name FROM employee e WHERE e.home_store_id=? AND e.active=1 AND NOT EXISTS
+                           (SELECT 1 FROM staff_request r WHERE r.employee_id=e.id AND substr(r.date,1,7)=?) ORDER BY e.code""",
+                   st["id"], next_m)
     cards = {"period": per, "submitted": submitted, "n_emp": n_emp, "this_confirmed": is_confirmed(con, st["id"], this_m),
-             "next_confirmed": is_confirmed(con, st["id"], next_m), "violations": len(viol), "vacancies": vac, "unread": unread,
-             "this_m": this_m, "next_m": next_m}
-    return page(request, "mgr/home.html", "home", cards=cards, setup=setup_progress(con, st["id"]))
+             "next_confirmed": next_confirmed, "violations": len(viol), "vacancies": vac, "unread": unread,
+             "this_m": this_m, "next_m": next_m, "stage": stage, "missing": missing, "n_next": n_next,
+             "days_left": (dt.date.fromisoformat(per["open_to"]) - today).days if per else None,
+             "not_open_yet": bool(per and ts < per["open_from"])}
+    return page(request, "mgr/home.html", "home", cards=cards, week=week_balance(con, st["id"], c["dept"]["id"], today),
+                today=today, setup=setup_progress(con, st["id"]))
+
+
+def week_balance(con, store_id: int, dept_id: int, start: dt.date, days: int = 7) -> list[dict]:
+    """Required vs scheduled person-hours per day, the same comparison as the monthly 過不足 row."""
+    out = []
+    for i in range(days):
+        d = start + dt.timedelta(days=i)
+        need = person_hours(required_counts_for_date(con, store_id, dept_id, d))
+        r = one(con, """SELECT COALESCE(SUM(end_min-start_min-COALESCE(break_min,0)),0)/60.0 AS h, COUNT(*) AS n FROM shift
+                        WHERE store_id=? AND date=? AND start_min IS NOT NULL""", store_id, d.isoformat())
+        out.append({"date": d, "need": need, "have": round(r["h"], 1), "diff": round(r["h"] - need, 1), "heads": r["n"],
+                    "confirmed": is_confirmed(con, store_id, d.strftime("%Y-%m"))})
+    return out
 
 
 @router.post("/context")

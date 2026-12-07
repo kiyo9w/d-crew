@@ -12,12 +12,12 @@
 {% elif tab == "rules" %}
 <div class="kv"><span class="k">{{ _("月間最小時間") }}</span><input type="number" name="min_hours" value="{{ e.min_hours }}"><span class="k">{{ _("月間最大時間") }}</span><input type="number" name="max_hours" value="{{ e.max_hours }}">
 <span class="k">{{ _("公休日数") }}</span><input type="number" name="days_off" value="{{ e.days_off }}"><span class="k">{{ _("最大連続勤務") }}</span><input type="number" name="max_consecutive" value="{{ e.max_consecutive }}">
-<span class="k">{{ _("勤務可能時間") }}</span><span><input name="win_start" value="{{ fmt(e.win_start) }}" style="width:70px">〜<input name="win_end" value="{{ fmt(e.win_end) }}" style="width:70px"> <span class="muted">{{ _("24時以降は 25:00 のように入力") }}</span></span></div>
+<span class="k">{{ _("勤務可能時間") }}</span><span><input name="win_start" value="{{ fmt(e.win_start) }}" style="width:70px">{{ _("〜") }}<input name="win_end" value="{{ fmt(e.win_end) }}" style="width:70px"> <span class="muted">{{ _("24時以降は 25:00 のように入力") }}</span></span></div>
 {% elif tab in ("tasks", "patterns") %}
 <p class="muted">{{ _("◎ 優先して割り当てる　○ 割り当てる　△ 不足時のみ　空欄 自動では割り当てない　× 割り当てない") }}</p>
 <table class="t" style="max-width:640px"><thead><tr><th>{{ _('作業') if tab == 'tasks' else _('シフト') }}</th>{% for s in symbols %}<th>{{ s or _('空欄') }}</th>{% endfor %}</tr></thead><tbody>
 {% if tab == "tasks" %}{% for t in tasks %}<tr><td><span class="blk" style="background:{{ t.color }}">{{ L(t.name) }}</span></td>{% for s in symbols %}<td style="text-align:center"><input type="radio" name="t{{ t.id }}" value="{{ s }}" {{ 'checked' if tp.get(t.id, '') == s }} aria-label="{{ L(t.name) }} {{ s or _('空欄') }}"></td>{% endfor %}</tr>{% endfor %}
-{% else %}{% for p in pats %}<tr><td><b>{{ p.code }}</b> {{ L(p.name) }} <span class="muted">{{ fmt(p.start_min) }}〜{{ fmt(p.end_min) }}</span></td>{% for s in symbols %}<td style="text-align:center"><input type="radio" name="p{{ p.id }}" value="{{ s }}" {{ 'checked' if pp.get(p.id, '') == s }} aria-label="{{ p.code }} {{ s or _('空欄') }}"></td>{% endfor %}</tr>{% endfor %}{% endif %}
+{% else %}{% for p in pats %}<tr><td><b>{{ p.code }}</b> {{ L(p.name) }} <span class="muted">{{ fmt(p.start_min) }}{{ _("〜") }}{{ fmt(p.end_min) }}</span></td>{% for s in symbols %}<td style="text-align:center"><input type="radio" name="p{{ p.id }}" value="{{ s }}" {{ 'checked' if pp.get(p.id, '') == s }} aria-label="{{ p.code }} {{ s or _('空欄') }}"></td>{% endfor %}</tr>{% endfor %}{% endif %}
 </tbody></table>
 {% elif tab == "skills" %}
 <div class="employee-skills">
@@ -33,7 +33,7 @@
 <p class="muted">{{ _("スタッフのシフト希望画面に、曜日ごとの初期値として入力されます。") }}</p>
 <table class="t" style="max-width:560px"><thead><tr><th>{{ _("曜日") }}</th><th>{{ _("区分") }}</th><th>{{ _("時間") }}</th></tr></thead><tbody>
 {% for wd in range(7) %}{% set x = wdd.get(wd) %}<tr><td>{{ wd_ja[wd] }}</td><td><select name="kind{{ wd }}" aria-label="{{ _("{wd_ja}曜の区分", wd_ja=(wd_ja[wd])) }}"><option value="work" {{ 'selected' if x and x.kind == 'work' }}>{{ _("出勤") }}</option><option value="off" {{ 'selected' if not x or x.kind != 'work' }}>{{ _("休み") }}</option></select></td>
-<td><input name="s{{ wd }}" value="{{ fmt(x.start_min) if x else '' }}" style="width:64px" aria-label="{{ _("開始") }}">〜<input name="e{{ wd }}" value="{{ fmt(x.end_min) if x else '' }}" style="width:64px" aria-label="{{ _("終了") }}"></td></tr>{% endfor %}</tbody></table>
+<td><input name="s{{ wd }}" value="{{ fmt(x.start_min) if x else '' }}" style="width:64px" aria-label="{{ _("開始") }}">{{ _("〜") }}<input name="e{{ wd }}" value="{{ fmt(x.end_min) if x else '' }}" style="width:64px" aria-label="{{ _("終了") }}"></td></tr>{% endfor %}</tbody></table>
 {% elif tab == "account" %}
 <div class="kv"><span class="k">{{ _("ログインID") }}</span><span>{{ login or _('（未発行）') }}</span><span class="k">{{ _("新しいパスワード") }}</span><input type="password" name="new_password" minlength="8" autocomplete="new-password" {{ 'disabled' if not login }}></div>
 <p class="muted">{{ _("パスワードを忘れたスタッフには、ここで新しいパスワードを設定して伝えてください。") }}</p>

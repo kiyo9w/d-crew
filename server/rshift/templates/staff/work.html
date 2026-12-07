@@ -3,10 +3,10 @@
 {% block body %}
 <div class="sp-month"><a class="btn sm" href="?date={{ prev }}">‹</a><b>{{ _("{month}月{day}日（{wd_ja}）", month=(date.month), day=(date.day), wd_ja=(wd_ja[date.weekday()])) }}</b><a class="btn sm" href="?date={{ next }}">›</a></div>
 {% if not shift or shift.start_min is none %}<div class="sp-card"><p>{{ _("この日の確定シフトはありません。") }}</p></div>
-{% else %}<div class="sp-card"><h3>{{ display_time(shift.start_min) }}〜{{ display_time(shift.end_min) }}</h3>
+{% else %}<div class="sp-card"><h3>{{ display_time(shift.start_min) }}{{ _("〜") }}{{ display_time(shift.end_min) }}</h3>
 {% if rows %}{% set span = (shift.end_min - shift.start_min) or 1 %}<div class="dayline" aria-hidden="true">{% for a in rows %}<i class="{{ 'break' if a.kind == 'break' else 'none' if not a.color }}" style="left:{{ (100 * (a.start_min - shift.start_min) / span)|round(2) }}%;width:{{ (100 * (a.end_min - a.start_min) / span)|round(2) }}%{% if a.kind != 'break' and a.color %};background:{{ a.color }}{% endif %}"></i>{% endfor %}</div>
 <div class="dayline-axis" aria-hidden="true"><span>{{ display_time(shift.start_min) }}</span><span>{{ display_time(shift.end_min) }}</span></div>{% endif %}
-{% for a in rows %}<div class="sp-row"><span class="sp-date" style="width:128px;white-space:nowrap">{{ display_time(a.start_min) }}〜{{ display_time(a.end_min) }}</span>
+{% for a in rows %}<div class="sp-row"><span class="sp-date" style="width:128px;white-space:nowrap">{{ display_time(a.start_min) }}{{ _("〜") }}{{ display_time(a.end_min) }}</span>
 {% if a.kind == "break" %}<span class="blk break">{{ _("休憩") }}</span>{% else %}<span class="blk {{ 'none' if not a.color }}"{% if a.color %} style="background:{{ a.color }}"{% endif %}>{{ L(a.task) if a.task else _("未割当") }}</span>{% if a.lane %} <span class="muted">{{ _("{lane}番", lane=(a.lane)) }}</span>{% endif %}{% endif %}</div>
 {% else %}<p class="muted">{{ _("作業の割り当てはまだありません。") }}</p>{% endfor %}</div>{% endif %}
 {% endblock %}

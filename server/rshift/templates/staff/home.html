@@ -4,7 +4,7 @@
 <div class="sp-hello"><b>{{ _("{month}月{day}日（{wd_ja}）", month=(today.month), day=(today.day), wd_ja=(wd_ja[today.weekday()])) }}</b><span>{{ _("{name}店", name=(store.name)) }}</span></div>
 {% if nxt %}{% set d = nxt.date %}<a class="sp-hero" href="{{ portal }}work?date={{ d }}">
   <div class="when">{{ _("{name}さんの次のシフト　{x}", name=emp.name, x=(_('今日') if d == today.isoformat() else _('{date}（{wd}）', date=short_date(d), wd=wd_ja[day_wd(d)]))) }}</div>
-  <div class="time">{{ display_time(nxt.start_min) }}〜{{ display_time(nxt.end_min) }}</div>
+  <div class="time">{{ display_time(nxt.start_min) }}{{ _("〜") }}{{ display_time(nxt.end_min) }}</div>
   {% if nxt.store_id != store.id %}<div class="where">{{ _("{store_name}で勤務", store_name=(nxt.store_name)) }}</div>{% endif %}</a>{% endif %}
 {% if req.open %}{% set rm = req.month[5:]|int %}{% set due = short_date(req.period.open_to) %}
 <div class="sp-hero sp-cta {{ 'sent' if req.sent_at }}"><div class="when">{{ _("{rm}月のシフト希望", rm=display_month(rm)) }}</div>
@@ -14,12 +14,12 @@
   <a class="btn primary" href="{{ portal }}request?month={{ req.month }}">{{ _("希望を申請する") }}</a>{% endif %}</div>{% endif %}
 <div class="sp-card"><h3>{{ _("これからのシフト") }}</h3>
 {% for s in upcoming %}{% set d = s.date %}
-  {% if s.start_min is not none %}<a class="sp-row" href="{{ portal }}work?date={{ s.date }}"><span class="sp-date">{{ _('{date}（{wd}）', date=short_date(d), wd=wd_ja[day_wd(d)]) }}</span><span class="sp-time">{{ display_time(s.start_min) }}〜{{ display_time(s.end_min) }}</span>{% if s.store_id != store.id %}<span class="pill teal">{{ s.store_name }}</span>{% endif %}<span class="go" aria-hidden="true">›</span></a>
+  {% if s.start_min is not none %}<a class="sp-row" href="{{ portal }}work?date={{ s.date }}"><span class="sp-date">{{ _('{date}（{wd}）', date=short_date(d), wd=wd_ja[day_wd(d)]) }}</span><span class="sp-time">{{ display_time(s.start_min) }}{{ _("〜") }}{{ display_time(s.end_min) }}</span>{% if s.store_id != store.id %}<span class="pill teal">{{ s.store_name }}</span>{% endif %}<span class="go" aria-hidden="true">›</span></a>
   {% else %}<div class="sp-row off"><span class="sp-date">{{ _('{date}（{wd}）', date=short_date(d), wd=wd_ja[day_wd(d)]) }}</span><span>{{ L(s.hname) if s.hname else _("休み") }}</span></div>{% endif %}
 {% else %}<p class="muted">{{ _("確定済みのシフトはありません。") }}</p>{% endfor %}
 </div>
 {% if vacancies %}<div class="sp-card"><h3>{{ _("欠員募集") }} <span class="pill">{{ vacancies|length }}</span></h3>
-{% for v in vacancies %}<a class="sp-row" href="{{ portal }}vacancy"><span class="sp-date">{{ _('{date}（{wd}）', date=short_date(v.date), wd=wd_ja[day_wd(v.date)]) }}</span><span class="sp-time">{{ display_time(v.start_min) }}〜{{ display_time(v.end_min) }}</span><span class="go" aria-hidden="true">›</span></a>{% endfor %}
+{% for v in vacancies %}<a class="sp-row" href="{{ portal }}vacancy"><span class="sp-date">{{ _('{date}（{wd}）', date=short_date(v.date), wd=wd_ja[day_wd(v.date)]) }}</span><span class="sp-time">{{ display_time(v.start_min) }}{{ _("〜") }}{{ display_time(v.end_min) }}</span><span class="go" aria-hidden="true">›</span></a>{% endfor %}
 </div>{% endif %}
 <div class="sp-card"><h3>{{ _("連絡事項") }}</h3>
 {% for m in msgs %}<a class="sp-row" href="{{ portal }}messages"><span>{{ m.title }}</span><span class="go" aria-hidden="true">›</span></a>{% else %}<p class="muted">{{ _("新しい連絡はありません。") }}</p>{% endfor %}

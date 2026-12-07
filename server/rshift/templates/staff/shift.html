@@ -8,7 +8,7 @@
 <div class="sp-card">
 {% for d, s in days %}{% set wd = d.weekday() %}
 <div class="sp-row {{ 'today' if d == today }}"{% if d == today %} aria-current="date"{% endif %}><span class="sp-date {{ 'sat' if wd == 5 else 'sun' if wd == 6 }}">{{ _("{day}日({wd_ja})", day=(d.day), wd_ja=(wd_ja[wd])) }}</span>
-{% if s and s.start_min is not none %}<a href="{{ portal }}work?date={{ s.date }}" style="flex:1">{{ display_time(s.start_min) }}〜{{ display_time(s.end_min) }}{% if s.break_min %} <span class="muted">{{ _("休憩{break_min}分", break_min=(s.break_min)) }}</span>{% endif %}</a>
+{% if s and s.start_min is not none %}<a href="{{ portal }}work?date={{ s.date }}" style="flex:1">{{ display_time(s.start_min) }}{{ _("〜") }}{{ display_time(s.end_min) }}{% if s.break_min %} <span class="muted">{{ _("休憩{break_min}分", break_min=(s.break_min)) }}</span>{% endif %}</a>
   {% if s.store_id != store.id %}<span class="pill teal">{{ s.store_name }}</span>{% endif %}
 {% elif s %}<span class="pill">{{ L(s.hname) if s.hname else _("公休") }}</span>{% else %}<span class="muted">—</span>{% endif %}</div>
 {% endfor %}</div>{% endif %}

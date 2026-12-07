@@ -15,10 +15,10 @@
 <thead><tr><th class="nm">{{ _("作業時間") }}</th>{% for sl in range(s0, s1) %}{% if sl % 4 == 0 %}<th class="hr" colspan="{{ [4, s1 - sl]|min }}">{{ _("{x}時", x=(sl // 4)) }}</th>{% elif loop.first %}<th colspan="{{ 4 - sl % 4 }}"></th>{% endif %}{% endfor %}</tr>
 <tr class="need" id="needRow"><td class="nm"><b>{{ _("必要人数") }}</b></td>{% for c in counts %}<td class="s {{ 'h' if (s0 + loop.index0) % 4 == 0 }}">{{ c or '' }}</td>{% endfor %}</tr></thead>
 <tbody id="reqRows">
-{% for r in rows %}<tr data-row><td class="nm"><input name="s" value="{{ fmt(r.start_min) }}" style="width:52px" aria-label="{{ _("開始") }}">〜<input name="e" value="{{ fmt(r.end_min) }}" style="width:52px" aria-label="{{ _("終了") }}"> <span class="len muted"></span> <button type="button" class="btn sm danger del" aria-label="{{ _("行を削除") }}">×</button></td>
+{% for r in rows %}<tr data-row><td class="nm"><input name="s" value="{{ fmt(r.start_min) }}" style="width:52px" aria-label="{{ _("開始") }}">{{ _("〜") }}<input name="e" value="{{ fmt(r.end_min) }}" style="width:52px" aria-label="{{ _("終了") }}"> <span class="len muted"></span> <button type="button" class="btn sm danger del" aria-label="{{ _("行を削除") }}">×</button></td>
 {% for sl in range(s0, s1) %}<td class="s {{ 'h' if sl % 4 == 0 }}" data-m="{{ sl * 15 }}"></td>{% endfor %}</tr>{% endfor %}
 </tbody></table></div>
-<template id="rowTpl"><tr data-row><td class="nm"><input name="s" style="width:52px" aria-label="{{ _("開始") }}">〜<input name="e" style="width:52px" aria-label="{{ _("終了") }}"> <span class="len muted"></span> <button type="button" class="btn sm danger del" aria-label="{{ _("行を削除") }}">×</button></td>
+<template id="rowTpl"><tr data-row><td class="nm"><input name="s" style="width:52px" aria-label="{{ _("開始") }}">{{ _("〜") }}<input name="e" style="width:52px" aria-label="{{ _("終了") }}"> <span class="len muted"></span> <button type="button" class="btn sm danger del" aria-label="{{ _("行を削除") }}">×</button></td>
 {% for sl in range(s0, s1) %}<td class="s {{ 'h' if sl % 4 == 0 }}" data-m="{{ sl * 15 }}"></td>{% endfor %}</tr></template>
 <div class="filters" style="margin-top:10px">
   <button type="button" class="btn" id="addRow">{{ _("＋ 行を追加") }}</button>

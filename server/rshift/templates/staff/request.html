@@ -20,7 +20,7 @@
     <option value="off" {{ 'selected' if d.kind == 'off' and d.hol not in paid_ids }}>{{ _("休み希望") }}</option>
     <option value="paid" {{ 'selected' if d.kind == 'off' and d.hol in paid_ids }}>{{ _("有休") }}</option>
   </select></div>
-  <div class="times"><input type="text" inputmode="numeric" name="start_{{ k }}" value="{{ d.start }}" placeholder="9:00" aria-label="{{ _("開始") }}" {{ 'disabled' if not is_open }}>〜<input type="text" inputmode="numeric" name="end_{{ k }}" value="{{ d.end }}" placeholder="18:00" aria-label="{{ _("終了") }}" {{ 'disabled' if not is_open }}></div>
+  <div class="times"><input type="text" inputmode="numeric" name="start_{{ k }}" value="{{ d.start }}" placeholder="9:00" aria-label="{{ _("開始") }}" {{ 'disabled' if not is_open }}>{{ _("〜") }}<input type="text" inputmode="numeric" name="end_{{ k }}" value="{{ d.end }}" placeholder="18:00" aria-label="{{ _("終了") }}" {{ 'disabled' if not is_open }}></div>
 </div>
 {% endfor %}
 </div>

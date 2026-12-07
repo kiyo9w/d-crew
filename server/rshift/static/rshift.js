@@ -86,7 +86,7 @@
       body.innerHTML = `
         <div class="filters"><span class="lbl">${t("スキル分類")}</span><select id="skCat"><option value="">${t("全て")}</option>${cats.map((c) => `<option value="${esc(c)}">${esc(catLabel[c])}</option>`).join("")}</select>
         <span class="lbl">${t("スキル名称")}</span><input type="text" id="skQ" placeholder="${esc(t("検索"))}" aria-label="${t("スキル名称")}">
-        <span class="muted">${t("充足率")}</span><span class="band b0">〜50</span><span class="band b1" style="color:#333">50〜79</span><span class="band b2">80〜89</span><span class="band b3">90〜99</span><span class="band b4">100〜</span></div>
+        <span class="muted">${t("充足率")}</span><span class="band b0">${t("〜{n}", { n: 50 })}</span><span class="band b1" style="color:#333">50${t("〜")}79</span><span class="band b2">80${t("〜")}89</span><span class="band b3">90${t("〜")}99</span><span class="band b4">${t("{n}〜", { n: 100 })}</span></div>
         <div class="scroll"><table class="t sk"><thead><tr><th>${t("スキル分類名称")}</th><th>${t("スキル名称")}</th><th>${t("月平均")}</th>${head}</tr></thead><tbody>
         ${data.rows.map((r, i) => `<tr data-cat="${esc(r.category)}" data-name="${esc(r.name)}" data-label="${esc(r.name_label || r.name)}"><td>${esc(r.category_label || r.category)}</td><td><b>${esc(r.name_label || r.name)}</b></td>
           <td class="num" style="color:var(--b4)">${r.avg == null ? "-" : r.avg + "%"}</td>
@@ -111,7 +111,7 @@
         <button class="btn sm" id="skPrev" ${j === 0 ? "disabled" : ""}>‹</button><b>${d.date.replace(/-/g, "/")}</b><button class="btn sm" id="skNext" ${j === r.days.length - 1 ? "disabled" : ""}>›</button>
         <button class="btn sm" id="skBack">${t("戻る")}</button></div>
         <div class="drill"><div>${hrs.map((h) => `<div class="hr-card ${h.rate < 50 ? "lo" : h.rate >= 100 ? "full" : ""}">
-          <div style="display:flex"><b style="width:120px">${h.hour}:00〜${h.hour + 1}:00</b><span style="flex:1">${h.rate}%　${t("{have}/{need}人", { have: h.have, need: h.need })}</span></div>
+          <div style="display:flex"><b style="width:120px">${h.hour}:00${t("〜")}${h.hour + 1}:00</b><span style="flex:1">${h.rate}%　${t("{have}/{need}人", { have: h.have, need: h.need })}</span></div>
           <div class="bar"><i style="width:${Math.min(100, h.rate)}%"></i></div></div>`).join("") || `<p class="muted">${t("この日の必要人数はありません。")}</p>`}</div>
         <div><div class="kpi">${t("平均充足率")}<b style="color:${avgRate >= 100 ? "var(--b4)" : avgRate >= 80 ? "var(--b2)" : "var(--warn)"}">${avgRate}%</b></div><div class="kpi">${t("平均人数")}<b style="color:var(--teal-d)">${t("{n}人", { n: avgN })}</b></div><div class="kpi">${t("要注意")}<b style="color:${warn ? "var(--warn)" : "var(--ink-3)"}">${t("{n}件", { n: warn })}</b></div></div></div>`;
       $("#skBack").addEventListener("click", () => renderSkill(data));

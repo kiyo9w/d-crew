@@ -15,8 +15,8 @@
 <div class="card"><h2>{{ _("実績") }}</h2><div class="bd"><div class="stat">{{ (act / 60)|round(1) }}<small> {{ _("時間") }}</small></div></div></div>
 <div class="card"><h2>{{ _("差異") }}</h2><div class="bd"><div class="stat {{ 'neg' if act > plan }}">{{ ((act - plan) / 60)|round(1) }}<small> {{ _("時間") }}</small></div></div></div></div>
 <div class="scroll" style="max-height:calc(100vh - 330px)"><table class="t" id="actual"><thead><tr><th>{{ _("日付") }}</th><th>{{ _("従業員") }}</th><th>{{ _("計画") }}</th><th>{{ _("実績") }}</th><th>{{ _("差（分）") }}</th></tr></thead><tbody>
-{% for r in rows %}<tr><td>{{ r.date }}</td><td>{{ r.code }} {{ r.name }}</td><td>{{ fmt(r.start_min) }}〜{{ fmt(r.end_min) }}</td>
-<td>{% if r.actual_min is not none %}{{ fmt(r.clock_in) }}〜{{ fmt(r.clock_out) }}{% else %}<span class="muted">{{ _("未打刻") }}</span>{% endif %}</td>
+{% for r in rows %}<tr><td>{{ r.date }}</td><td>{{ r.code }} {{ r.name }}</td><td>{{ fmt(r.start_min) }}{{ _("〜") }}{{ fmt(r.end_min) }}</td>
+<td>{% if r.actual_min is not none %}{{ fmt(r.clock_in) }}{{ _("〜") }}{{ fmt(r.clock_out) }}{% else %}<span class="muted">{{ _("未打刻") }}</span>{% endif %}</td>
 <td class="num {{ 'neg' if r.diff_min and r.diff_min > 0 else 'pos' if r.diff_min and r.diff_min < 0 }}">{{ r.diff_min if r.diff_min is not none else '' }}</td></tr>
 {% else %}<tr><td colspan="5" class="muted">{{ _("データがありません。") }}</td></tr>{% endfor %}</tbody></table></div>
 {% endblock %}

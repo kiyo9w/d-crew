@@ -68,7 +68,7 @@
   <div class="grp">{{ _("休み") }}</div>
   <div class="palette">{% for h in hols %}<button type="button" class="btn sm" data-hol="{{ h.id }}"><b>{{ h.code }}</b> {{ L(h.name) }}</button>{% endfor %}</div>
   <div class="grp">{{ _("時間を入力") }}</div>
-  <div style="display:flex;gap:4px;align-items:center"><input type="text" id="edS" placeholder="9:00" style="width:72px" aria-label="{{ _("開始") }}">〜<input type="text" id="edE" placeholder="18:00" style="width:72px" aria-label="{{ _("終了") }}">
+  <div style="display:flex;gap:4px;align-items:center"><input type="text" id="edS" placeholder="9:00" style="width:72px" aria-label="{{ _("開始") }}">{{ _("〜") }}<input type="text" id="edE" placeholder="18:00" style="width:72px" aria-label="{{ _("終了") }}">
   <button type="button" class="btn sm primary" id="edSet">{{ _("設定") }}</button><button type="button" class="btn sm danger" id="edClear">{{ _("クリア") }}</button><button type="button" class="btn sm" id="edClose">{{ _("閉じる") }}</button></div>
   <div class="muted" id="edMsg" style="margin-top:8px">{{ _("手で修正したセルは固定され、自動作成で上書きされません。") }}</div>
 </div>

@@ -7,7 +7,7 @@
 {% if request.query_params.get("applied") %}<div class="flash">{{ _("レジの必要人数を登録しました。日別シフト表の「作業自動割当」で反映されます。") }}</div>{% endif %}
 {% set mx = (plan.hours|map(attribute="items")|max) or 1 %}
 <table class="t" id="regPlan" style="max-width:900px"><thead><tr><th>{{ _("時間帯") }}</th><th>{{ _("予測点数") }}</th><th>{{ _("予測売上") }}</th><th>{{ _("必要台数") }}</th><th></th></tr></thead><tbody>
-{% for h in plan.hours %}<tr><td>{{ h.hour }}:00〜{{ h.hour + 1 }}:00</td><td class="num">{{ '{:,}'.format(h['items']) }}</td><td class="num">¥{{ '{:,}'.format(h.sales) }}</td><td class="num"><b>{{ h.lanes }}</b></td>
+{% for h in plan.hours %}<tr><td>{{ h.hour }}:00{{ _("〜") }}{{ h.hour + 1 }}:00</td><td class="num">{{ '{:,}'.format(h['items']) }}</td><td class="num">¥{{ '{:,}'.format(h.sales) }}</td><td class="num"><b>{{ h.lanes }}</b></td>
 <td style="width:300px"><div class="bar" style="height:10px"><i style="width:{{ (100 * h['items'] / mx)|round }}%;background:var(--b4)"></i></div></td></tr>{% endfor %}</tbody></table>
 <form method="post" class="filters" style="margin-top:10px"><input type="hidden" name="date" value="{{ date }}"><span class="muted">{{ _("この日から") }}</span><select name="days" aria-label="{{ _("日数") }}"><option value="1">{{ _("1日分") }}</option><option value="7">{{ _("7日分") }}</option></select>
 <button class="btn primary">{{ _("必要人時（レジ）に反映") }}</button></form>

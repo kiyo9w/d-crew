@@ -1,7 +1,7 @@
 {% extends "staff/_layout.html" %}{% set active = "home" %}
 {% block title %}{{ _("欠員募集") }}{% endblock %}
 {% block body %}
-{% for v in vacancies %}<div class="sp-card"><h3>{{ short_date(v.date) }} {{ display_time(v.start_min) }}〜{{ display_time(v.end_min) }}</h3>
+{% for v in vacancies %}<div class="sp-card"><h3>{{ short_date(v.date) }} {{ display_time(v.start_min) }}{{ _("〜") }}{{ display_time(v.end_min) }}</h3>
 <div>{{ _("{store_name}店", store_name=(v.store_name)) }}{% if v.task %}{{ _("・{task}", task=(L(v.task))) }}{% endif %}</div>{% if v.message %}<p class="muted">{{ v.message }}</p>{% endif %}
 {% if v.status != "open" %}<span class="pill">{{ _("募集終了") }}</span>
 {% elif v.applied %}<span class="pill ok">{{ _("応募済み") }}</span>

@@ -26,6 +26,8 @@
     });
     document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") pop.hidden = true; });
   }
+  const I18N = window.RS_I18N || {};
+  const t = (key, kw) => { let m = (I18N.msgs && I18N.msgs[key]) || key; if (kw) m = m.replace(/\{(\w+)\}/g, (a, k) => (k in kw ? kw[k] : a)); return m; };
   const fmt = (m) => (m == null ? "" : Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0"));
 
   /* ---------------- 月間シフト表 ---------------- */
@@ -36,7 +38,7 @@
     closeOnOutside(lp, (t) => t.closest && t.closest("[data-leave]"));
     async function apply(body) {
       const res = await post("/mgr/api/cell", { employee_id: cur.dataset.e, date: cur.dataset.d, ...body });
-      if (!res.ok) { $("#edMsg").textContent = res.error || "保存できませんでした"; $("#edMsg").className = "neg"; return; }
+      if (!res.ok) { $("#edMsg").textContent = res.error || t("保存できませんでした"); $("#edMsg").className = "neg"; return; }
       location.reload();
     }
     $$(".cell[data-e]").forEach((c) => {
@@ -45,7 +47,7 @@
         const name = c.closest("tr").querySelector(".emp-nm a").textContent;
         $("#edTitle").textContent = `${name}　${c.dataset.d.replace(/-/g, "/")}`;
         $("#edMsg").className = "muted";
-        $("#edMsg").textContent = "手で修正したセルは固定され、自動作成で上書きされません。";
+        $("#edMsg").textContent = t("手で修正したセルは固定され、自動作成で上書きされません。");
         place(ed, c);
       };
       c.addEventListener("click", open);
@@ -60,8 +62,8 @@
     $$("[data-leave]").forEach((i) => {
       const show = async () => {
         const r = await fetch(`/mgr/api/leave?employee_id=${i.dataset.leave}&month=${month}`, { credentials: "same-origin" }).then((x) => x.json());
-        lp.innerHTML = "<h4>休暇取得日数</h4><table>" +
-          r.rows.map((x) => `<tr><td>${esc(x.name)}：</td><td class="num">${x.month_days}回</td><td class="muted">累計${x.fy_days}回</td></tr>`).join("") + "</table>";
+        lp.innerHTML = "<h4>" + t("休暇取得日数") + "</h4><table>" +
+          r.rows.map((x) => `<tr><td>${esc(x.name_label || x.name)}：</td><td class="num">${t("{n}日", { n: x.month_days })}</td><td class="muted">${t("累計{n}日", { n: x.fy_days })}</td></tr>`).join("") + "</table>";
         place(lp, i);
       };
       i.addEventListener("click", show);
@@ -78,20 +80,21 @@
     function renderSkill(data) {
       const body = $("#skillBody");
       const cats = [...new Set(data.rows.map((r) => r.category))];
-      const wd = ["月", "火", "水", "木", "金", "土", "日"];
-      const head = data.days.map((d) => { const dt = new Date(d + "T00:00:00"); return `<th>${dt.getMonth() + 1}/${dt.getDate()}(${wd[(dt.getDay() + 6) % 7]})</th>`; }).join("");
+      const catLabel = Object.fromEntries(data.rows.map((r) => [r.category, r.category_label || r.category]));
+      const wd = I18N.wd || ["月", "火", "水", "木", "金", "土", "日"];
+      const head = data.days.map((d) => { const dt = new Date(d + "T00:00:00"); return `<th>${t("{month}/{day}", { month: dt.getMonth() + 1, day: dt.getDate() })}(${wd[(dt.getDay() + 6) % 7]})</th>`; }).join("");
       body.innerHTML = `
-        <div class="filters"><span class="lbl">スキル分類</span><select id="skCat"><option value="">全て</option>${cats.map((c) => `<option>${esc(c)}</option>`).join("")}</select>
-        <span class="lbl">スキル名称</span><input type="text" id="skQ" placeholder="Search..." aria-label="スキル名称">
-        <span class="muted">充足率</span><span class="band b0">〜50</span><span class="band b1" style="color:#333">50〜79</span><span class="band b2">80〜89</span><span class="band b3">90〜99</span><span class="band b4">100〜</span></div>
-        <div class="scroll"><table class="t sk"><thead><tr><th>スキル分類名称</th><th>スキル名称</th><th>月平均</th>${head}</tr></thead><tbody>
-        ${data.rows.map((r, i) => `<tr data-cat="${esc(r.category)}" data-name="${esc(r.name)}"><td>${esc(r.category)}</td><td><b>${esc(r.name)}</b></td>
+        <div class="filters"><span class="lbl">${t("スキル分類")}</span><select id="skCat"><option value="">${t("全て")}</option>${cats.map((c) => `<option value="${esc(c)}">${esc(catLabel[c])}</option>`).join("")}</select>
+        <span class="lbl">${t("スキル名称")}</span><input type="text" id="skQ" placeholder="${esc(t("検索"))}" aria-label="${t("スキル名称")}">
+        <span class="muted">${t("充足率")}</span><span class="band b0">〜50</span><span class="band b1" style="color:#333">50〜79</span><span class="band b2">80〜89</span><span class="band b3">90〜99</span><span class="band b4">100〜</span></div>
+        <div class="scroll"><table class="t sk"><thead><tr><th>${t("スキル分類名称")}</th><th>${t("スキル名称")}</th><th>${t("月平均")}</th>${head}</tr></thead><tbody>
+        ${data.rows.map((r, i) => `<tr data-cat="${esc(r.category)}" data-name="${esc(r.name)}" data-label="${esc(r.name_label || r.name)}"><td>${esc(r.category_label || r.category)}</td><td><b>${esc(r.name_label || r.name)}</b></td>
           <td class="num" style="color:var(--b4)">${r.avg == null ? "-" : r.avg + "%"}</td>
           ${r.days.map((d, j) => `<td class="r ${d.band}" data-i="${i}" data-j="${j}" tabindex="0">${d.rate == null ? "-" : d.rate + "%"}</td>`).join("")}</tr>`).join("")}
         </tbody></table></div>`;
       const filt = () => {
         const c = $("#skCat").value, q = $("#skQ").value.trim();
-        $$("tbody tr", body).forEach((tr) => { tr.hidden = (c && tr.dataset.cat !== c) || (q && !tr.dataset.name.includes(q)); });
+        $$("tbody tr", body).forEach((tr) => { tr.hidden = (c && tr.dataset.cat !== c) || (q && !tr.dataset.name.includes(q) && !tr.dataset.label.toLowerCase().includes(q.toLowerCase())); });
       };
       $("#skCat").addEventListener("change", filt);
       $("#skQ").addEventListener("input", filt);
@@ -104,13 +107,13 @@
       const avgN = hrs.length ? (hrs.reduce((a, h) => a + h.have, 0) / hrs.length).toFixed(1) : "0";
       const warn = hrs.filter((h) => h.rate < 80).length;
       $("#skillBody").innerHTML = `
-        <div class="filters"><span class="muted">${esc(r.category)}</span><b style="font-size:15px">${esc(r.name)}</b><span class="sp" style="flex:1"></span>
+        <div class="filters"><span class="muted">${esc(r.category_label || r.category)}</span><b style="font-size:15px">${esc(r.name_label || r.name)}</b><span class="sp" style="flex:1"></span>
         <button class="btn sm" id="skPrev" ${j === 0 ? "disabled" : ""}>‹</button><b>${d.date.replace(/-/g, "/")}</b><button class="btn sm" id="skNext" ${j === r.days.length - 1 ? "disabled" : ""}>›</button>
-        <button class="btn sm" id="skBack">戻る</button></div>
+        <button class="btn sm" id="skBack">${t("戻る")}</button></div>
         <div class="drill"><div>${hrs.map((h) => `<div class="hr-card ${h.rate < 50 ? "lo" : h.rate >= 100 ? "full" : ""}">
-          <div style="display:flex"><b style="width:120px">${h.hour}:00〜${h.hour + 1}:00</b><span style="flex:1">${h.rate}%　${h.have}/${h.need}人</span></div>
-          <div class="bar"><i style="width:${Math.min(100, h.rate)}%"></i></div></div>`).join("") || '<p class="muted">この日の必要人数はありません。</p>'}</div>
-        <div><div class="kpi">平均充足率<b style="color:${avgRate >= 100 ? "var(--b4)" : avgRate >= 80 ? "var(--b2)" : "var(--warn)"}">${avgRate}%</b></div><div class="kpi">平均人数<b style="color:var(--teal-d)">${avgN}人</b></div><div class="kpi">要注意<b style="color:${warn ? "var(--warn)" : "var(--ink-3)"}">${warn}件</b></div></div></div>`;
+          <div style="display:flex"><b style="width:120px">${h.hour}:00〜${h.hour + 1}:00</b><span style="flex:1">${h.rate}%　${t("{have}/{need}人", { have: h.have, need: h.need })}</span></div>
+          <div class="bar"><i style="width:${Math.min(100, h.rate)}%"></i></div></div>`).join("") || `<p class="muted">${t("この日の必要人数はありません。")}</p>`}</div>
+        <div><div class="kpi">${t("平均充足率")}<b style="color:${avgRate >= 100 ? "var(--b4)" : avgRate >= 80 ? "var(--b2)" : "var(--warn)"}">${avgRate}%</b></div><div class="kpi">${t("平均人数")}<b style="color:var(--teal-d)">${t("{n}人", { n: avgN })}</b></div><div class="kpi">${t("要注意")}<b style="color:${warn ? "var(--warn)" : "var(--ink-3)"}">${t("{n}件", { n: warn })}</b></div></div></div>`;
       $("#skBack").addEventListener("click", () => renderSkill(data));
       $("#skPrev").addEventListener("click", () => drill(data, i, j - 1));
       $("#skNext").addEventListener("click", () => drill(data, i, j + 1));
@@ -131,7 +134,7 @@
     }
     $$("tr[data-e]").forEach((tr) => {
       cells(tr).forEach((td) => {
-        td.addEventListener("mousedown", (e) => { if (!tool) { $("#paintMsg").textContent = "先に上の作業を選んでください。"; return; } start = +td.dataset.m; row = tr; mark(tr, start, start); e.preventDefault(); });
+        td.addEventListener("mousedown", (e) => { if (!tool) { $("#paintMsg").textContent = t("先に上の作業を選んでください。"); return; } start = +td.dataset.m; row = tr; mark(tr, start, start); e.preventDefault(); });
         td.addEventListener("mouseenter", () => { if (row === tr) mark(tr, start, +td.dataset.m); });
       });
     });
@@ -141,7 +144,7 @@
       const tr = row; row = null;
       if (!sel.length) return;
       const res = await post("/mgr/api/paint", { employee_id: tr.dataset.e, date, start_min: Math.min(...sel), end_min: Math.max(...sel) + 15, task_id: tool === "none" ? null : tool });
-      if (!res.ok) { $("#paintMsg").textContent = res.error || "保存できませんでした"; return; }
+      if (!res.ok) { $("#paintMsg").textContent = res.error || t("保存できませんでした"); return; }
       location.reload();
     });
   }
@@ -191,7 +194,7 @@
       const rows = $$("tr[data-row]", tbody).map((tr) => ({ start: $("[name=s]", tr).value, end: $("[name=e]", tr).value }));
       const copy_to = $$("[name=copy]:checked").map((c) => c.value);
       const res = await post("/mgr/api/required", { day_type: cfg.dayType, task_id: cfg.taskId || null, rows, copy_to });
-      $("#reqMsg").textContent = res.ok ? `保存しました（人時計 ${res.total}${res.copied ? `・${res.copied}曜日にコピー` : ""}）` : "保存できませんでした";
+      $("#reqMsg").textContent = res.ok ? t("保存しました（人時計 {total}{copied}）", { total: res.total, copied: res.copied ? t("・{n}曜日にコピー", { n: res.copied }) : "" }) : t("保存できませんでした");
     });
     redraw();
   }
@@ -200,7 +203,7 @@
   function radar(el, labels, values, max) {
     const n = labels.length, cx = 170, cy = 160, R = 120;
     const pt = (i, v) => { const a = -Math.PI / 2 + (2 * Math.PI * i) / n; return [cx + Math.cos(a) * R * v / max, cy + Math.sin(a) * R * v / max]; };
-    let s = `<svg class="radar" viewBox="0 0 340 330" width="340" height="330" role="img" aria-label="スキルマップ">`;
+    let s = `<svg class="radar" viewBox="0 0 340 330" width="340" height="330" role="img" aria-label="${t("スキルマップ")}">`;
     for (let k = 1; k <= max; k++) s += `<polygon points="${labels.map((_, i) => pt(i, k).join(",")).join(" ")}" fill="none" stroke="#dde5e7"/>`;
     labels.forEach((l, i) => { const [x, y] = pt(i, max); const [lx, ly] = pt(i, max + 0.9); s += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#dde5e7"/><text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle">${esc(l)}</text>`; });
     s += `<polygon points="${values.map((v, i) => pt(i, v).join(",")).join(" ")}" fill="rgba(19,150,143,.25)" stroke="#13968f" stroke-width="2"/>`;

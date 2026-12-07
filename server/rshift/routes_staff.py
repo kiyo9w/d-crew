@@ -8,7 +8,8 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from . import auth
 from . import timeutil as T
-from .app import INVALID_PAGE, portal_path, templates
+from .app import invalid_page, portal_path, templates
+from .i18n import tr
 from .db import all_, one
 from .domain import employee_shifts, is_confirmed
 
@@ -32,7 +33,7 @@ def _gate(request: Request, portal: str):
             return None, RedirectResponse(f"/{want}/?relogin=1", status_code=302)
         return None, RedirectResponse("/", status_code=302)
     if not u["employee_id"]:
-        return None, HTMLResponse(INVALID_PAGE, status_code=403)
+        return None, HTMLResponse(invalid_page(), status_code=403)
     emp = one(request.state.con, "SELECT * FROM employee WHERE id=?", u["employee_id"])
     return emp, None
 
@@ -50,7 +51,7 @@ def landing(request: Request, portal: str, transactionid: str = "", is_app: int 
     if transactionid:
         uid = auth.redeem_ticket(con, t["id"], transactionid)
         if not uid:
-            return HTMLResponse(INVALID_PAGE, status_code=403)
+            return HTMLResponse(invalid_page(), status_code=403)
         tok = auth.new_session(con, t["id"], uid, is_app=bool(is_app))
         r = RedirectResponse(portal_path(t), status_code=302)
         r.set_cookie(auth.COOKIE, tok, httponly=True, samesite="lax")
@@ -127,7 +128,7 @@ async def request_submit(request: Request, portal: str):
     month = form.get("month", "")
     per = one(con, "SELECT * FROM request_period WHERE store_id=? AND month=?", emp["home_store_id"], month)
     if not (per and per["open_from"] <= T.today().isoformat() <= per["open_to"]):
-        return HTMLResponse("申請期間外です。", status_code=409)
+        return HTMLResponse(tr("申請期間外です。"), status_code=409)
     rows = []
     now = T.now().isoformat()
     for d in T.month_days(month):
@@ -136,7 +137,7 @@ async def request_submit(request: Request, portal: str):
         if kind == "work":
             a, b = T.parse_hm(form.get(f"start_{k}")), T.parse_hm(form.get(f"end_{k}"))
             if a is None or b is None or b <= a:
-                return HTMLResponse(f"{d.month}/{d.day} の時間が正しくありません。", status_code=400)
+                return HTMLResponse(tr("{month}/{day} の時間が正しくありません。", month=d.month, day=d.day), status_code=400)
             rows.append((emp["id"], k, "work", a, b, None, now))
         elif kind in ("off", "paid"):
             code = "有" if kind == "paid" else "希"

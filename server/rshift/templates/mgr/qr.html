@@ -1,11 +1,11 @@
 {% extends "mgr/_shell.html" %}
-{% block title %}アプリ接続QR{% endblock %}
+{% block title %}{{ _("アプリ接続QR") }}{% endblock %}
 {% block body %}
-<div class="grid2"><div class="card"><h2>スタッフアプリの初回設定</h2><div class="bd" style="text-align:center">
-<img src="/mgr/qr.svg" alt="接続用QRコード" width="220" height="220" id="qrImg">
-<p>スタッフアプリを起動し、このQRコードを読み取ると {{ t.name }} に接続されます。</p>
+<div class="grid2"><div class="card"><h2>{{ _("スタッフアプリの初回設定") }}</h2><div class="bd" style="text-align:center">
+<img src="/mgr/qr.svg" alt="{{ _("接続用QRコード") }}" width="220" height="220" id="qrImg">
+<p>{{ _("スタッフアプリを起動し、このQRコードを読み取ると {name} に接続されます。", name=(t.name)) }}</p>
 <code style="display:block;background:#f3f6f7;padding:6px;font-size:11px;word-break:break-all" id="qrPayload">{{ payload }}</code></div></div>
-<div class="card"><h2>プッシュ通知の送信履歴（直近20件）</h2><div class="bd scroll" style="border:0;max-height:420px"><table class="t"><thead><tr><th>日時</th><th>宛先</th><th>内容</th></tr></thead><tbody>
-{% for o in outbox %}<tr><td style="white-space:nowrap">{{ o.created_at[5:16]|replace("T"," ") }}</td><td>{{ o.employee_id }}{{ '' if o.token else '（端末未登録）' }}</td><td style="font-size:11px">{{ o.payload }}</td></tr>
-{% else %}<tr><td colspan="3" class="muted">まだありません。</td></tr>{% endfor %}</tbody></table></div></div></div>
+<div class="card"><h2>{{ _("プッシュ通知の送信履歴（直近20件）") }}</h2><div class="bd scroll" style="border:0;max-height:420px"><table class="t"><thead><tr><th>{{ _("日時") }}</th><th>{{ _("宛先") }}</th><th>{{ _("内容") }}</th></tr></thead><tbody>
+{% for o in outbox %}<tr><td style="white-space:nowrap">{{ o.created_at[5:16]|replace("T"," ") }}</td><td>{{ o.employee_id }}{{ '' if o.token else _('（端末未登録）') }}</td><td style="font-size:11px">{{ o.payload }}</td></tr>
+{% else %}<tr><td colspan="3" class="muted">{{ _("まだありません。") }}</td></tr>{% endfor %}</tbody></table></div></div></div>
 {% endblock %}

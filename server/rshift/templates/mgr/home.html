@@ -1,26 +1,25 @@
 {% extends "mgr/_shell.html" %}
 {% block title %}HOME{% endblock %}
 {% block sub %}
-<form method="post" action="/mgr/context" class="filters" style="margin:0" aria-label="表示する店舗・部門">
-  <span class="lbl">店舗</span><select name="store_id" onchange="this.form.dept_id.value='';this.form.submit()" aria-label="店舗">{% for s in stores %}<option value="{{ s.id }}" {{ 'selected' if s.id == store.id }}>{{ s.code }} {{ s.name }}</option>{% endfor %}</select>
-  <span class="lbl">部門</span><select name="dept_id" onchange="this.form.submit()" aria-label="部門">{% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if d.id == dept.id }}>{{ d.name }}</option>{% endfor %}</select>
+<form method="post" action="/mgr/context" class="filters" style="margin:0" aria-label="{{ _("表示する店舗・部門") }}">
+  <span class="lbl">{{ _("店舗") }}</span><select name="store_id" onchange="this.form.dept_id.value='';this.form.submit()" aria-label="{{ _("店舗") }}">{% for s in stores %}<option value="{{ s.id }}" {{ 'selected' if s.id == store.id }}>{{ s.code }} {{ s.name }}</option>{% endfor %}</select>
+  <span class="lbl">{{ _("部門") }}</span><select name="dept_id" onchange="this.form.submit()" aria-label="{{ _("部門") }}">{% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if d.id == dept.id }}>{{ L(d.name) }}</option>{% endfor %}</select>
   <input type="hidden" name="next" value="/mgr/home">
 </form>
 {% endblock %}
 {% block body %}
 {% set nm = cards.next_m[5:]|int %}{% set tm = cards.this_m[5:]|int %}
 {% set open_steps = setup|rejectattr("done")|list %}
-{% macro md(iso) %}{{ iso[5:7]|int }}/{{ iso[8:10]|int }}{% endmacro %}
 {% macro tutorial() %}
 <div class="card" id="tutorial">
 {% if open_steps %}
-  <h2>初期設定チュートリアル（{{ setup|selectattr("done")|list|length }} / {{ setup|length }} 完了）</h2><div class="bd">
-  <p class="muted">上から順に設定すると、シフトを自動作成できるようになります。</p>
-  <ol class="steps">{% for s in setup %}<li class="{{ 'next' if s.next }}">{% if s.done %}<span class="pill ok">完了</span>{% elif s.next %}<span class="pill warn">次はここ</span>{% else %}<span class="pill">未設定</span>{% endif %}
-  <a href="{{ s.url }}">{{ loop.index }}. {{ s.label }}</a></li>{% endfor %}</ol></div>
+  <h2>{{ _("初期設定チュートリアル（{setup} / {setup2} 完了）", setup=(setup|selectattr("done")|list|length), setup2=(setup|length)) }}</h2><div class="bd">
+  <p class="muted">{{ _("上から順に設定すると、シフトを自動作成できるようになります。") }}</p>
+  <ol class="steps">{% for s in setup %}<li class="{{ 'next' if s.next }}">{% if s.done %}<span class="pill ok">{{ _("完了") }}</span>{% elif s.next %}<span class="pill warn">{{ _("次はここ") }}</span>{% else %}<span class="pill">{{ _("未設定") }}</span>{% endif %}
+  <a href="{{ s.url }}">{{ loop.index }}. {{ L(s.label) }}</a></li>{% endfor %}</ol></div>
 {% else %}
-  <div class="bd" style="padding-top:14px"><details class="setup"><summary><span class="pill ok">完了</span><b>初期設定チュートリアル</b><span class="muted">6項目すべて設定済み</span></summary>
-  <ol class="steps" style="margin-top:10px">{% for s in setup %}<li><span class="pill ok">完了</span><a href="{{ s.url }}">{{ loop.index }}. {{ s.label }}</a></li>{% endfor %}</ol></details></div>
+  <div class="bd" style="padding-top:14px"><details class="setup"><summary data-more="{{ _("詳しく") }}" data-less="{{ _("閉じる") }}"><span class="pill ok">{{ _("完了") }}</span><b>{{ _("初期設定チュートリアル") }}</b><span class="muted">{{ _("6項目すべて設定済み") }}</span></summary>
+  <ol class="steps" style="margin-top:10px">{% for s in setup %}<li><span class="pill ok">{{ _("完了") }}</span><a href="{{ s.url }}">{{ loop.index }}. {{ L(s.label) }}</a></li>{% endfor %}</ol></details></div>
 {% endif %}
 </div>
 {% endmacro %}
@@ -28,69 +27,69 @@
 
 <div class="home-grid">
   <section class="card" aria-labelledby="cycleTitle">
-    <h2 id="cycleTitle">{{ nm }}月のシフト
-      {% if cards.stage == 1 %}<span class="pill warn">{{ '受付開始前' if cards.not_open_yet else '希望を受付中' }}</span>
-      {% elif cards.stage == 2 %}<span class="pill warn">作成待ち</span>
-      {% elif cards.stage == 3 %}<span class="pill warn">下書き（未確定）</span>
-      {% else %}<span class="pill ok">確定済み</span>{% endif %}</h2>
+    <h2 id="cycleTitle">{{ _("{nm}月のシフト", nm=display_month(nm)) }}
+      {% if cards.stage == 1 %}<span class="pill warn">{{ _('受付開始前') if cards.not_open_yet else _('希望を受付中') }}</span>
+      {% elif cards.stage == 2 %}<span class="pill warn">{{ _("作成待ち") }}</span>
+      {% elif cards.stage == 3 %}<span class="pill warn">{{ _("下書き（未確定）") }}</span>
+      {% else %}<span class="pill ok">{{ _("確定済み") }}</span>{% endif %}</h2>
     <div class="bd">
-    <ol class="cycle" aria-label="毎月の流れ">
-      {% for label, sub in [("希望の受付", "スタッフがアプリで提出"), ("自動作成", "必要人時と希望から作成"), ("確認・調整", "不足や違反を直す"), ("確定", "スタッフに公開・通知")] %}
+    <ol class="cycle" aria-label="{{ _("毎月の流れ") }}">
+      {% for label, sub in [(_("希望の受付"), _("スタッフがアプリで提出")), (_("自動作成"), _("必要人時と希望から作成")), (_("確認・調整"), _("不足や違反を直す")), (_("確定"), _("スタッフに公開・通知"))] %}
       <li class="{{ 'done' if loop.index < cards.stage or cards.stage == 4 else 'now' if loop.index == cards.stage }}"{% if loop.index == cards.stage %} aria-current="step"{% endif %}><b>{{ label }}</b>{{ sub }}</li>{% endfor %}
     </ol>
     {% if cards.stage == 1 %}
-      <div class="big-num">{{ cards.submitted }}<small>/ {{ cards.n_emp }}人が提出済み</small></div>
-      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="{{ cards.n_emp }}" aria-valuenow="{{ cards.submitted }}" aria-label="提出済みの人数"><i style="width:{{ (100 * cards.submitted / cards.n_emp)|round if cards.n_emp else 0 }}%"></i></div>
-      <div class="muted">{% if cards.not_open_yet %}受付は {{ md(cards.period.open_from) }} から始まります。{% else %}締切 {{ md(cards.period.open_to) }}（あと{{ cards.days_left }}日）。締切までスタッフは何度でも直せます。{% endif %}</div>
-      {% if cards.missing %}<div style="margin-top:12px"><b>未提出 {{ cards.missing|length }}人</b>
-        <div class="names">{% for e in cards.missing[:12] %}<a href="/mgr/employees/{{ e.id }}">{{ e.name }}</a>{% endfor %}{% if cards.missing|length > 12 %}<span class="muted">ほか{{ cards.missing|length - 12 }}人</span>{% endif %}</div></div>{% endif %}
-      <div class="actions"><a class="btn" href="/mgr/monthly?month={{ cards.next_m }}&overlay=1">提出された希望を見る</a>
-        <span class="muted">締切後、月間シフト表の「シフト自動作成」で全員分を作ります。</span></div>
+      <div class="big-num">{{ cards.submitted }}<small>{{ _("/ {n_emp}人が提出済み", n_emp=(cards.n_emp)) }}</small></div>
+      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="{{ cards.n_emp }}" aria-valuenow="{{ cards.submitted }}" aria-label="{{ _("提出済みの人数") }}"><i style="width:{{ (100 * cards.submitted / cards.n_emp)|round if cards.n_emp else 0 }}%"></i></div>
+      <div class="muted">{% if cards.not_open_yet %}{{ _("受付は {x} から始まります。", x=(short_date(cards.period.open_from))) }}{% else %}{{ _("締切 {x}（あと{days_left}日）。締切までスタッフは何度でも直せます。", x=(short_date(cards.period.open_to)), days_left=(cards.days_left)) }}{% endif %}</div>
+      {% if cards.missing %}<div style="margin-top:12px"><b>{{ _("未提出 {missing}人", missing=(cards.missing|length)) }}</b>
+        <div class="names">{% for e in cards.missing[:12] %}<a href="/mgr/employees/{{ e.id }}">{{ e.name }}</a>{% endfor %}{% if cards.missing|length > 12 %}<span class="muted">{{ _("ほか{missing}人", missing=(cards.missing|length - 12)) }}</span>{% endif %}</div></div>{% endif %}
+      <div class="actions"><a class="btn" href="/mgr/monthly?month={{ cards.next_m }}&overlay=1">{{ _("提出された希望を見る") }}</a>
+        <span class="muted">{{ _("締切後、月間シフト表の「シフト自動作成」で全員分を作ります。") }}</span></div>
     {% elif cards.stage == 2 %}
-      <p>{% if cards.period %}希望の受付は {{ md(cards.period.open_to) }} に締め切りました（{{ cards.submitted }} / {{ cards.n_emp }}人が提出）。{% else %}希望の受付期間が設定されていません。{% endif %}
-      必要人時と希望をもとに、全員分のシフトを自動で作成できます。</p>
-      <div class="actions"><a class="btn primary" href="/mgr/monthly?month={{ cards.next_m }}">月間シフト表で自動作成する</a></div>
+      <p>{% if cards.period %}{{ _("希望の受付は {x} に締め切りました（{submitted} / {n_emp}人が提出）。", x=(short_date(cards.period.open_to)), submitted=(cards.submitted), n_emp=(cards.n_emp)) }}{% else %}{{ _("希望の受付期間が設定されていません。") }}{% endif %}
+      {{ _("必要人時と希望をもとに、全員分のシフトを自動で作成できます。") }}</p>
+      <div class="actions"><a class="btn primary" href="/mgr/monthly?month={{ cards.next_m }}">{{ _("月間シフト表で自動作成する") }}</a></div>
     {% elif cards.stage == 3 %}
-      <p>下書きのシフトが {{ cards.n_next }} 件あります。スタッフにはまだ見えていません。不足の日と労基ルールを確認してから確定すると、スタッフのアプリに公開され、通知が届きます。</p>
-      <div class="actions"><a class="btn primary" href="/mgr/monthly?month={{ cards.next_m }}">月間シフト表で確認する</a></div>
+      <p>{{ _("下書きのシフトが {n_next} 件あります。スタッフにはまだ見えていません。不足の日と労基ルールを確認してから確定すると、スタッフのアプリに公開され、通知が届きます。", n_next=(cards.n_next)) }}</p>
+      <div class="actions"><a class="btn primary" href="/mgr/monthly?month={{ cards.next_m }}">{{ _("月間シフト表で確認する") }}</a></div>
     {% else %}
-      <p>確定済みです。スタッフのアプリに公開されています。</p>
-      <div class="actions"><a class="btn" href="/mgr/monthly?month={{ cards.next_m }}">月間シフト表を開く</a></div>
+      <p>{{ _("確定済みです。スタッフのアプリに公開されています。") }}</p>
+      <div class="actions"><a class="btn" href="/mgr/monthly?month={{ cards.next_m }}">{{ _("月間シフト表を開く") }}</a></div>
     {% endif %}
     </div>
   </section>
 
   <section class="card" aria-labelledby="weekTitle">
     {% set top = (week|map(attribute='need')|max, week|map(attribute='have')|max)|max or 1 %}
-    <h2 id="weekTitle">これから7日間の人員<span class="muted" style="font-weight:400;font-size:12px;margin-left:auto">必要人時と配置済み人時</span></h2>
+    <h2 id="weekTitle">{{ _("これから7日間の人員") }}<span class="muted" style="font-weight:400;font-size:12px;margin-left:auto">{{ _("必要人時と配置済み人時") }}</span></h2>
     <div class="bd">
     <div class="week">
       {% for w in week %}{% set wd = w.date.weekday() %}
       <a href="/mgr/daily?date={{ w.date.isoformat() }}" class="{{ 'today' if loop.first }} {{ 'short' if w.diff < 0 and w.have }} {{ 'draft' if not w.confirmed }}"
-         title="{{ w.date.month }}/{{ w.date.day }} 必要 {{ w.need }}人時・配置 {{ w.have }}人時（{{ w.heads }}人）{{ '・未確定' if not w.confirmed }}">
+         title="{{ _("{month}/{day} 必要 {need}人時・配置 {have}人時（{heads}人）{x}", month=(w.date.month), day=(w.date.day), need=(w.need), have=(w.have), heads=(w.heads), x=(_('・未確定') if not w.confirmed)) }}">
         <span class="v {{ 'neg' if w.diff < 0 else 'pos' if w.diff > 0 }}">{{ '%+.0f'|format(w.diff) if w.diff else '±0' }}</span>
         <span class="bars"><span class="need" style="height:{{ (88 * w.need / top)|round }}px"></span><span class="have" style="height:{{ (88 * w.have / top)|round }}px"></span></span>
-        <span class="d {{ 'sat' if wd == 5 else 'sun' if wd == 6 }}">{{ '今日' if loop.first else w.date.day ~ '日' }}</span>
-        <span class="muted" style="font-size:11px">{{ wd_ja[wd] }}・{{ w.heads }}人</span>
+        <span class="d {{ 'sat' if wd == 5 else 'sun' if wd == 6 }}">{{ _('今日') if loop.first else _('{d}日', d=w.date.day) }}</span>
+        <span class="muted" style="font-size:11px">{{ _("{wd_ja}・{heads}人", wd_ja=(wd_ja[wd]), heads=(w.heads)) }}</span>
       </a>{% endfor %}
     </div>
-    <div class="legend" style="margin-top:10px"><span><i class="sw" style="border:1.5px dashed var(--ink-3);background:none"></i>必要人時</span><span><i class="sw" style="background:var(--accent);border-color:var(--accent)"></i>配置済み</span><span><i class="sw" style="background:var(--bad);border-color:var(--bad)"></i>不足のある日</span><span>数字は過不足（人時）。日付を押すと日別シフト表を開きます。</span></div>
+    <div class="legend" style="margin-top:10px"><span><i class="sw" style="border:1.5px dashed var(--ink-3);background:none"></i>{{ _("必要人時") }}</span><span><i class="sw" style="background:var(--accent);border-color:var(--accent)"></i>{{ _("配置済み") }}</span><span><i class="sw" style="background:var(--bad);border-color:var(--bad)"></i>{{ _("不足のある日") }}</span><span>{{ _("数字は過不足（人時）。日付を押すと日別シフト表を開きます。") }}</span></div>
     </div>
   </section>
 </div>
 
 <div class="home-row">
-  <section class="card" aria-labelledby="todoTitle"><h2 id="todoTitle">要対応</h2><div class="bd">
+  <section class="card" aria-labelledby="todoTitle"><h2 id="todoTitle">{{ _("要対応") }}</h2><div class="bd">
     <ul class="todo">
-      {% if not cards.this_confirmed %}<li><span>{{ tm }}月のシフトが未確定です</span><a class="btn sm" href="/mgr/monthly?month={{ cards.this_m }}">確認する</a></li>{% endif %}
-      <li><span>労基ルール違反（{{ tm }}月）</span><a href="/mgr/rules" class="n {{ 'neg' if cards.violations else 'zero' }}">{{ cards.violations }}件</a></li>
-      <li><span>募集中の欠員</span><a href="/mgr/vacancy" class="n {{ 'zero' if not cards.vacancies }}">{{ cards.vacancies }}件</a></li>
-      <li><span>未読の連絡</span><a href="/mgr/messages" class="n {{ 'zero' if not cards.unread }}">{{ cards.unread }}件</a></li>
+      {% if not cards.this_confirmed %}<li><span>{{ _("{tm}月のシフトが未確定です", tm=display_month(tm)) }}</span><a class="btn sm" href="/mgr/monthly?month={{ cards.this_m }}">{{ _("確認する") }}</a></li>{% endif %}
+      <li><span>{{ _("労基ルール違反（{tm}月）", tm=display_month(tm)) }}</span><a href="/mgr/rules" class="n {{ 'neg' if cards.violations else 'zero' }}">{{ _("{violations}件", violations=(cards.violations)) }}</a></li>
+      <li><span>{{ _("募集中の欠員") }}</span><a href="/mgr/vacancy" class="n {{ 'zero' if not cards.vacancies }}">{{ _("{vacancies}件", vacancies=(cards.vacancies)) }}</a></li>
+      <li><span>{{ _("未読の連絡") }}</span><a href="/mgr/messages" class="n {{ 'zero' if not cards.unread }}">{{ _("{unread}件", unread=(cards.unread)) }}</a></li>
     </ul></div></section>
-  <section class="card" aria-labelledby="monthTitle"><h2 id="monthTitle">シフトの状態</h2><div class="bd">
+  <section class="card" aria-labelledby="monthTitle"><h2 id="monthTitle">{{ _("シフトの状態") }}</h2><div class="bd">
     <ul class="todo">
-      <li><span>{{ tm }}月（今月）</span>{% if cards.this_confirmed %}<span class="pill ok">確定済み</span>{% else %}<span class="pill warn">未確定</span>{% endif %}<a class="btn sm" href="/mgr/monthly?month={{ cards.this_m }}">開く</a></li>
-      <li><span>{{ nm }}月（来月）</span>{% if cards.next_confirmed %}<span class="pill ok">確定済み</span>{% else %}<span class="pill warn">未確定</span>{% endif %}<a class="btn sm" href="/mgr/monthly?month={{ cards.next_m }}">開く</a></li>
+      <li><span>{{ _("{tm}月（今月）", tm=display_month(tm)) }}</span>{% if cards.this_confirmed %}<span class="pill ok">{{ _("確定済み") }}</span>{% else %}<span class="pill warn">{{ _("未確定") }}</span>{% endif %}<a class="btn sm" href="/mgr/monthly?month={{ cards.this_m }}">{{ _("開く") }}</a></li>
+      <li><span>{{ _("{nm}月（来月）", nm=display_month(nm)) }}</span>{% if cards.next_confirmed %}<span class="pill ok">{{ _("確定済み") }}</span>{% else %}<span class="pill warn">{{ _("未確定") }}</span>{% endif %}<a class="btn sm" href="/mgr/monthly?month={{ cards.next_m }}">{{ _("開く") }}</a></li>
     </ul></div></section>
   {% if not open_steps %}{{ tutorial() }}{% endif %}
 </div>

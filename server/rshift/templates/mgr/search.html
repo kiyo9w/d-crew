@@ -1,8 +1,8 @@
 {% extends "mgr/_shell.html" %}
-{% block title %}検索{% endblock %}
+{% block title %}{{ _("検索") }}{% endblock %}
 {% block body %}
-<form class="filters" method="get"><input type="text" name="q" value="{{ q }}" placeholder="画面名・従業員名・コード" style="width:320px" aria-label="検索語"><button class="btn primary sm">検索</button></form>
-<div class="grid2"><div class="card"><h2>画面</h2><div class="bd">{% for label, href in pages %}<div class="sp-row"><a href="{{ href }}">{{ label }}</a></div>{% else %}<p class="muted">該当する画面はありません。</p>{% endfor %}</div></div>
-{% if q %}<div class="card"><h2>従業員</h2><div class="bd">{% for e in emps %}<div class="sp-row"><a href="/mgr/employees/{{ e.id }}">{{ e.name }}</a><span class="muted">{{ e.code }}・{{ e.store_name }}</span></div>{% else %}<p class="muted">該当する従業員はいません。</p>{% endfor %}</div></div>{% endif %}
-<div class="card"><h2>お困りの時は</h2><div class="bd"><p>シフト作成の流れ：①必要人時の定義（またはAIかんたん設定）→ ②スタッフのシフト希望の受付 → ③月間シフト表で自動作成・調整 → ④確定 → ⑤日別シフト表で作業割当。</p></div></div></div>
+<form class="filters" method="get"><input type="text" name="q" value="{{ q }}" placeholder="{{ _("画面名・従業員名・コード") }}" style="width:320px" aria-label="{{ _("検索語") }}"><button class="btn primary sm">{{ _("検索") }}</button></form>
+<div class="grid2"><div class="card"><h2>{{ _("画面") }}</h2><div class="bd">{% for label, href in pages %}<div class="sp-row"><a href="{{ href }}">{{ L(label) }}</a></div>{% else %}<p class="muted">{{ _("該当する画面はありません。") }}</p>{% endfor %}</div></div>
+{% if q %}<div class="card"><h2>{{ _("従業員") }}</h2><div class="bd">{% for e in emps %}<div class="sp-row"><a href="/mgr/employees/{{ e.id }}">{{ e.name }}</a><span class="muted">{{ _("{code}・{store_name}", code=(e.code), store_name=(e.store_name)) }}</span></div>{% else %}<p class="muted">{{ _("該当する従業員はいません。") }}</p>{% endfor %}</div></div>{% endif %}
+<div class="card"><h2>{{ _("お困りの時は") }}</h2><div class="bd"><p>{{ _("シフト作成の流れ：①必要人時の定義（またはAIかんたん設定）→ ②スタッフのシフト希望の受付 → ③月間シフト表で自動作成・調整 → ④確定 → ⑤日別シフト表で作業割当。") }}</p></div></div></div>
 {% endblock %}

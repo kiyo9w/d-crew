@@ -1,15 +1,15 @@
 {% extends "mgr/_shell.html" %}
-{% block title %}標準作業モデル{% endblock %}
+{% block title %}{{ _("標準作業モデル") }}{% endblock %}
 {% block body %}
-{% if msg %}<div class="flash">{{ msg }}</div>{% endif %}
-<div class="muted" style="margin-bottom:10px">本部が売上規模や立地ごとに必要人時（作業別を含む）のモデルを作り、店舗はモデルを選ぶだけで設定できます。
-現在の{{ store.name }}：{% if current %}<b>{{ current.name }}</b>（{{ current.applied_at[:10] }} 適用）{% else %}<span class="muted">モデル未適用</span>{% endif %}</div>
-<table class="t" id="models" style="max-width:980px"><thead><tr><th>モデル</th><th>内容</th><th>行数</th><th>適用店舗</th><th></th></tr></thead><tbody>
+{% if msg %}<div class="flash">{{ L(msg) }}</div>{% endif %}
+<div class="muted" style="margin-bottom:10px">{{ _("本部が売上規模や立地ごとに必要人時（作業別を含む）のモデルを作り、店舗はモデルを選ぶだけで設定できます。
+現在の{name}：", name=(store.name)) }}{% if current %}<b>{{ current.name }}</b>{{ _("（{applied_at} 適用）", applied_at=(current.applied_at[:10])) }}{% else %}<span class="muted">{{ _("モデル未適用") }}</span>{% endif %}</div>
+<div class="scroll" style="max-width:980px"><table class="t" id="models"><thead><tr><th>{{ _("モデル") }}</th><th>{{ _("内容") }}</th><th>{{ _("行数") }}</th><th>{{ _("適用店舗") }}</th><th></th></tr></thead><tbody>
 {% for m in models %}<tr><td><b>{{ m.name }}</b></td><td>{{ m.note or '' }}</td><td class="num">{{ m.n_rows }}</td><td class="num">{{ m.n_stores }}</td>
-<td style="white-space:nowrap"><form method="post" style="display:inline;margin:0" onsubmit="return confirm('{{ store.name }}の必要人時を「{{ m.name }}」で置き換えます。よろしいですか？')"><input type="hidden" name="action" value="apply"><input type="hidden" name="id" value="{{ m.id }}"><button class="btn sm primary">{{ store.name }}に適用</button></form>
-{% if is_hq %}<form method="post" style="display:inline;margin:0"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{ m.id }}"><button class="btn sm danger">削除</button></form>{% endif %}</td></tr>
-{% else %}<tr><td colspan="5" class="muted">モデルがありません。</td></tr>{% endfor %}</tbody></table>
-{% if is_hq %}<div class="card" style="margin-top:14px;max-width:980px"><h2>{{ store.name }}（{{ dept.name }}）の必要人時からモデルを作成</h2><div class="bd">
-<form method="post" class="filters" style="margin:0"><input type="hidden" name="action" value="create"><input name="name" placeholder="モデル名（例：駅前小型店）" required aria-label="モデル名">
-<input name="note" placeholder="売上規模・立地など" size="30" aria-label="内容"><button class="btn sm">作成</button></form></div></div>{% endif %}
+<td style="white-space:nowrap"><form method="post" style="display:inline;margin:0" onsubmit="return confirm('{{ js("{name}の必要人時を「{model}」で置き換えます。よろしいですか？", name=store.name, model=m.name) }}')"><input type="hidden" name="action" value="apply"><input type="hidden" name="id" value="{{ m.id }}"><button class="btn sm primary">{{ _("{name}に適用", name=(store.name)) }}</button></form>
+{% if is_hq %}<form method="post" style="display:inline;margin:0"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{ m.id }}"><button class="btn sm danger">{{ _("削除") }}</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">{{ _("モデルがありません。") }}</td></tr>{% endfor %}</tbody></table></div>
+{% if is_hq %}<div class="card" style="margin-top:14px;max-width:980px"><h2>{{ _("{name}（{name2}）の必要人時からモデルを作成", name=(store.name), name2=(L(dept.name))) }}</h2><div class="bd">
+<form method="post" class="filters" style="margin:0"><input type="hidden" name="action" value="create"><input name="name" placeholder="{{ _("モデル名（例：駅前小型店）") }}" required aria-label="{{ _("モデル名") }}">
+<input name="note" placeholder="{{ _("売上規模・立地など") }}" size="30" aria-label="{{ _("内容") }}"><button class="btn sm">{{ _("作成") }}</button></form></div></div>{% endif %}
 {% endblock %}

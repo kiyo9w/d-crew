@@ -1,15 +1,16 @@
-<!doctype html><html lang="ja"><head>{% include "_head.html" %}<title>{% block title %}{% endblock %} | R-Shift</title></head>
+<!doctype html><html lang="{{ get_lang() }}"><head>{% include "_head.html" %}<title>{% block title %}{% endblock %} | R-Shift</title></head>
 <body class="staff">
 <header class="sp-top"><b>{% block title2 %}{{ self.title() }}{% endblock %}</b><span>{{ emp.name }}</span>
-  {% if is_app %}<a href="native://logout">ログアウト</a>{% else %}<a href="/logout">ログアウト</a>{% endif %}</header>
+  {% include "_lang.html" %}
+  {% if is_app %}<a href="native://logout">{{ _("ログアウト") }}</a>{% else %}<a href="/logout">{{ _("ログアウト") }}</a>{% endif %}</header>
 <main class="sp-main">{% block body %}{% endblock %}</main>
-<nav class="sp-nav" aria-label="メニュー">
-{% set items = [("home","ホーム","M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"),
-  ("request","シフト希望","M4 5h16v15H4zM4 9h16M9 3v4M15 3v4M8 13h3v3H8z"),
-  ("shift","シフト","M4 5h16v15H4zM4 9h16M8 13h8M8 16h5"),
-  ("work","作業","M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2"),
-  ("messages","連絡","M4 5h16v11H8l-4 4z"),
-  ("settings","設定","M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4")] %}
+<nav class="sp-nav" aria-label="{{ _("メニュー") }}">
+{% set items = [("home",_("ホーム"),"M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"),
+  ("request",_("シフト希望"),"M4 5h16v15H4zM4 9h16M9 3v4M15 3v4M8 13h3v3H8z"),
+  ("shift",_("シフト"),"M4 5h16v15H4zM4 9h16M8 13h8M8 16h5"),
+  ("work",_("作業"),"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2"),
+  ("messages",_("連絡"),"M4 5h16v11H8l-4 4z"),
+  ("settings",_("設定", _ctx="nav"),"M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4")] %}
 {% for k, label, d in items %}<a href="{{ portal }}{{ k }}" class="{{ 'on' if active == k }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="{{ d }}"/></svg>{{ label }}</a>{% endfor %}
 </nav>
 </body></html>

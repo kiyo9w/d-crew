@@ -1,11 +1,11 @@
-<!doctype html><html lang="ja"><head>{% include "_head.html" %}<title>ログイン | R-Shift</title></head>
+<!doctype html><html lang="{{ get_lang() }}"><head>{% include "_head.html" %}<title>{{ _("ログイン | R-Shift") }}</title></head>
 <body><div class="login-wrap"><form class="login" method="post" action="/frontparts/login_check.php">
   <div class="logo"><img src="/static/mark.svg" alt=""><span>R-Shift</span></div>
   <div class="co">{{ t.name }}</div>
-  {% if error %}<div class="flash err login-err" role="alertdialog" aria-label="ログインエラー">{{ error }}<button type="button" class="link" onclick="this.parentNode.remove()">閉じる</button></div>{% endif %}
+  {% if error %}<div class="flash err login-err" role="alertdialog" aria-label="{{ _("ログインエラー") }}">{{ L(error) }}<button type="button" class="link" onclick="this.parentNode.remove()">{{ _("閉じる") }}</button></div>{% endif %}
   <input type="hidden" name="mode" value="login">
-  <label for="login_id">ログインID</label><input id="login_id" name="login_id" type="text" autocomplete="username" required>
-  <label for="login_pass">パスワード</label><input id="login_pass" name="login_pass" type="password" autocomplete="current-password" required>
-  <button class="btn primary" type="submit">ログイン</button>
-  <p style="text-align:center;margin:14px 0 0"><a href="/forgot.php">パスワードを忘れた場合はこちら</a></p>
-</form></div></body></html>
+  <label for="login_id">{{ _("ログインID") }}</label><input id="login_id" name="login_id" type="text" autocomplete="username" required>
+  <label for="login_pass">{{ _("パスワード") }}</label><input id="login_pass" name="login_pass" type="password" autocomplete="current-password" required>
+  <button class="btn primary" type="submit">{{ _("ログイン") }}</button>
+  <p style="text-align:center;margin:14px 0 0"><a href="/forgot.php">{{ _("パスワードを忘れた場合はこちら") }}</a></p>
+</form>{% include "_lang.html" %}</div></body></html>

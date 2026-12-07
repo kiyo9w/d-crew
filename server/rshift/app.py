@@ -9,18 +9,25 @@ from fastapi import FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from markupsafe import escape
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from . import auth, db
+from . import auth, db, i18n
 from . import timeutil as T
 from .db import one
 
 HERE = Path(__file__).parent
 templates = Jinja2Templates(directory=str(HERE / "templates"))
 templates.env.globals.update(fmt=T.fmt_hm, wd_ja=T.WEEKDAY_JA)
+i18n.install(templates.env)
 BASE_DOMAIN = os.environ.get("RSHIFT_BASE_DOMAIN", "localhost")
 
 INVALID_PAGE = "<!doctype html><meta charset=utf-8><title>エラー</title><p>不正なページです。もう一度ログインしてください。</p>"
+
+
+def invalid_page() -> str:
+    return (f"<!doctype html><meta charset=utf-8><title>{escape(i18n.tr('エラー'))}</title>"
+            f"<p>{escape(i18n.tr('不正なページです。もう一度ログインしてください。'))}</p>")
 
 
 # Vendor wording, confirmed by the 2019 login screenshot on the vendor FAQ (Wayback, related/20191225_001).
@@ -85,12 +92,13 @@ class EdgeMiddleware(BaseHTTPMiddleware):
         app_entry = request.url.path.startswith("/frontparts/") or (
             request.query_params.get("is_app") == "1" and "transactionid" in request.query_params)  # app login API + ticket landing
         if not ip_allowed(t, client_ip(request)) and not (sess and sess["is_app"]) and not app_entry:
-            return HTMLResponse("<!doctype html><meta charset=utf-8><p>この端末からはアクセス出来ません。</p>", status_code=403)
+            return HTMLResponse(f"<!doctype html><meta charset=utf-8><p>{escape(i18n.tr('この端末からはアクセス出来ません。'))}</p>", status_code=403)
         return await call_next(request)
 
 
 app = FastAPI(title="R-Shift", docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(EdgeMiddleware)
+app.add_middleware(i18n.LangMiddleware)
 app.mount("/static", StaticFiles(directory=str(HERE / "static")), name="static")
 
 

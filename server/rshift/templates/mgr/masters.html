@@ -1,55 +1,55 @@
 {% extends "mgr/_shell.html" %}
-{% block title %}マスタ設定{% endblock %}
+{% block title %}{{ _("マスタ設定") }}{% endblock %}
 {% block body %}
-{% set tabsdef = [("patterns","シフトパターン"),("tasks","作業"),("holidays","休日区分"),("skills","スキル"),("events","イベント日"),("pairs","組み合わせ"),("periods","希望受付期間"),("store","店舗設定"),("rules","労基ルール"),("org","組織"),("tenant","企業設定")] %}
-<div class="tabs">{% for k, l in tabsdef %}<a class="{{ 'on' if tab == k }}" href="?tab={{ k }}">{{ l }}</a>{% endfor %}<a href="/mgr/employees">従業員</a></div>
+{% set tabsdef = [("patterns",_("シフトパターン")),("tasks",_("作業")),("holidays",_("休日区分")),("skills",_("スキル")),("events",_("イベント日")),("pairs",_("組み合わせ")),("periods",_("希望受付期間")),("store",_("店舗設定")),("rules",_("労基ルール")),("org",_("組織")),("tenant",_("企業設定"))] %}
+<div class="tabs">{% for k, l in tabsdef %}<a class="{{ 'on' if tab == k }}" href="?tab={{ k }}">{{ l }}</a>{% endfor %}<a href="/mgr/employees">{{ _("従業員") }}</a></div>
 {% macro f(action) %}<form method="post" action="/mgr/masters" class="filters"><input type="hidden" name="tab" value="{{ tab }}"><input type="hidden" name="action" value="{{ action }}">{{ caller() }}</form>{% endmacro %}
 {% if tab == "patterns" %}
-<table class="t" style="max-width:760px"><thead><tr><th>コード</th><th>名称</th><th>時間</th><th>休憩</th><th></th></tr></thead><tbody>
-{% for p in patterns %}<tr><td><b>{{ p.code }}</b></td><td>{{ p.name }}</td><td>{{ fmt(p.start_min) }}〜{{ fmt(p.end_min) }}</td><td class="num">{{ p.break_min }}分</td>
-<td>{% call f("pattern_del") %}<input type="hidden" name="id" value="{{ p.id }}"><button class="btn sm danger">削除</button>{% endcall %}</td></tr>{% endfor %}</tbody></table>
-<h3 style="margin:12px 0 6px;font-size:13px">追加</h3>{% call f("pattern_add") %}<input name="code" placeholder="コード" style="width:70px" required><input name="name" placeholder="名称" required><input name="start" placeholder="9:00" style="width:64px" required>〜<input name="end" placeholder="18:00" style="width:64px" required><input name="break" placeholder="休憩(分)" style="width:80px"><button class="btn primary sm">追加</button>{% endcall %}
+<div class="scroll" style="max-width:760px"><table class="t"><thead><tr><th>{{ _("コード") }}</th><th>{{ _("名称") }}</th><th>{{ _("時間") }}</th><th>{{ _("休憩") }}</th><th></th></tr></thead><tbody>
+{% for p in patterns %}<tr><td><b>{{ p.code }}</b></td><td>{{ L(p.name) }}</td><td>{{ fmt(p.start_min) }}〜{{ fmt(p.end_min) }}</td><td class="num">{{ _("{break_min}分", break_min=(p.break_min)) }}</td>
+<td>{% call f("pattern_del") %}<input type="hidden" name="id" value="{{ p.id }}"><button class="btn sm danger">{{ _("削除") }}</button>{% endcall %}</td></tr>{% endfor %}</tbody></table></div>
+<h3 style="margin:12px 0 6px;font-size:13px">{{ _("追加") }}</h3>{% call f("pattern_add") %}<input name="code" placeholder="{{ _("コード") }}" style="width:70px" required><input name="name" placeholder="{{ _("名称") }}" required><input name="start" placeholder="9:00" style="width:64px" required>〜<input name="end" placeholder="18:00" style="width:64px" required><input name="break" placeholder="{{ _("休憩(分)") }}" style="width:80px"><button class="btn primary sm">{{ _("追加") }}</button>{% endcall %}
 {% elif tab == "tasks" %}
-<table class="t"><thead><tr><th>分類</th><th>作業</th><th>色</th><th>優先順位</th><th>レジ</th><th>同時人数上限</th><th>連続上限</th><th>必要スキル</th></tr></thead><tbody>
-{% for t in tasks %}<tr><td>{{ t.category }}</td><td><b>{{ t.name }}</b></td><td><span class="sw" style="background:{{ t.color }}"></span>{{ t.color }}</td><td class="num">{{ t.rank }}</td><td>{{ '○' if t.is_register }}</td><td class="num">{{ t.cap or '' }}</td><td class="num">{{ (t.max_run_min ~ '分') if t.max_run_min }}</td><td>{{ (t.skill ~ ' Lv' ~ t.skill_level) if t.skill }}</td></tr>{% endfor %}</tbody></table>
+<div class="scroll"><table class="t"><thead><tr><th>{{ _("分類") }}</th><th>{{ _("作業") }}</th><th>{{ _("色") }}</th><th>{{ _("優先順位") }}</th><th>{{ _("レジ") }}</th><th>{{ _("同時人数上限") }}</th><th>{{ _("連続上限") }}</th><th>{{ _("必要スキル") }}</th></tr></thead><tbody>
+{% for t in tasks %}<tr><td>{{ L(t.category) }}</td><td><b>{{ L(t.name) }}</b></td><td><span class="sw" style="background:{{ t.color }}"></span>{{ t.color }}</td><td class="num">{{ t.rank }}</td><td>{{ '○' if t.is_register }}</td><td class="num">{{ t.cap or '' }}</td><td class="num">{{ (t.max_run_min ~ _('分')) if t.max_run_min }}</td><td>{{ (L(t.skill) ~ ' Lv' ~ t.skill_level) if t.skill }}</td></tr>{% endfor %}</tbody></table></div>
 {% elif tab == "holidays" %}
-<table class="t" style="max-width:520px"><thead><tr><th>記号</th><th>名称</th><th>種別</th></tr></thead><tbody>{% for h in holidays %}<tr><td><b>{{ h.code }}</b></td><td>{{ h.name }}</td><td>{{ {"public":"公休","paid":"有給","request":"希望休","special":"特別"}[h.kind] }}</td></tr>{% endfor %}</tbody></table>
+<div class="scroll" style="max-width:520px"><table class="t"><thead><tr><th>{{ _("記号") }}</th><th>{{ _("名称") }}</th><th>{{ _("種別") }}</th></tr></thead><tbody>{% for h in holidays %}<tr><td><b>{{ h.code }}</b></td><td>{{ L(h.name) }}</td><td>{{ {"public":_("公休"),"paid":_("有給"),"request":_("希望休"),"special":_("特別")}[h.kind] }}</td></tr>{% endfor %}</tbody></table></div>
 {% elif tab == "skills" %}
-<table class="t" style="max-width:520px"><thead><tr><th>分類</th><th>スキル</th></tr></thead><tbody>{% for k in skills %}<tr><td>{{ k.category }}</td><td>{{ k.name }}</td></tr>{% endfor %}</tbody></table>
+<div class="scroll" style="max-width:520px"><table class="t"><thead><tr><th>{{ _("分類") }}</th><th>{{ _("スキル") }}</th></tr></thead><tbody>{% for k in skills %}<tr><td>{{ L(k.category) }}</td><td>{{ L(k.name) }}</td></tr>{% endfor %}</tbody></table></div>
 {% elif tab == "events" %}
-<table class="t" style="max-width:520px"><thead><tr><th>日付</th><th>名称</th><th></th></tr></thead><tbody>
-{% for ev in events %}<tr><td>{{ ev.date }}</td><td>{{ ev.name or '' }}</td><td>{% call f("event_del") %}<input type="hidden" name="date" value="{{ ev.date }}"><button class="btn sm danger">削除</button>{% endcall %}</td></tr>{% endfor %}</tbody></table>
-{% call f("event_add") %}<input type="date" name="date" required aria-label="日付"><input name="name" placeholder="名称（例：特売日）"><button class="btn primary sm">追加</button>{% endcall %}
-<p class="muted">イベント日は「必要人時の定義」のイベント日タブの設定が使われます。</p>
+<div class="scroll" style="max-width:520px"><table class="t"><thead><tr><th>{{ _("日付") }}</th><th>{{ _("名称") }}</th><th></th></tr></thead><tbody>
+{% for ev in events %}<tr><td>{{ ev.date }}</td><td>{{ L(ev.name or '') }}</td><td>{% call f("event_del") %}<input type="hidden" name="date" value="{{ ev.date }}"><button class="btn sm danger">{{ _("削除") }}</button>{% endcall %}</td></tr>{% endfor %}</tbody></table></div>
+{% call f("event_add") %}<input type="date" name="date" required aria-label="{{ _("日付") }}"><input name="name" placeholder="{{ _("名称（例：特売日）") }}"><button class="btn primary sm">{{ _("追加") }}</button>{% endcall %}
+<p class="muted">{{ _("イベント日は「必要人時の定義」のイベント日タブの設定が使われます。") }}</p>
 {% elif tab == "pairs" %}
-<table class="t" style="max-width:620px"><thead><tr><th>従業員A</th><th>従業員B</th><th>種類</th><th></th></tr></thead><tbody>
-{% for p in pairs %}<tr><td>{{ p.a_name }}</td><td>{{ p.b_name }}</td><td>{{ '同じ日に入れない' if p.kind == 'ng' else 'なるべく同じ日に入れる' }}</td><td>{% call f("pair_del") %}<input type="hidden" name="id" value="{{ p.id }}"><button class="btn sm danger">削除</button>{% endcall %}</td></tr>{% endfor %}</tbody></table>
-{% call f("pair_add") %}<select name="a" aria-label="従業員A">{% for e in emps %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}</select><select name="b" aria-label="従業員B">{% for e in emps %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}</select>
-<select name="kind" aria-label="種類"><option value="ng">同じ日に入れない</option><option value="must">なるべく同じ日に入れる</option></select><button class="btn primary sm">追加</button>{% endcall %}
+<div class="scroll" style="max-width:620px"><table class="t"><thead><tr><th>{{ _("従業員A") }}</th><th>{{ _("従業員B") }}</th><th>{{ _("種類") }}</th><th></th></tr></thead><tbody>
+{% for p in pairs %}<tr><td>{{ p.a_name }}</td><td>{{ p.b_name }}</td><td>{{ _('同じ日に入れない') if p.kind == 'ng' else _('なるべく同じ日に入れる') }}</td><td>{% call f("pair_del") %}<input type="hidden" name="id" value="{{ p.id }}"><button class="btn sm danger">{{ _("削除") }}</button>{% endcall %}</td></tr>{% endfor %}</tbody></table></div>
+{% call f("pair_add") %}<select name="a" aria-label="{{ _("従業員A") }}">{% for e in emps %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}</select><select name="b" aria-label="{{ _("従業員B") }}">{% for e in emps %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}</select>
+<select name="kind" aria-label="{{ _("種類") }}"><option value="ng">{{ _("同じ日に入れない") }}</option><option value="must">{{ _("なるべく同じ日に入れる") }}</option></select><button class="btn primary sm">{{ _("追加") }}</button>{% endcall %}
 {% elif tab == "periods" %}
-<table class="t" style="max-width:520px"><thead><tr><th>対象月</th><th>受付期間</th></tr></thead><tbody>{% for p in periods %}<tr><td>{{ p.month }}</td><td>{{ p.open_from }} 〜 {{ p.open_to }}</td></tr>{% endfor %}</tbody></table>
-{% call f("period") %}<input type="month" name="month" required aria-label="対象月"><input type="date" name="open_from" required aria-label="開始">〜<input type="date" name="open_to" required aria-label="終了"><button class="btn primary sm">保存</button>{% endcall %}
+<div class="scroll" style="max-width:520px"><table class="t"><thead><tr><th>{{ _("対象月") }}</th><th>{{ _("受付期間") }}</th></tr></thead><tbody>{% for p in periods %}<tr><td>{{ p.month }}</td><td>{{ p.open_from }} 〜 {{ p.open_to }}</td></tr>{% endfor %}</tbody></table></div>
+{% call f("period") %}<input type="month" name="month" required aria-label="{{ _("対象月") }}"><input type="date" name="open_from" required aria-label="{{ _("開始") }}">〜<input type="date" name="open_to" required aria-label="{{ _("終了") }}"><button class="btn primary sm">{{ _("保存") }}</button>{% endcall %}
 {% elif tab == "store" %}
-{% call f("store") %}<span class="lbl">営業時間</span><input name="open" value="{{ fmt(store.open_min) }}" style="width:64px" aria-label="開店">〜<input name="close" value="{{ fmt(store.close_min) }}" style="width:64px" aria-label="閉店">
-<span class="lbl">レジ台数</span><input type="number" name="registers" value="{{ store.register_count }}" style="width:64px"><span class="lbl">1台1時間の処理点数</span><input type="number" name="throughput" value="{{ store.register_throughput }}" style="width:80px">
-<span class="lbl">休憩の入れ方</span><select name="break_mode"><option value="middle" {{ 'selected' if store.break_mode == 'middle' }}>勤務の中間</option><option value="avoid_peak" {{ 'selected' if store.break_mode == 'avoid_peak' }}>ピークを避ける</option></select>
-<button class="btn primary sm">保存</button>{% endcall %}
+{% call f("store") %}<span class="lbl">{{ _("営業時間") }}</span><input name="open" value="{{ fmt(store.open_min) }}" style="width:64px" aria-label="{{ _("開店") }}">〜<input name="close" value="{{ fmt(store.close_min) }}" style="width:64px" aria-label="{{ _("閉店") }}">
+<span class="lbl">{{ _("レジ台数") }}</span><input type="number" name="registers" value="{{ store.register_count }}" style="width:64px"><span class="lbl">{{ _("1台1時間の処理点数") }}</span><input type="number" name="throughput" value="{{ store.register_throughput }}" style="width:80px">
+<span class="lbl">{{ _("休憩の入れ方") }}</span><select name="break_mode"><option value="middle" {{ 'selected' if store.break_mode == 'middle' }}>{{ _("勤務の中間") }}</option><option value="avoid_peak" {{ 'selected' if store.break_mode == 'avoid_peak' }}>{{ _("ピークを避ける") }}</option></select>
+<button class="btn primary sm">{{ _("保存") }}</button>{% endcall %}
 {% elif tab == "rules" %}
-<table class="t" style="max-width:760px"><thead><tr><th>コード</th><th>ルール</th><th>有効</th><th>パラメータ</th><th></th></tr></thead><tbody>
+<div class="scroll" style="max-width:760px"><table class="t"><thead><tr><th>{{ _("コード") }}</th><th>{{ _("ルール") }}</th><th>{{ _("有効") }}</th><th>{{ _("パラメータ") }}</th><th></th></tr></thead><tbody>
 {% for r in rules %}{% set fid = "rf" ~ r.code %}<tr>
-<td>{{ r.code }}</td><td>{{ r.name }}</td><td><input form="{{ fid }}" type="checkbox" name="enabled" value="1" {{ 'checked' if r.enabled }} aria-label="{{ r.code }} 有効"></td><td><input form="{{ fid }}" type="number" name="param" value="{{ r.param if r.param is not none else '' }}" style="width:80px" aria-label="パラメータ"></td><td><button form="{{ fid }}" class="btn sm">保存</button></td></tr>{% endfor %}</tbody></table>
+<td>{{ r.code }}</td><td>{{ L(r.name) }}</td><td><input form="{{ fid }}" type="checkbox" name="enabled" value="1" {{ 'checked' if r.enabled }} aria-label="{{ _("{code} 有効", code=(r.code)) }}"></td><td><input form="{{ fid }}" type="number" name="param" value="{{ r.param if r.param is not none else '' }}" style="width:80px" aria-label="{{ _("パラメータ") }}"></td><td><button form="{{ fid }}" class="btn sm">{{ _("保存") }}</button></td></tr>{% endfor %}</tbody></table></div>
 {% for r in rules %}<form id="rf{{ r.code }}" method="post" action="/mgr/masters"><input type="hidden" name="tab" value="rules"><input type="hidden" name="action" value="rule"><input type="hidden" name="code" value="{{ r.code }}"></form>{% endfor %}
-<p class="muted">R01・R02 は分単位（480＝8時間）。有効なルールは自動作成で必ず守られます。</p>
+<p class="muted">{{ _("R01・R02 は分単位（480＝8時間）。有効なルールは自動作成で必ず守られます。") }}</p>
 {% elif tab == "org" %}
-<table class="t" style="max-width:760px"><thead><tr><th>区分</th><th>コード</th><th>名称</th><th>上位組織</th></tr></thead><tbody>
-{% for o in org %}<tr><td>{{ ['','ブロック','エリア','サブエリア','店舗'][o.level] }}</td><td>{{ o.code }}</td><td>{{ '　' * (o.level - 1) }}{{ o.name }}</td><td>{{ o.parent or '' }}</td></tr>{% endfor %}</tbody></table>
-{% if is_hq %}{% call f("org_move") %}<span class="muted">組織の付け替え：</span><select name="id" aria-label="移動する組織">{% for o in org if o.level > 1 %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}</select>→<select name="parent_id" aria-label="新しい上位組織">{% for o in org if o.level < 4 %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}</select><button class="btn sm primary">変更（兼務レベルを再計算）</button>{% endcall %}{% endif %}
+<div class="scroll" style="max-width:760px"><table class="t"><thead><tr><th>{{ _("区分") }}</th><th>{{ _("コード") }}</th><th>{{ _("名称") }}</th><th>{{ _("上位組織") }}</th></tr></thead><tbody>
+{% for o in org %}<tr><td>{{ ['',_('ブロック'),_('エリア'),_('サブエリア'),_('店舗')][o.level] }}</td><td>{{ o.code }}</td><td>{{ '　' * (o.level - 1) }}{{ o.name }}</td><td>{{ o.parent or '' }}</td></tr>{% endfor %}</tbody></table></div>
+{% if is_hq %}{% call f("org_move") %}<span class="muted">{{ _("組織の付け替え：") }}</span><select name="id" aria-label="{{ _("移動する組織") }}">{% for o in org if o.level > 1 %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}</select>→<select name="parent_id" aria-label="{{ _("新しい上位組織") }}">{% for o in org if o.level < 4 %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}</select><button class="btn sm primary">{{ _("変更（兼務レベルを再計算）") }}</button>{% endcall %}{% endif %}
 {% elif tab == "tenant" %}
-{% call f("tenant") %}<label><input type="checkbox" name="hide_others" value="1" {{ 'checked' if t.hide_others_requests }}> 確定前は他のスタッフの希望を見せない</label>
-<label><input type="checkbox" name="interval" value="1" {{ 'checked' if t.interval_rule }}> 勤務間インターバル（11時間）を守る</label>
-<label><input type="checkbox" name="maint" value="1" {{ 'checked' if t.maint_enabled }}> 夜間メンテナンス（{{ t.maint_start }}〜{{ t.maint_end }}）</label>
-<span class="lbl">接続元IP制限</span><input name="ip_allowlist" value="{{ t.ip_allowlist or '' }}" placeholder="203.0.113.0/24, …" style="width:260px" aria-label="接続元IP制限">
-<button class="btn primary sm">保存</button>{% endcall %}
-<p class="muted">IP制限はブラウザからの管理画面アクセスに適用されます。スタッフアプリからのアクセスは制限されません。</p>
+{% call f("tenant") %}<label><input type="checkbox" name="hide_others" value="1" {{ 'checked' if t.hide_others_requests }}> {{ _("確定前は他のスタッフの希望を見せない") }}</label>
+<label><input type="checkbox" name="interval" value="1" {{ 'checked' if t.interval_rule }}> {{ _("勤務間インターバル（11時間）を守る") }}</label>
+<label><input type="checkbox" name="maint" value="1" {{ 'checked' if t.maint_enabled }}> {{ _("夜間メンテナンス（{maint_start}〜{maint_end}）", maint_start=(t.maint_start), maint_end=(t.maint_end)) }}</label>
+<span class="lbl">{{ _("接続元IP制限") }}</span><input name="ip_allowlist" value="{{ t.ip_allowlist or '' }}" placeholder="203.0.113.0/24, …" style="width:260px" aria-label="{{ _("接続元IP制限") }}">
+<button class="btn primary sm">{{ _("保存") }}</button>{% endcall %}
+<p class="muted">{{ _("IP制限はブラウザからの管理画面アクセスに適用されます。スタッフアプリからのアクセスは制限されません。") }}</p>
 {% endif %}
 {% endblock %}

@@ -183,7 +183,7 @@ table.mg tr.excess.pending td i { display: none; }
 .emp-nm .i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--hairline-strong); color: var(--ink-3); font-size: 10px; display: inline-grid;
   place-items: center; cursor: pointer; font-weight: 700; flex: none; font-style: normal; }
 .emp-nm .w { color: var(--bad); }
-.emp-sub { font-size: 11px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.emp-sub { font-size: 11px; color: var(--ink-3); white-space: normal; overflow-wrap: anywhere; }
 .legend { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--ink-2); }
 .legend > span { white-space: nowrap; }
 .sw { display: inline-block; width: 12px; height: 12px; border: 1px solid var(--hairline-strong); border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
@@ -307,6 +307,8 @@ details.setup[open] > summary::after { content: "閉じる"; }
 .steps li.next { font-weight: 700; }
 
 /* radar */
+.employee-skills { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: start; }
+.radar { max-width: 100%; height: auto; }
 .radar text { font-size: 11px; fill: var(--ink-2); }
 
 /* ---------- login ---------- */
@@ -407,8 +409,26 @@ a.sp-hero { display: block; color: inherit; } a.sp-hero:hover { text-decoration:
   .brand { width: 48px; }
   .topbar .ctx, .topbar .user { display: none; }
   .topbar .help { padding: 3px 10px; }
+  .employee-skills { grid-template-columns: minmax(0, 1fr); }
   .rail { top: auto; bottom: 0; right: 0; width: auto; height: 60px; flex-direction: row; padding: 4px; border-right: 0; border-top: 1px solid var(--hairline);
     overflow-x: auto; overflow-y: hidden; }
   .rail a { min-width: 64px; min-height: 0; flex: none; }
   .main { margin-left: 0; padding: 12px 12px 84px; }
 }
+
+:root:lang(en), :root:lang(vi) {
+  font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans", Roboto, "Helvetica Neue", Arial,
+    "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+}
+:lang(en) .wordmark, :lang(vi) .wordmark { letter-spacing: .02em; }
+.lang-sw select { max-width: 9em; }
+.login-wrap { align-content: center; gap: 12px; }
+.login-wrap > .lang-sw { justify-self: center; }
+.sp-top .lang-sw select { max-width: 7.5em; min-height: 34px; padding: 0 4px; }
+:lang(en) .rail .lb, :lang(vi) .rail .lb { white-space: normal; text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
+@media (max-width: 760px) { .topbar .lang-sw select { max-width: 6.5em; } }
+:lang(en) .legend > span, :lang(vi) .legend > span { white-space: normal; }
+:lang(en) .btn, :lang(vi) .btn { white-space: normal; max-width: 100%; text-align: center; }
+:lang(en) table.t th, :lang(vi) table.t th { white-space: normal; }
+:lang(en) details.setup > summary::after, :lang(vi) details.setup > summary::after { content: attr(data-more); }
+:lang(en) details.setup[open] > summary::after, :lang(vi) details.setup[open] > summary::after { content: attr(data-less); }

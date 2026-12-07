@@ -1,32 +1,32 @@
 {% extends "mgr/_shell.html" %}
-{% block title %}レジ予実（予測と開設実績の比較）{% endblock %}
+{% block title %}{{ _("レジ予実（予測と開設実績の比較）") }}{% endblock %}
 {% block body %}
-<form class="filters" method="get"><span class="lbl">期間</span><input type="date" name="d_from" value="{{ d_from }}" aria-label="開始"> 〜 <input type="date" name="d_to" value="{{ d_to }}" aria-label="終了">
-<span class="lbl">要フォロー</span><input type="number" step="1" name="threshold" value="{{ threshold|round|int }}" style="width:50px" aria-label="要フォローの差">%以上<button class="btn sm">表示</button>
-<span class="muted">必要と予測したレジの稼働時間（台時）と、実際の開設台数を比べます。開設実績は「ファイル入出力」から取り込みます。</span></form>
-<table class="t" id="variance"><thead><tr><th>店舗</th><th>日数</th><th>予測（台時）</th><th>実績（台時）</th><th>差</th><th>1時間あたりの平均ずれ（台）</th><th></th></tr></thead><tbody>
+<form class="filters" method="get"><span class="lbl">{{ _("期間") }}</span><input type="date" name="d_from" value="{{ d_from }}" aria-label="{{ _("開始") }}"> 〜 <input type="date" name="d_to" value="{{ d_to }}" aria-label="{{ _("終了") }}">
+<span class="lbl">{{ _("要フォロー") }}</span><input type="number" step="1" name="threshold" value="{{ threshold|round|int }}" style="width:50px" aria-label="{{ _("要フォローの差") }}">{{ _("%以上") }}<button class="btn sm">{{ _("表示") }}</button>
+<span class="muted">{{ _("必要と予測したレジの稼働時間（台時）と、実際の開設台数を比べます。開設実績は「ファイル入出力」から取り込みます。") }}</span></form>
+<div class="scroll"><table class="t" id="variance"><thead><tr><th>{{ _("店舗") }}</th><th>{{ _("日数") }}</th><th>{{ _("予測（台時）") }}</th><th>{{ _("実績（台時）") }}</th><th>{{ _("差") }}</th><th>{{ _("1時間あたりの平均ずれ（台）") }}</th><th></th></tr></thead><tbody>
 {% for r in rows %}<tr><td><b>{{ r.store }}</b></td><td class="num">{{ r.days }}</td><td class="num">{{ r.pred_h }}</td><td class="num">{{ r.actual_h }}</td>
 <td class="num {{ 'neg' if r.flag }}">{{ '%+.1f'|format(r.dev_pct) if r.dev_pct is not none else '-' }}%</td><td class="num">{{ r.mae }}</td>
-<td>{% if r.flag %}<span class="pill warn">要フォロー</span>{% else %}<span class="pill ok">計画どおり</span>{% endif %}</td></tr>
-{% else %}<tr><td colspan="7" class="muted">開設実績がありません。</td></tr>{% endfor %}</tbody></table>
+<td>{% if r.flag %}<span class="pill warn">{{ _("要フォロー") }}</span>{% else %}<span class="pill ok">{{ _("計画どおり") }}</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">{{ _("開設実績がありません。") }}</td></tr>{% endfor %}</tbody></table></div>
 
-{% if mine %}<h2 class="sec">{{ store.name }}：時間帯別（1日平均の台数）</h2>
-<table class="t" id="varianceHours" style="max-width:900px"><thead><tr><th>時間帯</th><th>予測</th><th>実績</th><th>差</th><th></th></tr></thead><tbody>
+{% if mine %}<h2 class="sec">{{ _("{name}：時間帯別（1日平均の台数）", name=(store.name)) }}</h2>
+<div class="scroll" style="max-width:900px"><table class="t" id="varianceHours"><thead><tr><th>{{ _("時間帯") }}</th><th>{{ _("予測") }}</th><th>{{ _("実績") }}</th><th>{{ _("差") }}</th><th></th></tr></thead><tbody>
 {% set mx = (mine.hours|map(attribute="actual")|max) or 1 %}
 {% for h in mine.hours %}<tr><td>{{ h.hour }}:00</td><td class="num">{{ h.pred }}</td><td class="num">{{ h.actual }}</td><td class="num {{ 'neg' if (h.actual - h.pred)|abs >= 0.5 }}">{{ '%+.2f'|format(h.actual - h.pred) }}</td>
 <td style="width:260px"><div class="bar" style="height:8px"><i style="width:{{ (100 * h.pred / mx)|round }}%;background:var(--teal)"></i></div><div class="bar" style="height:8px;margin-top:2px"><i style="width:{{ (100 * h.actual / mx)|round }}%;background:#f39a2b"></i></div></td></tr>{% endfor %}
-</tbody></table>{% endif %}
+</tbody></table></div>{% endif %}
 
-<h2 class="sec">導入前後の比較（{{ store.name }}）</h2>
+<h2 class="sec">{{ _("導入前後の比較（{name}）", name=(store.name)) }}</h2>
 <form class="filters" method="get" id="beforeAfter"><input type="hidden" name="d_from" value="{{ d_from }}"><input type="hidden" name="d_to" value="{{ d_to }}">
-<span class="lbl">導入前</span><input type="date" name="a_from" value="{{ ba.before.from }}" aria-label="導入前の開始"> 〜 <input type="date" name="a_to" value="{{ ba.before.to }}" aria-label="導入前の終了">
-<span class="lbl">導入後</span><input type="date" name="b_from" value="{{ ba.after.from }}" aria-label="導入後の開始"> 〜 <input type="date" name="b_to" value="{{ ba.after.to }}" aria-label="導入後の終了"><button class="btn sm">比較</button>
-<span class="muted">フルセルフレジなどの設備を入れた前後で、レジの稼働がどう変わったかを見ます。</span></form>
+<span class="lbl">{{ _("導入前") }}</span><input type="date" name="a_from" value="{{ ba.before.from }}" aria-label="{{ _("導入前の開始") }}"> 〜 <input type="date" name="a_to" value="{{ ba.before.to }}" aria-label="{{ _("導入前の終了") }}">
+<span class="lbl">{{ _("導入後") }}</span><input type="date" name="b_from" value="{{ ba.after.from }}" aria-label="{{ _("導入後の開始") }}"> 〜 <input type="date" name="b_to" value="{{ ba.after.to }}" aria-label="{{ _("導入後の終了") }}"><button class="btn sm">{{ _("比較") }}</button>
+<span class="muted">{{ _("フルセルフレジなどの設備を入れた前後で、レジの稼働がどう変わったかを見ます。") }}</span></form>
 <div class="grid2" style="margin-bottom:10px">
-<div class="card"><h2>1日あたりのレジ稼働</h2><div class="bd"><div class="stat">{{ ba.before.lane_h_per_day or '-' }} → {{ ba.after.lane_h_per_day or '-' }}<small> 台時</small></div>
+<div class="card"><h2>{{ _("1日あたりのレジ稼働") }}</h2><div class="bd"><div class="stat">{{ ba.before.lane_h_per_day or '-' }} → {{ ba.after.lane_h_per_day or '-' }}<small> {{ _("台時") }}</small></div>
 {% if ba.lane_h_change_pct is not none %}<div class="{{ 'pos' if ba.lane_h_change_pct < 0 else 'neg' }}">{{ '%+.1f'|format(ba.lane_h_change_pct) }}%</div>{% endif %}</div></div>
-<div class="card"><h2>1台時あたりの買上点数</h2><div class="bd"><div class="stat">{{ ba.before.items_per_lane_h or '-' }} → {{ ba.after.items_per_lane_h or '-' }}<small> 点</small></div></div></div>
+<div class="card"><h2>{{ _("1台時あたりの買上点数") }}</h2><div class="bd"><div class="stat">{{ ba.before.items_per_lane_h or '-' }} → {{ ba.after.items_per_lane_h or '-' }}<small> {{ _("点") }}</small></div></div></div>
 </div>
-<table class="t" id="beforeAfterHours" style="max-width:700px"><thead><tr><th>時間帯</th><th>導入前（台）</th><th>導入後（台）</th></tr></thead><tbody>
+<table class="t" id="beforeAfterHours" style="max-width:700px"><thead><tr><th>{{ _("時間帯") }}</th><th>{{ _("導入前（台）") }}</th><th>{{ _("導入後（台）") }}</th></tr></thead><tbody>
 {% for h in ba.hours %}<tr><td>{{ h }}:00</td><td class="num">{{ ba.before.profile.get(h, '-') }}</td><td class="num">{{ ba.after.profile.get(h, '-') }}</td></tr>{% endfor %}</tbody></table>
 {% endblock %}

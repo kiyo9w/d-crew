@@ -290,7 +290,7 @@ def main(argv=None) -> int:
             page.click("form:has(input[name=power_min]) button.primary")
             page.goto(base + "/mgr/home")
             expect(page.locator("#tutorial")).to_contain_text("初期設定チュートリアル")
-            assert page.locator("header select").count() == 0  # HOME keeps its own switcher in the page
+            assert page.locator("header select[name=store_id], header select[name=dept_id]").count() == 0
             page.goto(base + f"/mgr/monthly?month={this_m}")
             page.select_option("header select[name=dept_id]", label="レジ")
             page.wait_for_load_state("networkidle")

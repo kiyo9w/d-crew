@@ -14,6 +14,7 @@ from . import auth, io_files
 from . import timeutil as T
 from .app import BASE_DOMAIN, templates
 from .db import all_, one
+from .i18n import tr
 from .domain import (SYMBOLS, ancestors, band, is_confirmed, leave_counts, month_shifts, person_hours, setup_progress,
                      queue_push, recompute_kenmu, required_counts_for_date, required_rows, rows_to_counts, skill_check,
                      store_employees)
@@ -52,7 +53,7 @@ def gate(request: Request) -> dict:
     if not u:
         raise Redirect(RedirectResponse("/?relogin=1" if request.state.session_expired else "/", status_code=302))
     if u["role"] not in ("creator", "hq"):
-        raise Redirect(HTMLResponse("権限がありません", status_code=403))
+        raise Redirect(HTMLResponse(tr("権限がありません"), status_code=403))
     con, t = request.state.con, request.state.tenant
     scope = u["scope_unit_id"]
     stores = [s for s in all_(con, "SELECT * FROM org_unit WHERE tenant_id=? AND level=4 ORDER BY code", t["id"])
@@ -142,7 +143,7 @@ async def set_context(request: Request):
     form = await request.form()
     sid = int(form.get("store_id") or c["store"]["id"])
     if sid not in [s["id"] for s in c["stores"]]:
-        return HTMLResponse("権限がありません", status_code=403)
+        return HTMLResponse(tr("権限がありません"), status_code=403)
     did = form.get("dept_id")
     dept = one(c["con"], "SELECT id FROM department WHERE id=? AND store_id=?", did, sid) if did else None
     if not dept:
@@ -256,7 +257,7 @@ async def api_cell(request: Request):
     other = one(con, "SELECT o.name FROM shift s JOIN org_unit o ON o.id=s.store_id WHERE s.employee_id=? AND s.date=? AND s.store_id<>? AND s.start_min IS NOT NULL",
                 eid, date, sid)
     if other and j.get("op") != "clear":
-        return JSONResponse({"ok": False, "error": f"{other['name']}で勤務予定があります"}, status_code=409)
+        return JSONResponse({"ok": False, "error": tr("{name}で勤務予定があります", name=other["name"])}, status_code=409)
     emp = one(con, "SELECT * FROM employee WHERE id=?", eid)
     if j.get("op") == "clear":
         con.execute("DELETE FROM shift WHERE employee_id=? AND date=? AND store_id=?", (eid, date, sid))
@@ -270,7 +271,7 @@ async def api_cell(request: Request):
     else:
         a, b = T.parse_hm(j.get("start")), T.parse_hm(j.get("end"))
         if a is None or b is None or b <= a:
-            return JSONResponse({"ok": False, "error": "時間が正しくありません"}, status_code=400)
+            return JSONResponse({"ok": False, "error": tr("時間が正しくありません")}, status_code=400)
         con.execute("""INSERT OR REPLACE INTO shift(store_id, dept_id, employee_id, date, start_min, end_min, break_min, source, locked)
                        VALUES (?,?,?,?,?,?,?, 'manual', 1)""", (sid, emp["dept_id"], eid, date, a, b, T.required_break(b - a)))
     pushed = 0
@@ -286,7 +287,8 @@ def api_leave(request: Request, employee_id: int, month: str):
     c, r = ctx_or_redirect(request)
     if r:
         return JSONResponse({}, status_code=401)
-    return {"rows": leave_counts(c["con"], employee_id, month, c["t"]["fiscal_start_month"])}
+    rows = leave_counts(c["con"], employee_id, month, c["t"]["fiscal_start_month"])
+    return {"rows": [{**row, "name_label": tr(row["name"])} for row in rows]}
 
 
 @router.get("/api/skillcheck")
@@ -297,6 +299,7 @@ def api_skillcheck(request: Request, month: str):
     sc = skill_check(c["con"], c["store"]["id"], month)
     for row in sc["rows"]:
         row["band"] = band(row["avg"])
+        row["category_label"], row["name_label"] = tr(row["category"]), tr(row["name"])
         for d in row["days"]:
             d["band"] = band(d["rate"])
     return sc
@@ -363,10 +366,10 @@ async def api_paint(request: Request):
     eid, date, a, b = int(j["employee_id"]), j["date"], int(j["start_min"]), int(j["end_min"])
     sh = one(con, "SELECT * FROM shift WHERE employee_id=? AND date=? AND store_id=?", eid, date, c["store"]["id"])
     if not sh or sh["start_min"] is None:
-        return JSONResponse({"ok": False, "error": "勤務がありません"}, status_code=400)
+        return JSONResponse({"ok": False, "error": tr("勤務がありません")}, status_code=400)
     a, b = max(a, sh["start_min"]), min(b, sh["end_min"])
     if b <= a:
-        return JSONResponse({"ok": False, "error": "範囲外です"}, status_code=400)
+        return JSONResponse({"ok": False, "error": tr("範囲外です")}, status_code=400)
     kind = "break" if j.get("task_id") == "break" else "task"
     task_id = None if kind == "break" else (int(j["task_id"]) if j.get("task_id") else None)
     if kind == "break":

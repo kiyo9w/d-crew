@@ -1,44 +1,44 @@
 {% extends "mgr/_shell.html" %}
-{% block title %}従業員情報{% endblock %}
-{% block sub %}<span style="font-size:16px;font-weight:700">👤 {{ e.name }}</span><span class="muted">{{ e.code }}・{{ home }}</span>{% endblock %}
+{% block title %}{{ _("従業員情報") }}{% endblock %}
+{% block sub %}<span style="font-size:16px;font-weight:700">👤 {{ e.name }}</span><span class="muted">{{ _("{code}・{home}", code=(e.code), home=(home)) }}</span>{% endblock %}
 {% block body %}
-{% set tabsdef = [("basic","基本情報"),("rules","働き方"),("tasks","担当作業"),("patterns","勤務可能シフト"),("skills","スキル情報"),("concurrent","兼任店舗"),("defaults","曜日別の基本"),("account","アカウント")] %}
+{% set tabsdef = [("basic",_("基本情報")),("rules",_("働き方")),("tasks",_("担当作業")),("patterns",_("勤務可能シフト")),("skills",_("スキル情報")),("concurrent",_("兼任店舗")),("defaults",_("曜日別の基本")),("account",_("アカウント"))] %}
 <div class="tabs">{% for k, l in tabsdef %}<a class="{{ 'on' if tab == k }}" href="?tab={{ k }}">{{ l }}</a>{% endfor %}</div>
-{% if msg %}<div class="flash">{{ msg }}</div>{% endif %}
+{% if msg %}<div class="flash">{{ L(msg) }}</div>{% endif %}
 <form method="post" class="card" style="max-width:980px"><input type="hidden" name="tab" value="{{ tab }}"><div class="bd">
 {% if tab == "basic" %}
-<div class="kv"><span class="k">氏名</span><input name="name" value="{{ e.name }}" required><span class="k">雇用区分</span><select name="emp_type">{% for x in ["正社員","契約社員","パート","アルバイト"] %}<option {{ 'selected' if x == e.emp_type }}>{{ x }}</option>{% endfor %}</select>
-<span class="k">役職</span><input name="position" value="{{ e.position }}"><span class="k">時給</span><input type="number" name="wage" value="{{ e.wage }}"><span class="k">生年月日</span><input type="date" name="birthdate" value="{{ e.birthdate or '' }}"></div>
+<div class="kv"><span class="k">{{ _("氏名") }}</span><input name="name" value="{{ e.name }}" required><span class="k">{{ _("雇用区分") }}</span><select name="emp_type">{% for x in ["正社員","契約社員","パート","アルバイト"] %}<option value="{{ x }}" {{ 'selected' if x == e.emp_type }}>{{ L(x) }}</option>{% endfor %}</select>
+<span class="k">{{ _("役職") }}</span><input name="position" value="{{ e.position }}"><span class="k">{{ _("時給") }}</span><input type="number" name="wage" value="{{ e.wage }}"><span class="k">{{ _("生年月日") }}</span><input type="date" name="birthdate" value="{{ e.birthdate or '' }}"></div>
 {% elif tab == "rules" %}
-<div class="kv"><span class="k">月間最小時間</span><input type="number" name="min_hours" value="{{ e.min_hours }}"><span class="k">月間最大時間</span><input type="number" name="max_hours" value="{{ e.max_hours }}">
-<span class="k">公休日数</span><input type="number" name="days_off" value="{{ e.days_off }}"><span class="k">最大連続勤務</span><input type="number" name="max_consecutive" value="{{ e.max_consecutive }}">
-<span class="k">勤務可能時間</span><span><input name="win_start" value="{{ fmt(e.win_start) }}" style="width:70px">〜<input name="win_end" value="{{ fmt(e.win_end) }}" style="width:70px"> <span class="muted">24時以降は 25:00 のように入力</span></span></div>
+<div class="kv"><span class="k">{{ _("月間最小時間") }}</span><input type="number" name="min_hours" value="{{ e.min_hours }}"><span class="k">{{ _("月間最大時間") }}</span><input type="number" name="max_hours" value="{{ e.max_hours }}">
+<span class="k">{{ _("公休日数") }}</span><input type="number" name="days_off" value="{{ e.days_off }}"><span class="k">{{ _("最大連続勤務") }}</span><input type="number" name="max_consecutive" value="{{ e.max_consecutive }}">
+<span class="k">{{ _("勤務可能時間") }}</span><span><input name="win_start" value="{{ fmt(e.win_start) }}" style="width:70px">〜<input name="win_end" value="{{ fmt(e.win_end) }}" style="width:70px"> <span class="muted">{{ _("24時以降は 25:00 のように入力") }}</span></span></div>
 {% elif tab in ("tasks", "patterns") %}
-<p class="muted">◎ 優先して割り当てる　○ 割り当てる　△ 不足時のみ　空欄 自動では割り当てない　× 割り当てない</p>
-<table class="t" style="max-width:640px"><thead><tr><th>{{ '作業' if tab == 'tasks' else 'シフト' }}</th>{% for s in symbols %}<th>{{ s or '空欄' }}</th>{% endfor %}</tr></thead><tbody>
-{% if tab == "tasks" %}{% for t in tasks %}<tr><td><span class="blk" style="background:{{ t.color }}">{{ t.name }}</span></td>{% for s in symbols %}<td style="text-align:center"><input type="radio" name="t{{ t.id }}" value="{{ s }}" {{ 'checked' if tp.get(t.id, '') == s }} aria-label="{{ t.name }} {{ s or '空欄' }}"></td>{% endfor %}</tr>{% endfor %}
-{% else %}{% for p in pats %}<tr><td><b>{{ p.code }}</b> {{ p.name }} <span class="muted">{{ fmt(p.start_min) }}〜{{ fmt(p.end_min) }}</span></td>{% for s in symbols %}<td style="text-align:center"><input type="radio" name="p{{ p.id }}" value="{{ s }}" {{ 'checked' if pp.get(p.id, '') == s }} aria-label="{{ p.code }} {{ s or '空欄' }}"></td>{% endfor %}</tr>{% endfor %}{% endif %}
+<p class="muted">{{ _("◎ 優先して割り当てる　○ 割り当てる　△ 不足時のみ　空欄 自動では割り当てない　× 割り当てない") }}</p>
+<table class="t" style="max-width:640px"><thead><tr><th>{{ _('作業') if tab == 'tasks' else _('シフト') }}</th>{% for s in symbols %}<th>{{ s or _('空欄') }}</th>{% endfor %}</tr></thead><tbody>
+{% if tab == "tasks" %}{% for t in tasks %}<tr><td><span class="blk" style="background:{{ t.color }}">{{ L(t.name) }}</span></td>{% for s in symbols %}<td style="text-align:center"><input type="radio" name="t{{ t.id }}" value="{{ s }}" {{ 'checked' if tp.get(t.id, '') == s }} aria-label="{{ L(t.name) }} {{ s or _('空欄') }}"></td>{% endfor %}</tr>{% endfor %}
+{% else %}{% for p in pats %}<tr><td><b>{{ p.code }}</b> {{ L(p.name) }} <span class="muted">{{ fmt(p.start_min) }}〜{{ fmt(p.end_min) }}</span></td>{% for s in symbols %}<td style="text-align:center"><input type="radio" name="p{{ p.id }}" value="{{ s }}" {{ 'checked' if pp.get(p.id, '') == s }} aria-label="{{ p.code }} {{ s or _('空欄') }}"></td>{% endfor %}</tr>{% endfor %}{% endif %}
 </tbody></table>
 {% elif tab == "skills" %}
-<div style="display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start">
-<div id="radar" data-labels='{{ skills|map(attribute="name")|list|tojson }}' data-values='{{ skills|map(attribute="level")|list|tojson }}'></div>
-<table class="t"><thead><tr><th>分類</th><th>スキル</th><th>レベル（0〜5）</th></tr></thead><tbody>
-{% for k in skills %}<tr><td>{{ k.category }}</td><td>{{ k.name }}</td><td><input type="number" min="0" max="5" name="k{{ k.id }}" value="{{ k.level }}" style="width:64px" aria-label="{{ k.name }}"></td></tr>{% endfor %}</tbody></table></div>
+<div class="employee-skills">
+<div id="radar" data-labels='{{ skills|map(attribute="name")|map("L")|map("string")|list|tojson }}' data-values='{{ skills|map(attribute="level")|list|tojson }}'></div>
+<table class="t"><thead><tr><th>{{ _("分類") }}</th><th>{{ _("スキル") }}</th><th>{{ _("レベル（0〜5）") }}</th></tr></thead><tbody>
+{% for k in skills %}<tr><td>{{ L(k.category) }}</td><td>{{ L(k.name) }}</td><td><input type="number" min="0" max="5" name="k{{ k.id }}" value="{{ k.level }}" style="width:64px" aria-label="{{ L(k.name) }}"></td></tr>{% endfor %}</tbody></table></div>
 {% elif tab == "concurrent" %}
-<p class="muted">兼任店舗に登録すると、その店舗の月間シフト表にも表示され、自動作成の対象になります。兼務レベル：1 同サブエリア・2 同エリア・3 同ブロック・4 ブロック外。</p>
-<table class="t" style="max-width:600px"><thead><tr><th>店舗</th><th>兼務レベル</th><th></th></tr></thead><tbody>
-{% for c in conc %}<tr><td>{{ c.name }}</td><td class="num">{{ c.kenmu_level }}</td><td><button class="btn sm danger" name="remove" value="{{ c.store_id }}">外す</button></td></tr>{% else %}<tr><td colspan="3" class="muted">兼任店舗はありません。</td></tr>{% endfor %}</tbody></table>
-<div class="filters" style="margin-top:8px"><select name="add" aria-label="追加する店舗"><option value="">店舗を選択</option>{% for s in allstores %}<option value="{{ s.id }}">{{ s.code }} {{ s.name }}</option>{% endfor %}</select></div>
+<p class="muted">{{ _("兼任店舗に登録すると、その店舗の月間シフト表にも表示され、自動作成の対象になります。兼務レベル：1 同サブエリア・2 同エリア・3 同ブロック・4 ブロック外。") }}</p>
+<table class="t" style="max-width:600px"><thead><tr><th>{{ _("店舗") }}</th><th>{{ _("兼務レベル") }}</th><th></th></tr></thead><tbody>
+{% for c in conc %}<tr><td>{{ c.name }}</td><td class="num">{{ c.kenmu_level }}</td><td><button class="btn sm danger" name="remove" value="{{ c.store_id }}">{{ _("外す") }}</button></td></tr>{% else %}<tr><td colspan="3" class="muted">{{ _("兼任店舗はありません。") }}</td></tr>{% endfor %}</tbody></table>
+<div class="filters" style="margin-top:8px"><select name="add" aria-label="{{ _("追加する店舗") }}"><option value="">{{ _("店舗を選択") }}</option>{% for s in allstores %}<option value="{{ s.id }}">{{ s.code }} {{ s.name }}</option>{% endfor %}</select></div>
 {% elif tab == "defaults" %}
-<p class="muted">スタッフのシフト希望画面に、曜日ごとの初期値として入力されます。</p>
-<table class="t" style="max-width:560px"><thead><tr><th>曜日</th><th>区分</th><th>時間</th></tr></thead><tbody>
-{% for wd in range(7) %}{% set x = wdd.get(wd) %}<tr><td>{{ wd_ja[wd] }}</td><td><select name="kind{{ wd }}" aria-label="{{ wd_ja[wd] }}曜の区分"><option value="work" {{ 'selected' if x and x.kind == 'work' }}>出勤</option><option value="off" {{ 'selected' if not x or x.kind != 'work' }}>休み</option></select></td>
-<td><input name="s{{ wd }}" value="{{ fmt(x.start_min) if x else '' }}" style="width:64px" aria-label="開始">〜<input name="e{{ wd }}" value="{{ fmt(x.end_min) if x else '' }}" style="width:64px" aria-label="終了"></td></tr>{% endfor %}</tbody></table>
+<p class="muted">{{ _("スタッフのシフト希望画面に、曜日ごとの初期値として入力されます。") }}</p>
+<table class="t" style="max-width:560px"><thead><tr><th>{{ _("曜日") }}</th><th>{{ _("区分") }}</th><th>{{ _("時間") }}</th></tr></thead><tbody>
+{% for wd in range(7) %}{% set x = wdd.get(wd) %}<tr><td>{{ wd_ja[wd] }}</td><td><select name="kind{{ wd }}" aria-label="{{ _("{wd_ja}曜の区分", wd_ja=(wd_ja[wd])) }}"><option value="work" {{ 'selected' if x and x.kind == 'work' }}>{{ _("出勤") }}</option><option value="off" {{ 'selected' if not x or x.kind != 'work' }}>{{ _("休み") }}</option></select></td>
+<td><input name="s{{ wd }}" value="{{ fmt(x.start_min) if x else '' }}" style="width:64px" aria-label="{{ _("開始") }}">〜<input name="e{{ wd }}" value="{{ fmt(x.end_min) if x else '' }}" style="width:64px" aria-label="{{ _("終了") }}"></td></tr>{% endfor %}</tbody></table>
 {% elif tab == "account" %}
-<div class="kv"><span class="k">ログインID</span><span>{{ login or '（未発行）' }}</span><span class="k">新しいパスワード</span><input type="password" name="new_password" minlength="8" autocomplete="new-password" {{ 'disabled' if not login }}></div>
-<p class="muted">パスワードを忘れたスタッフには、ここで新しいパスワードを設定して伝えてください。</p>
+<div class="kv"><span class="k">{{ _("ログインID") }}</span><span>{{ login or _('（未発行）') }}</span><span class="k">{{ _("新しいパスワード") }}</span><input type="password" name="new_password" minlength="8" autocomplete="new-password" {{ 'disabled' if not login }}></div>
+<p class="muted">{{ _("パスワードを忘れたスタッフには、ここで新しいパスワードを設定して伝えてください。") }}</p>
 {% endif %}
-<div style="margin-top:12px;text-align:right"><a class="btn" href="/mgr/employees">一覧へ戻る</a> <button class="btn primary" type="submit">保存</button></div>
+<div style="margin-top:12px;text-align:right"><a class="btn" href="/mgr/employees">{{ _("一覧へ戻る") }}</a> <button class="btn primary" type="submit">{{ _("保存") }}</button></div>
 </div></form>
 {% endblock %}
 {% block script %}{% if tab == "skills" %}<script>const r=document.getElementById("radar");RShift.radar(r,JSON.parse(r.dataset.labels),JSON.parse(r.dataset.values),5);</script>{% endif %}{% endblock %}

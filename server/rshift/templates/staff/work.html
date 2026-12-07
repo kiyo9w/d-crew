@@ -1,10 +1,10 @@
 {% extends "staff/_layout.html" %}{% set active = "work" %}
-{% block title %}作業スケジュール{% endblock %}
+{% block title %}{{ _("作業スケジュール") }}{% endblock %}
 {% block body %}
-<div class="sp-month"><a class="btn sm" href="?date={{ prev }}">‹</a><b>{{ date.month }}月{{ date.day }}日（{{ wd_ja[date.weekday()] }}）</b><a class="btn sm" href="?date={{ next }}">›</a></div>
-{% if not shift %}<div class="sp-card"><p>この日の確定シフトはありません。</p></div>
-{% else %}<div class="sp-card"><h3>{{ fmt(shift.start_min) }}〜{{ fmt(shift.end_min) }}</h3>
-{% for a in rows %}<div class="sp-row"><span class="sp-date" style="width:128px;white-space:nowrap">{{ fmt(a.start_min) }}〜{{ fmt(a.end_min) }}</span>
-{% if a.kind == "break" %}<span class="blk" style="background:#9aa5a9">休憩</span>{% else %}<span class="blk" style="background:{{ a.color or '#7d8b91' }}">{{ a.task or "未割当" }}</span>{% if a.lane %} <span class="muted">{{ a.lane }}番</span>{% endif %}{% endif %}</div>
-{% else %}<p class="muted">作業の割り当てはまだありません。</p>{% endfor %}</div>{% endif %}
+<div class="sp-month"><a class="btn sm" href="?date={{ prev }}">‹</a><b>{{ _("{month}月{day}日（{wd_ja}）", month=(date.month), day=(date.day), wd_ja=(wd_ja[date.weekday()])) }}</b><a class="btn sm" href="?date={{ next }}">›</a></div>
+{% if not shift or shift.start_min is none %}<div class="sp-card"><p>{{ _("この日の確定シフトはありません。") }}</p></div>
+{% else %}<div class="sp-card"><h3>{{ display_time(shift.start_min) }}〜{{ display_time(shift.end_min) }}</h3>
+{% for a in rows %}<div class="sp-row"><span class="sp-date" style="width:128px;white-space:nowrap">{{ display_time(a.start_min) }}〜{{ display_time(a.end_min) }}</span>
+{% if a.kind == "break" %}<span class="blk" style="background:#9aa5a9">{{ _("休憩") }}</span>{% else %}<span class="blk" style="background:{{ a.color or '#7d8b91' }}">{{ L(a.task) if a.task else _("未割当") }}</span>{% if a.lane %} <span class="muted">{{ _("{lane}番", lane=(a.lane)) }}</span>{% endif %}{% endif %}</div>
+{% else %}<p class="muted">{{ _("作業の割り当てはまだありません。") }}</p>{% endfor %}</div>{% endif %}
 {% endblock %}

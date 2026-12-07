@@ -1,30 +1,30 @@
 {% extends "mgr/_shell.html" %}
-{% block title %}必要人時の定義（タイムライン）{% endblock %}
+{% block title %}{{ _("必要人時の定義（タイムライン）") }}{% endblock %}
 {% block body %}
-{% set wlabel = {"mon":"月","tue":"火","wed":"水","thu":"木","fri":"金","sat":"土","sun":"日","event":"イベント日","busy":"繁忙日","quiet":"閑散日"} %}
-{% set special = mode in ('event', 'busy', 'quiet') %}<div class="tabs"><a class="{{ 'on' if not special }}" href="?mode=weekday&day_type={{ 'mon' if special else day_type }}&task_id={{ task_id }}">曜日</a>{% for k in ['event', 'busy', 'quiet'] %}<a class="{{ 'on' if mode == k }}" href="?mode={{ k }}&task_id={{ task_id }}">{{ wlabel[k] }}</a>{% endfor %}</div>
+{% set wlabel = {"mon":_("月"),"tue":_("火"),"wed":_("水"),"thu":_("木"),"fri":_("金"),"sat":_("土"),"sun":_("日"),"event":_("イベント日"),"busy":_("繁忙日"),"quiet":_("閑散日")} %}
+{% set special = mode in ('event', 'busy', 'quiet') %}<div class="tabs"><a class="{{ 'on' if not special }}" href="?mode=weekday&day_type={{ 'mon' if special else day_type }}&task_id={{ task_id }}">{{ _("曜日") }}</a>{% for k in ['event', 'busy', 'quiet'] %}<a class="{{ 'on' if mode == k }}" href="?mode={{ k }}&task_id={{ task_id }}">{{ wlabel[k] }}</a>{% endfor %}</div>
 <div class="filters">
   {% if not special %}<div class="seg">{% for w in weekdays %}<a class="{{ 'on' if w == day_type }}" href="?mode=weekday&day_type={{ w }}&task_id={{ task_id }}">{{ wlabel[w] }}</a>{% endfor %}</div>{% endif %}
-  <span class="lbl">店舗</span><b>{{ store.name }}</b><span class="lbl">部門</span><b>{{ dept.name }}</b>
-  <span class="lbl">作業</span><select onchange="location.href='?mode={{ mode }}&day_type={{ day_type }}&task_id='+this.value" aria-label="作業">
-    <option value="0">全体（作業を問わない人数）</option>{% for t in tasks %}<option value="{{ t.id }}" {{ 'selected' if t.id == task_id }}>{{ t.name }}</option>{% endfor %}</select>
-  <span class="muted">人時計</span><b style="font-size:18px" id="phTotal">{{ total }}</b>
+  <span class="lbl">{{ _("店舗") }}</span><b>{{ store.name }}</b><span class="lbl">{{ _("部門") }}</span><b>{{ L(dept.name) }}</b>
+  <span class="lbl">{{ _("作業") }}</span><select onchange="location.href='?mode={{ mode }}&day_type={{ day_type }}&task_id='+this.value" aria-label="{{ _("作業") }}">
+    <option value="0">{{ _("全体（作業を問わない人数）") }}</option>{% for t in tasks %}<option value="{{ t.id }}" {{ 'selected' if t.id == task_id }}>{{ L(t.name) }}</option>{% endfor %}</select>
+  <span class="muted">{{ _("人時計") }}</span><b style="font-size:18px" id="phTotal">{{ total }}</b>
 </div>
 <div class="scroll" style="max-height:calc(100vh - 290px)">
 <table class="tl" id="reqTable">
-<thead><tr><th class="nm">作業時間</th>{% for sl in range(s0, s1) %}{% if sl % 4 == 0 %}<th class="hr" colspan="{{ [4, s1 - sl]|min }}">{{ sl // 4 }}時</th>{% elif loop.first %}<th colspan="{{ 4 - sl % 4 }}"></th>{% endif %}{% endfor %}</tr>
-<tr class="need" id="needRow"><td class="nm"><b>必要人数</b></td>{% for c in counts %}<td class="s {{ 'h' if (s0 + loop.index0) % 4 == 0 }}">{{ c or '' }}</td>{% endfor %}</tr></thead>
+<thead><tr><th class="nm">{{ _("作業時間") }}</th>{% for sl in range(s0, s1) %}{% if sl % 4 == 0 %}<th class="hr" colspan="{{ [4, s1 - sl]|min }}">{{ _("{x}時", x=(sl // 4)) }}</th>{% elif loop.first %}<th colspan="{{ 4 - sl % 4 }}"></th>{% endif %}{% endfor %}</tr>
+<tr class="need" id="needRow"><td class="nm"><b>{{ _("必要人数") }}</b></td>{% for c in counts %}<td class="s {{ 'h' if (s0 + loop.index0) % 4 == 0 }}">{{ c or '' }}</td>{% endfor %}</tr></thead>
 <tbody id="reqRows">
-{% for r in rows %}<tr data-row><td class="nm"><input name="s" value="{{ fmt(r.start_min) }}" style="width:52px" aria-label="開始">〜<input name="e" value="{{ fmt(r.end_min) }}" style="width:52px" aria-label="終了"> <span class="len muted"></span> <button type="button" class="btn sm danger del" aria-label="行を削除">×</button></td>
+{% for r in rows %}<tr data-row><td class="nm"><input name="s" value="{{ fmt(r.start_min) }}" style="width:52px" aria-label="{{ _("開始") }}">〜<input name="e" value="{{ fmt(r.end_min) }}" style="width:52px" aria-label="{{ _("終了") }}"> <span class="len muted"></span> <button type="button" class="btn sm danger del" aria-label="{{ _("行を削除") }}">×</button></td>
 {% for sl in range(s0, s1) %}<td class="s {{ 'h' if sl % 4 == 0 }}" data-m="{{ sl * 15 }}"></td>{% endfor %}</tr>{% endfor %}
 </tbody></table></div>
-<template id="rowTpl"><tr data-row><td class="nm"><input name="s" style="width:52px" aria-label="開始">〜<input name="e" style="width:52px" aria-label="終了"> <span class="len muted"></span> <button type="button" class="btn sm danger del" aria-label="行を削除">×</button></td>
+<template id="rowTpl"><tr data-row><td class="nm"><input name="s" style="width:52px" aria-label="{{ _("開始") }}">〜<input name="e" style="width:52px" aria-label="{{ _("終了") }}"> <span class="len muted"></span> <button type="button" class="btn sm danger del" aria-label="{{ _("行を削除") }}">×</button></td>
 {% for sl in range(s0, s1) %}<td class="s {{ 'h' if sl % 4 == 0 }}" data-m="{{ sl * 15 }}"></td>{% endfor %}</tr></template>
 <div class="filters" style="margin-top:10px">
-  <button type="button" class="btn" id="addRow">＋ 行を追加</button>
-  {% if not special %}<span class="muted">表示中の設定を他の日にコピー：</span>{% for w in weekdays if w != day_type %}<label><input type="checkbox" name="copy" value="{{ w }}"> {{ wlabel[w] }}</label>{% endfor %}{% endif %}
-  <button type="button" class="btn primary" id="saveRows">保存</button><span id="reqMsg" class="muted"></span>
+  <button type="button" class="btn" id="addRow">{{ _("＋ 行を追加") }}</button>
+  {% if not special %}<span class="muted">{{ _("表示中の設定を他の日にコピー：") }}</span>{% for w in weekdays if w != day_type %}<label><input type="checkbox" name="copy" value="{{ w }}"> {{ wlabel[w] }}</label>{% endfor %}{% endif %}
+  <button type="button" class="btn primary" id="saveRows">{{ _("保存") }}</button><span id="reqMsg" class="muted"></span>
 </div>
-<p class="muted">1行が1人分の勤務枠です。行のタイムラインをドラッグすると時間を設定できます。各時間帯の必要人数＝その時間帯を含む行の数です。</p>
+<p class="muted">{{ _("1行が1人分の勤務枠です。行のタイムラインをドラッグすると時間を設定できます。各時間帯の必要人数＝その時間帯を含む行の数です。") }}</p>
 {% endblock %}
 {% block script %}<script>RShift.required({ s0: {{ s0 }}, s1: {{ s1 }}, dayType: "{{ day_type }}", taskId: {{ task_id or 'null' }} });</script>{% endblock %}

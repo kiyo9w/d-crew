@@ -1,13 +1,15 @@
-# R-Shift (アールシフト) — teardown and clean-room rebuild (R-Shift)
+# D-Crew
 
-Enterprise retail shift-optimization SaaS by OM Network. After mining every public source (APK, brochure, 99 releases, 378 images, full site, reviews, 2016 video), public evidence supports a faithful replica of **≈39 %** (headroom ≈41 %) and describes **≈58 %** of what the product does. The rest runs server-side behind per-tenant hosts.
+Retail workforce optimization for multi-store supermarkets: when, where and how many staff to deploy against sales and workload. The working product is a clean-room reconstruction of R-Shift (アールシフト, OM Network), built from public evidence only.
+
+Public evidence supports a faithful replica of **≈39 %** and describes **≈58 %** of what R-Shift does. The rest runs server-side behind per-tenant hosts.
 
 - Start here: [`docs/00-feasibility.md`](docs/00-feasibility.md)
 - Planes: [staff app](docs/01-staff-app.md) · [manager](docs/02-manager-plane.md) · [engine](docs/03-engine.md) · [integrations & infra](docs/04-integrations-infra.md) · [corpus](docs/05-public-corpus.md)
 - Evidence: [`docs/EVIDENCE-LEDGER.md`](docs/EVIDENCE-LEDGER.md), [`evidence/`](evidence/)
 - Raw HTML, release pages, images, brochure and APKs: `artifacts/` (gitignored)
 
-## R-Shift — the Goal C rebuild
+## The rebuild
 
 A clean-room reconstruction written from [`docs/SPEC.md`](docs/SPEC.md) and verified against [`docs/PARITY-CHECKLIST.md`](docs/PARITY-CHECKLIST.md). It reproduces the behavior the public evidence shows, under its own name, mark and palette. No vendor code, assets or text.
 
@@ -38,3 +40,19 @@ scripts/verify.sh 1
 Runs pytest (planes E/D/O/S), seeds a fresh server, replays the app handshake over HTTP, walks the UI in Chromium and greps for vendor names. Reports and screenshots land in `evidence/verify/run-1/`. `scripts/tick_parity.py` then ticks [`docs/PARITY-CHECKLIST.md`](docs/PARITY-CHECKLIST.md) from runs 1 and 2.
 
 **Status:** two consecutive runs at commit `33b6b3f` (2026-12-05, after the engine push built the homepage feature block: industry settings, weather-linked forecast and 予実 reports) passed every item (59 must-have + 1 should-have): pytest 73/73, UI walk 16/16. Traceability: 29.7 % of the real product out of a 38.9 % public ceiling (76 %), engines 32/32. Parity here means parity with the public evidence: about 39 % of the real product is publicly knowable well enough to replicate (see [`docs/00-feasibility.md`](docs/00-feasibility.md)). Server-side internals such as the vendor's exact objective weights stay our own design.
+
+## Product direction
+
+D-Crew covers four areas in one weekly cycle: sales forecast → required hours → automatic shifts → substitute matching → productivity review → next plan.
+
+- **Shift management:** requested days off, working conditions, automatic shift creation
+- **Staffing adjustments:** sudden absences, substitutes, cross-store support
+- **Labor management:** hours, leave, compliance alerts
+- **Productivity analytics:** 人時売上, 人時粗利, plan vs. actual
+
+The roadmap runs shift platform → labor management and staffing optimization → productivity analytics → AI-driven store optimization.
+
+- [Original concept memo](docs/proposal/労務管理を考える.md)
+- [Strategy review](docs/strategy/strategy-review.md)
+- [Flow map](docs/flow-map/README.md)
+- [All docs](docs/README.md)

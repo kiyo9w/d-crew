@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flow Atlas</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="bar">
+    <select id="map-picker" aria-label="Chọn sơ đồ"></select>
+    <h1 id="map-title"></h1>
+    <nav class="bar-actions">
+      <button id="fit" type="button">Toàn cảnh</button>
+      <button id="tour-start" class="primary" type="button">Học từ đầu</button>
+    </nav>
+  </header>
+
+  <main class="stage">
+    <svg id="canvas" aria-label="Sơ đồ"><g id="world"><g id="layer"></g><g id="marks"></g></g></svg>
+    <div id="legend" class="legend" hidden></div>
+    <p class="hint">Kéo để di chuyển, cuộn để phóng to. Bấm vào bất kỳ ô nào để đọc giải thích.</p>
+  </main>
+
+  <aside class="drawer" aria-live="polite">
+    <div id="tour-bar" class="tour-bar" hidden>
+      <button id="tour-prev" type="button">Trước</button>
+      <span id="tour-pos"></span>
+      <button id="tour-next" class="primary" type="button">Tiếp</button>
+    </div>
+    <article id="note"></article>
+  </aside>
+
+  <script src="render.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

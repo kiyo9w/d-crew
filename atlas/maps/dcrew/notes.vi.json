@@ -1,0 +1,603 @@
+{
+  "intro": "D-Crew là hệ thống xếp ca cho chuỗi siêu thị. Cả sơ đồ chỉ kể một chuyện: **một vòng lặp mỗi tuần**, chạy riêng cho từng cửa hàng và từng bộ phận.\n\nLên kế hoạch giờ công, xếp ca, vá ca khi có người nghỉ, rồi đối chiếu kết quả để tuần sau tính lại cho chuẩn. Giống một con AI agent: lập kế hoạch, làm, gặp lỗi thì tự vá, xong thì tự chấm điểm.\n\nBấm vào bất kỳ ô nào để đọc giải thích. Bấm \"Học từ đầu\" để đi theo thứ tự, hoặc chọn màu ở góc dưới để chỉ xem một bước.",
+  "legend": [
+    {
+      "color": "green",
+      "label": "1. Lên kế hoạch"
+    },
+    {
+      "color": "yellow",
+      "label": "2. Xếp ca"
+    },
+    {
+      "color": "blue",
+      "label": "3. Vá ca"
+    },
+    {
+      "color": "purple",
+      "label": "4. Kiểm kết quả"
+    },
+    {
+      "color": "red",
+      "label": "Câu hỏi còn mở"
+    }
+  ],
+  "tour": [
+    "sys",
+    "c_plan",
+    "c_ext_cap",
+    "c_q",
+    "stp",
+    "sp_req",
+    "sp_q",
+    "sp_exf",
+    "sp_cmp",
+    "shf",
+    "sh_gen",
+    "sh_rfh",
+    "sh_chief",
+    "adj",
+    "aj_find",
+    "aj_cfh",
+    "aj_ok",
+    "aj_no",
+    "ana",
+    "an_pva",
+    "an_k1",
+    "an_trk",
+    "c_app",
+    "rol",
+    "rl_who"
+  ],
+  "notes": {
+    "atlas_title": {
+      "title": "Bản đồ kiến trúc D-Crew",
+      "body": "Toàn bộ sơ đồ gói trong sáu bảng: bảng giữa là vòng lặp, bốn bảng xung quanh là bốn bước của vòng, bảng cuối là lộ trình triển khai.\n\nĐọc theo chiều kim đồng hồ là đúng thứ tự vòng lặp.",
+      "see": [
+        "sys",
+        "rol"
+      ]
+    },
+    "leg_*": {
+      "title": "Bảng chú thích",
+      "body": "Màu chỉ mang **một** nghĩa duy nhất: ô đó thuộc bước nào của vòng lặp. Xanh lá là Lên kế hoạch, vàng là Xếp ca, xanh dương là Vá ca, tím là Kiểm kết quả.\n\nViền màu mà không tô nền nghĩa là \"cái này đến từ bảng của bước đó\". Viền nét đứt không màu là hệ thống có sẵn, chỉ nối vào chứ không làm lại. Đỏ là câu hỏi chưa ai trả lời. Viên `P1` đến `P4` cho biết tính năng ra đời ở giai đoạn nào.\n\nMẹo: bấm vào màu ở góc dưới trái để tắt hết phần còn lại.",
+      "see": [
+        "rol"
+      ]
+    },
+    "sys": {
+      "title": "Vòng lặp hằng tuần",
+      "body": "Đây là bảng gốc, đọc cái này trước. Bốn ô màu xếp vòng tròn theo chiều kim đồng hồ: **Lên kế hoạch, Xếp ca, Vá ca, Kiểm kết quả**, rồi kết quả lại quay về Lên kế hoạch của tuần sau.\n\nCột trái là ba hệ thống khách đã có sẵn, nhả dữ liệu vào vòng. Bên phải là app điện thoại cho nhân viên bán thời gian, kênh duy nhất để họ nói chuyện với hệ thống.\n\nNói kiểu vibe coding: viết spec, cho AI code, test fail thì sửa, chạy xong xem metrics rồi viết spec tốt hơn. D-Crew làm đúng vậy với ca làm việc.",
+      "see": [
+        "stp",
+        "shf",
+        "adj",
+        "ana"
+      ]
+    },
+    "c_ring": {
+      "title": "Mỗi tuần, cho từng cửa hàng và bộ phận",
+      "body": "Vòng lặp không chạy một lần cho cả chuỗi. Nó chạy riêng cho **từng cửa hàng, từng bộ phận**, mỗi tuần một lần. Bộ phận đồ ăn chín ở cửa hàng A có vòng riêng, không dính tới quầy cá ở cửa hàng B."
+    },
+    "c_plan": {
+      "title": "1. Lên kế hoạch",
+      "body": "Dự báo doanh số, rồi tính ra mỗi bộ phận cần **bao nhiêu giờ công** (必要人時). Con số này là đầu vào cho bước Xếp ca.\n\nNếu ví với AI agent thì đây là bước lập plan: chưa làm gì cả, chỉ chốt \"cần bao nhiêu sức\".",
+      "see": [
+        "stp"
+      ]
+    },
+    "c_shf": {
+      "title": "2. Xếp ca",
+      "body": "Máy tự xếp ca từ ba thứ: giờ công cần, nguyện vọng của nhân viên (ngày nghỉ, giờ rảnh) và kỹ năng, cộng thêm luật lao động. Quản lý chỉ việc chỉnh lại.",
+      "see": [
+        "shf"
+      ]
+    },
+    "c_adj": {
+      "title": "3. Vá ca",
+      "body": "Sáng ra có người gọi báo ốm. Hệ thống tìm ai đang rảnh **và được phép làm thêm** (không vượt giới hạn giờ), rồi hỏi họ qua app.",
+      "see": [
+        "adj"
+      ]
+    },
+    "c_ana": {
+      "title": "4. Kiểm kết quả",
+      "body": "So giờ thực làm với doanh số và lợi nhuận gộp. Kết quả chảy ngược về bước 1 để tuần sau tính giờ công sát hơn.",
+      "see": [
+        "ana"
+      ]
+    },
+    "c_l*": {
+      "title": "Mũi tên của vòng lặp",
+      "body": "Bốn mũi tên đậm nối bốn bước thành vòng, mỗi mũi tên ghi thứ được chuyền đi: giờ công cần, có người báo ốm, ca đã cập nhật, kết quả để lên kế hoạch tuần sau.\n\nĐiểm đáng chú ý: bước 2 sang bước 3 không phải dữ liệu mà là **một sự kiện** (có người nghỉ). Vá ca chỉ chạy khi có chuyện."
+    },
+    "c_ext_cap": {
+      "title": "Hệ thống có sẵn",
+      "body": "Ba ô nét đứt này **không phải đồ D-Crew làm**. Khách đã có sẵn, D-Crew chỉ nối vào để lấy dữ liệu. Giống gọi API của bên khác: dùng, không viết lại.",
+      "see": [
+        "c_dpl",
+        "c_d3",
+        "c_att"
+      ]
+    },
+    "c_dpl": {
+      "title": "D-PLAN",
+      "body": "Kế hoạch sản xuất đồ ăn chín: món gì, làm lúc nào, bao nhiêu. Từ đó suy ra khối lượng việc, tức là cần bao nhiêu tay.\n\nD-PLAN cũng là sản phẩm đã có khách, nên D-Crew bán cho đúng nhóm khách đó.",
+      "see": [
+        "sp_wl",
+        "rl_who"
+      ]
+    },
+    "c_d3": {
+      "title": "d3",
+      "body": "Hệ thống phân tích bán hàng. Nhả lịch sử doanh số cho bước Lên kế hoạch, và doanh số thực tế cùng lợi nhuận gộp cho bước Kiểm kết quả.",
+      "see": [
+        "sp_fc",
+        "an_pva",
+        "c_q"
+      ]
+    },
+    "c_att": {
+      "title": "Hệ thống chấm công",
+      "body": "Mỗi chuỗi siêu thị dùng hệ thống chấm công riêng. D-Crew lấy số giờ thực làm từ đây, không tự chấm công.",
+      "see": [
+        "an_act"
+      ]
+    },
+    "c_q": {
+      "title": "Câu hỏi mở: dữ liệu lấy từ đâu",
+      "body": "Lấy thẳng dữ liệu từ d3, hay dựng một nền tảng dữ liệu mới? **Chưa chốt.** Ô đỏ nghĩa là sơ đồ cố tình không đoán thay.\n\nĐây là quyết định kiến trúc to nhất trên bảng: chọn bên nào thì mọi mũi tên nét đứt đều đổi nghĩa."
+    },
+    "c_x*": {
+      "title": "Dữ liệu từ hệ thống có sẵn",
+      "body": "Mũi tên nét đứt chở dữ liệu từ hệ thống có sẵn vào vòng lặp: kế hoạch sản xuất và lịch sử doanh số vào bước 1, doanh số thực và giờ thực làm vào bước 4.",
+      "see": [
+        "c_ext_cap"
+      ]
+    },
+    "c_app": {
+      "title": "App điện thoại cho nhân viên",
+      "body": "Kênh duy nhất giữa nhân viên bán thời gian và hệ thống. Ba việc: **gửi nguyện vọng** (ngày nghỉ, giờ rảnh), **xem ca đã chốt**, và **trả lời khi được nhờ làm thay**.\n\nApp có từ giai đoạn `P1`, vì không có nó thì không có dữ liệu nguyện vọng để xếp ca.",
+      "see": [
+        "sh_i1",
+        "aj_app",
+        "rl_h0"
+      ]
+    },
+    "c_p*": {
+      "title": "App nối với vòng lặp",
+      "body": "Hai đường: một đường chở nguyện vọng vào và ca đã chốt ra (bước 2), một đường chở lời nhờ làm thay và câu trả lời (bước 3).",
+      "see": [
+        "c_app"
+      ]
+    },
+    "stp": {
+      "title": "1. Lên kế hoạch giờ công",
+      "body": "Câu hỏi của bảng này: **tuần sau mỗi bộ phận cần bao nhiêu giờ công?**\n\nĐầu vào là khối lượng việc (từ D-PLAN) và dự báo doanh số (từ d3). Đầu ra là giờ công cần, gửi sang bước Xếp ca. Nửa dưới bảng so giờ cần với giờ đã xếp để gợi ý thêm bớt.\n\nCó hai ô đỏ ở đây, tức là phần quan trọng nhất của bước này vẫn chưa có công thức.",
+      "see": [
+        "sp_req",
+        "sp_q",
+        "sp_exf"
+      ]
+    },
+    "sp_wl": {
+      "title": "Khối lượng việc",
+      "body": "Tính từ kế hoạch sản xuất của D-PLAN. Làm 200 hộp cơm thì cần bấy nhiêu tay, không phụ thuộc hôm đó đông hay vắng.",
+      "see": [
+        "c_dpl"
+      ]
+    },
+    "sp_fc": {
+      "title": "Dự báo doanh số và lượng khách",
+      "body": "Dự báo theo từng cửa hàng, bộ phận, ngày, dựa trên lịch sử bán hàng từ d3. Ra mắt ở giai đoạn `P3`, nghĩa là các giai đoạn đầu chưa có dự báo tự động.",
+      "see": [
+        "c_d3",
+        "rl_h2"
+      ]
+    },
+    "sp_lps": {
+      "title": "Câu hỏi mở: chia việc theo khối lượng",
+      "body": "Có nên chia việc theo khối lượng như hệ L.S.P. của Summit không? Chưa chốt. Summit là một chuỗi siêu thị đã làm cách này, nên đây là hình mẫu để tham khảo chứ chưa phải quyết định."
+    },
+    "sp_q": {
+      "title": "Câu hỏi mở: công thức ra giờ công",
+      "body": "Từ dự báo và khối lượng việc ra số giờ công **bằng cách nào**? Chưa ai trả lời.\n\nĐây là trái tim của bước 1. Sơ đồ vẽ đầu vào và đầu ra rõ ràng, nhưng cái hộp ở giữa vẫn đang để trống. Như prompt đã có input và output mẫu, chỉ thiếu đúng phần logic."
+    },
+    "sp_req": {
+      "title": "Giờ công cần (必要人時)",
+      "body": "Con số trung tâm của cả hệ thống: mỗi bộ phận, mỗi ngày cần bao nhiêu giờ công (MH, man-hour). Bước Xếp ca dùng nó làm mục tiêu.",
+      "see": [
+        "sh_i0",
+        "sp_exf"
+      ]
+    },
+    "sp_fk": {
+      "title": "Kết quả tuần trước",
+      "body": "Ô viền tím: dữ liệu đến từ bước 4. Kết quả thực tế tuần trước được đưa vào để chỉnh dự báo tuần này. Đây là chỗ vòng lặp khép lại.",
+      "see": [
+        "ana"
+      ]
+    },
+    "sp_fs": {
+      "title": "Giờ đã xếp",
+      "body": "Ô viền vàng: dữ liệu từ bước 2. Ca đã xếp cho ra tổng giờ dự kiến, đem so với giờ cần.",
+      "see": [
+        "shf"
+      ]
+    },
+    "sp_cmp": {
+      "title": "So giờ cần với giờ đã xếp",
+      "body": "Thừa hay thiếu, theo từng bộ phận và từng ngày. Có từ giai đoạn `P2`.\n\nVí dụ ngay bên dưới: cần 32 giờ mà xếp 36 giờ, vậy là thừa 4 giờ.",
+      "see": [
+        "sp_exf"
+      ]
+    },
+    "sp_sug": {
+      "title": "Gợi ý chỉnh giờ",
+      "body": "Từ phần chênh lệch, hệ thống gợi ý thêm hay bớt giờ rồi gửi lại cho bước Xếp ca."
+    },
+    "sp_ts": {
+      "title": "Sang bước Xếp ca",
+      "body": "Ô viền vàng: kết quả của bảng này đi sang bước 2.",
+      "see": [
+        "shf"
+      ]
+    },
+    "sp_exf": {
+      "title": "Ví dụ: bộ phận đồ ăn chín, thứ Ba tuần sau",
+      "body": "Số liệu lấy từ bản đề xuất.\n\nDự báo doanh số **¥450.000**. Cần **32 giờ công**. Đã xếp **36 giờ**. Doanh số mỗi giờ công là 450.000 ÷ 36 = **¥12.500**. Kết luận: **thừa 4 giờ**.\n\nNhìn năm ô này là hiểu bước 1 làm gì mà không cần đọc phần còn lại."
+    },
+    "sp_x*": {
+      "title": "Ví dụ có số",
+      "body": "Một dòng trong ví dụ thứ Ba tuần sau: ¥450.000 doanh số, cần 32 giờ, xếp 36 giờ, ¥12.500 mỗi giờ công, thừa 4 giờ.",
+      "see": [
+        "sp_exf"
+      ]
+    },
+    "shf": {
+      "title": "2. Xếp ca",
+      "body": "Bốn đầu vào bên trái gom về một máy xếp ca tự động. Máy nhả ra lịch ca, quản lý chỉnh tay, rồi lịch được gửi đi bốn hướng: app nhân viên, bước Vá ca, bước Kiểm kết quả và bước Lên kế hoạch.\n\nKhung bên dưới là tám luật mà ca nào cũng phải tuân theo.",
+      "see": [
+        "sh_gen",
+        "sh_rfh"
+      ]
+    },
+    "sh_i0": {
+      "title": "Giờ công cần, đầu vào của Xếp ca",
+      "body": "Mục tiêu cần đạt, đến từ bước 1.",
+      "see": [
+        "sp_req"
+      ]
+    },
+    "sh_i1": {
+      "title": "Nguyện vọng từ app",
+      "body": "Ngày xin nghỉ và giờ rảnh mà nhân viên gửi qua app.",
+      "see": [
+        "c_app"
+      ]
+    },
+    "sh_i2": {
+      "title": "Giới hạn giờ và ngày nghỉ",
+      "body": "Từ bước 4: mỗi người đã làm bao nhiêu giờ, còn được làm bao nhiêu. Để máy không xếp ai vượt giới hạn.",
+      "see": [
+        "an_trk"
+      ]
+    },
+    "sh_i3": {
+      "title": "Hồ sơ nhân viên",
+      "body": "Kỹ năng và điều kiện làm việc của từng người. Đây là dữ liệu D-Crew tự quản lý, có từ `P1`."
+    },
+    "sh_gen": {
+      "title": "Xếp ca tự động",
+      "body": "Bài toán tối ưu có ràng buộc: đủ giờ công, đúng kỹ năng, tôn trọng nguyện vọng, không phạm luật. AI gợi ý điều kiện và cách chỉnh.\n\nGiống đưa cho coding agent một spec kèm test: nó phải ra lời giải pass hết tám luật bên dưới, không được \"gần đúng\".",
+      "see": [
+        "sh_rfh"
+      ]
+    },
+    "sh_sch": {
+      "title": "Lịch ca",
+      "body": "Kết quả: lịch ca theo cửa hàng, bộ phận, ngày. Có từ `P1`, là thứ đầu tiên D-Crew giao được."
+    },
+    "sh_chief": {
+      "title": "Quản lý cửa hàng và trưởng bộ phận",
+      "body": "Máy xếp xong, **người vẫn có quyền chỉnh**. Máy làm bản nháp, người duyệt. Giống review PR của AI trước khi merge."
+    },
+    "sh_o0": {
+      "title": "Công bố ca qua app",
+      "body": "Nhân viên xem ca của mình trên điện thoại.",
+      "see": [
+        "c_app"
+      ]
+    },
+    "sh_o1": {
+      "title": "Sang bước Vá ca",
+      "body": "Lịch ca là thứ bước 3 sửa khi có người nghỉ.",
+      "see": [
+        "adj"
+      ]
+    },
+    "sh_o2": {
+      "title": "Sang bước Kiểm kết quả",
+      "body": "Giờ dự kiến, để so với giờ thực làm.",
+      "see": [
+        "ana"
+      ]
+    },
+    "sh_o3": {
+      "title": "Sang bước Lên kế hoạch",
+      "body": "Giờ dự kiến, để so với giờ cần.",
+      "see": [
+        "sp_cmp"
+      ]
+    },
+    "sh_rfh": {
+      "title": "Tám luật cho mọi ca",
+      "body": "Cân bằng ca sớm và ca muộn. Đủ kỹ năng ở mỗi bộ phận. Giờ rảnh của sinh viên. Giới hạn thu nhập 扶養 (người phụ thuộc, vượt mức là mất ưu đãi thuế). Bảo hiểm xã hội. Giờ làm và giờ nghỉ giải lao. Ngày nghỉ và số ngày làm liên tiếp. Ưu tiên ngày xin nghỉ.\n\nBa luật giữa là đặc thù Nhật: nhân viên bán thời gian thường cố giữ thu nhập dưới một mức nhất định, nên xếp dư ca cho họ là **gây hại**, không phải giúp."
+    },
+    "sh_r*": {
+      "title": "Một luật xếp ca",
+      "body": "Một trong tám luật mà máy xếp ca phải tuân theo.",
+      "see": [
+        "sh_rfh"
+      ]
+    },
+    "adj": {
+      "title": "3. Vá ca",
+      "body": "Kịch bản: sáng nay có người gọi báo ốm. Hệ thống lọc ra ai có thể làm thay, gửi lời nhờ qua app, chờ câu trả lời. Có người nhận thì cập nhật ca. Không ai nhận thì... chưa ai biết, ô đỏ.\n\nGiống agent gặp test fail: tự thử sửa, sửa không được thì cần người. Chỉ là cái \"cần người\" ở đây chưa được thiết kế.",
+      "see": [
+        "aj_cfh",
+        "aj_no"
+      ]
+    },
+    "aj_sick": {
+      "title": "Có người báo ốm",
+      "body": "Sự kiện kích hoạt cả bảng này. Không có người nghỉ thì bước 3 không chạy."
+    },
+    "aj_lim": {
+      "title": "Giới hạn giờ",
+      "body": "Từ bước 4: ai đã sát giới hạn giờ thì không được nhờ.",
+      "see": [
+        "an_trk"
+      ]
+    },
+    "aj_find": {
+      "title": "Tìm người làm thay",
+      "body": "Lọc theo năm điều kiện trong khung bên dưới.",
+      "see": [
+        "aj_cfh"
+      ]
+    },
+    "aj_cfh": {
+      "title": "Ai có thể được nhờ",
+      "body": "Năm bộ lọc: cùng cửa hàng, rảnh đúng khung giờ đó, chưa vượt giới hạn giờ, biết việc của bộ phận đó. Ô thứ năm, **nhân viên cửa hàng khác (応援)**, đến giai đoạn `P2` mới có.\n\nTức là ở `P1`, chỉ nhờ được người trong cùng cửa hàng."
+    },
+    "aj_c*": {
+      "title": "Một điều kiện để được nhờ",
+      "body": "Một trong năm điều kiện lọc người làm thay.",
+      "see": [
+        "aj_cfh"
+      ]
+    },
+    "aj_req": {
+      "title": "Gửi lời nhờ qua app",
+      "body": "Có từ `P1`, ngay giai đoạn đầu."
+    },
+    "aj_app": {
+      "title": "App nhân viên",
+      "body": "Người được nhờ nhận lời nhờ và trả lời trên app.",
+      "see": [
+        "c_app"
+      ]
+    },
+    "aj_ok": {
+      "title": "Có người nhận không?",
+      "body": "Có thì cập nhật ca. Không thì rơi vào ô đỏ."
+    },
+    "aj_no": {
+      "title": "Câu hỏi mở: không ai nhận thì sao?",
+      "body": "Chưa có câu trả lời. Gửi tiếp cho vòng người khác? Báo quản lý? Để thiếu người? Bản đề xuất không nói, nên sơ đồ **không bịa**. Đây là câu nên hỏi khách sớm."
+    },
+    "aj_upd": {
+      "title": "Cập nhật ca",
+      "body": "Ca mới chảy về bước 2, như thể lịch được sửa từ đầu.",
+      "see": [
+        "shf"
+      ]
+    },
+    "aj_ts": {
+      "title": "Về bước Xếp ca",
+      "body": "Lịch ca đã vá đi về bước 2.",
+      "see": [
+        "shf"
+      ]
+    },
+    "ana": {
+      "title": "4. Kiểm kết quả",
+      "body": "Gom ba nguồn: giờ thực làm (từ chấm công), doanh số và lợi nhuận gộp thực (từ d3), giờ dự kiến (từ bước 2). Rồi so sánh.\n\nKết quả đi ba hướng: về bước 1 để tuần sau tính lại, về bước 2 và 3 để biết ai còn được làm bao nhiêu giờ.\n\nKhung bên dưới là năm chỉ số mà trụ sở và cửa hàng cùng nhìn.",
+      "see": [
+        "an_pva",
+        "an_kfh"
+      ]
+    },
+    "an_att": {
+      "title": "Hệ thống chấm công",
+      "body": "Nguồn của giờ thực làm.",
+      "see": [
+        "c_att"
+      ]
+    },
+    "an_d3": {
+      "title": "d3",
+      "body": "Nguồn của doanh số và lợi nhuận gộp thực.",
+      "see": [
+        "c_d3"
+      ]
+    },
+    "an_fs": {
+      "title": "Giờ dự kiến",
+      "body": "Ô viền vàng: từ bước 2.",
+      "see": [
+        "shf"
+      ]
+    },
+    "an_act": {
+      "title": "Giờ thực làm",
+      "body": "Số giờ mọi người thật sự đã làm, lấy từ chấm công."
+    },
+    "an_pva": {
+      "title": "Kế hoạch so với thực tế",
+      "body": "So kế hoạch với thực tế theo cửa hàng, bộ phận, ngày. Có từ giai đoạn `P3`, cùng lúc nối với d3.",
+      "see": [
+        "rl_h2"
+      ]
+    },
+    "an_trk": {
+      "title": "Theo dõi giờ và ngày nghỉ, cảnh báo lao động",
+      "body": "Đếm giờ và ngày nghỉ của từng người, báo động khi sắp phạm luật (労務アラート). Có từ `P2`.\n\nCon số này chảy về bước 2 và 3 để máy xếp ca và bộ lọc vá ca không đẩy ai vượt giới hạn.",
+      "see": [
+        "sh_i2",
+        "aj_lim"
+      ]
+    },
+    "an_t2": {
+      "title": "Về bước Xếp ca",
+      "body": "Giới hạn giờ và ngày nghỉ.",
+      "see": [
+        "sh_i2"
+      ]
+    },
+    "an_t3": {
+      "title": "Về bước Vá ca",
+      "body": "Giới hạn giờ và ngày nghỉ.",
+      "see": [
+        "aj_lim"
+      ]
+    },
+    "an_kfh": {
+      "title": "Năm chỉ số chung",
+      "body": "Doanh số mỗi giờ công (人時売上高). Lợi nhuận gộp mỗi giờ công (人時粗利高). Chênh lệch giờ dự kiến và thực tế (計画人時差異). Tỷ lệ chi phí nhân công (人件費率). Năng suất theo bộ phận (部門別生産性).\n\nTrụ sở và cửa hàng nhìn **cùng một bộ số**, để không ai cãi nhau về định nghĩa.",
+      "see": [
+        "an_k1"
+      ]
+    },
+    "an_k*": {
+      "title": "Một chỉ số",
+      "body": "Một trong năm chỉ số chung của trụ sở và cửa hàng.",
+      "see": [
+        "an_kfh"
+      ]
+    },
+    "an_k1": {
+      "title": "Lợi nhuận gộp mỗi giờ công (人時粗利高)",
+      "body": "Chỉ số được đánh dấu **FOCUS**. Không phải doanh số mà là lợi nhuận gộp trên mỗi giờ công.\n\nLý do: bán nhiều mà lỗ thì doanh số đẹp vẫn vô nghĩa. Đo bằng lợi nhuận thì xếp thêm người chỉ đáng khi họ làm ra tiền thật.",
+      "see": [
+        "an_kfh"
+      ]
+    },
+    "an_hq": {
+      "title": "Trụ sở và cửa hàng cùng một bộ số",
+      "body": "Một nguồn sự thật cho cả hai phía."
+    },
+    "an_t1": {
+      "title": "Về bước Lên kế hoạch",
+      "body": "Kết quả tuần này thành đầu vào cho kế hoạch tuần sau.",
+      "see": [
+        "sp_fk"
+      ]
+    },
+    "rol": {
+      "title": "Triển khai bốn giai đoạn",
+      "body": "Đọc từ trái qua phải. Mỗi ô tô màu theo bước của vòng lặp mà nó thuộc về.\n\n`P1` gần như toàn vàng và xanh dương: xếp ca và vá ca trước. `P2` chuyển sang tím: chấm công và luật lao động. `P3` nối d3 và dự báo. `P4` là AI tối ưu cả chuỗi.\n\nNhìn màu là thấy: hệ thống được xây **từ giữa vòng lặp ra**, chứ không đi theo thứ tự 1, 2, 3, 4.",
+      "see": [
+        "rl_h0",
+        "rl_h1",
+        "rl_h2",
+        "rl_h3"
+      ]
+    },
+    "rl_h0": {
+      "title": "P1. Nền tảng xếp ca",
+      "body": "Hồ sơ nhân viên, nguyện vọng, xếp ca tự động, vá ca và app điện thoại."
+    },
+    "rl_h1": {
+      "title": "P2. Lao động và nhân sự",
+      "body": "Nối chấm công, theo dõi giờ và ngày nghỉ, cảnh báo lao động, điều người giữa bộ phận và cửa hàng, dự báo số người cần."
+    },
+    "rl_h2": {
+      "title": "P3. Năng suất, nối với LPS",
+      "body": "Nối d3, dự báo gắn với giờ công cần, so kế hoạch với thực tế, so giữa bộ phận và cửa hàng, gợi ý xếp người."
+    },
+    "rl_h3": {
+      "title": "P4. AI tối ưu cửa hàng",
+      "body": "Dự báo xu hướng doanh số và khối lượng việc, gợi ý cải thiện xếp người, tìm nguyên nhân năng suất thấp, tối ưu việc chia sẻ nhân viên giữa các cửa hàng."
+    },
+    "rl_c*": {
+      "title": "Một tính năng trong lộ trình",
+      "body": "Màu của ô cho biết tính năng thuộc bước nào của vòng lặp.",
+      "see": [
+        "rol"
+      ]
+    },
+    "rl_n*": {
+      "title": "Giai đoạn kế tiếp",
+      "body": "Từ giai đoạn này sang giai đoạn sau.",
+      "see": [
+        "rol"
+      ]
+    },
+    "rl_who": {
+      "title": "Khách hàng mục tiêu",
+      "body": "Chuỗi siêu thị từ 30 cửa hàng trở lên, cũng chính là nhóm khách của D-PLAN. D-Crew nhắm đúng những khách đang dùng D-PLAN.",
+      "see": [
+        "c_dpl"
+      ]
+    },
+    "rl_fee": {
+      "title": "Cách tính phí",
+      "body": "Phí tháng theo công ty, phí theo từng cửa hàng, phí cài đặt ban đầu. Phí theo đầu nhân viên chỉ thêm khi cần."
+    },
+    "tr_*": {
+      "title": "Đường nối bảng",
+      "body": "Đường nối từ ô ở bảng giữa sang bảng chi tiết của bước đó. Bấm vào bảng ở đầu kia để đọc kỹ."
+    },
+    "sp_dpl": {
+      "title": "D-PLAN",
+      "body": "Món gì, làm lúc nào, bao nhiêu. Nguồn để tính khối lượng việc.",
+      "see": [
+        "c_dpl"
+      ]
+    },
+    "sp_d3": {
+      "title": "d3",
+      "body": "Lịch sử bán hàng, nguồn cho dự báo doanh số.",
+      "see": [
+        "c_d3"
+      ]
+    },
+    "sp_exh": {
+      "title": "Ví dụ: bộ phận đồ ăn chín, thứ Ba tuần sau",
+      "body": "Số liệu lấy từ bản đề xuất.\n\nDự báo doanh số **¥450.000**. Cần **32 giờ công**. Đã xếp **36 giờ**. Doanh số mỗi giờ công là 450.000 ÷ 36 = **¥12.500**. Kết luận: **thừa 4 giờ**.\n\nNhìn năm ô này là hiểu bước 1 làm gì mà không cần đọc phần còn lại."
+    },
+    "aj_a7": {
+      "title": "Không ai nhận",
+      "body": "Nhánh dẫn vào câu hỏi còn mở.",
+      "see": [
+        "aj_no"
+      ]
+    },
+    "aj_a8": {
+      "title": "Có người nhận",
+      "body": "Nhánh dẫn tới cập nhật ca.",
+      "see": [
+        "aj_upd"
+      ]
+    },
+    "sh_a2": {
+      "title": "Quản lý chỉnh ca",
+      "body": "Quản lý sửa lại bản nháp máy xếp.",
+      "see": [
+        "sh_chief"
+      ]
+    }
+  }
+}

@@ -54,5 +54,5 @@ The roadmap runs shift platform → labor management and staffing optimization �
 
 - [Original concept memo](docs/proposal/労務管理を考える.md)
 - [Strategy review](docs/strategy/strategy-review.md)
-- [Flow map](docs/flow-map/README.md)
+- [Flow atlas](atlas/README.md): the interactive map and its viewer. The first version is kept at `atlas/maps/dcrew-v1/`.
 - [All docs](docs/README.md)

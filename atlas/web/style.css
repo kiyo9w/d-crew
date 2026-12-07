@@ -1,0 +1,204 @@
+/* Warm paper and ink, after the Qoloa workspace (references/qoloa-workspace/styles.css).
+   The map keeps Tira's own colours; everything around it stays quiet so the map does the talking. */
+@import url("./fonts.css");
+
+:root {
+  color-scheme: light;
+  --rice: #faf7f2;
+  --paper-front: #fffdf8;
+  --card: #ffffff;
+  --surface: #f3ede3;
+  --surface-strong: #eae1d2;
+  --line: #e9e2d6;
+  --line-strong: #d9cfbf;
+  --ink: #141311;
+  --ink-hover: #26231e;
+  --ink-soft: #2a2621;
+  --muted: #6b655d;
+  --faint: #a69e91;
+  --stamp: #2c3daf;
+  --sun-soft: #fdefc8;
+  --font-disp: "Bricolage Grotesque", "Be Vietnam Pro", -apple-system, sans-serif;
+  --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --e1: 0 1px 2px rgba(22, 19, 15, 0.05), 0 4px 12px rgba(22, 19, 15, 0.04);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --drawer: clamp(380px, 32vw, 480px);
+
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--rice);
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+::selection { background: var(--sun-soft); }
+:focus-visible { outline: 2px solid var(--stamp); outline-offset: 2px; }
+
+body {
+  margin: 0;
+  height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr var(--drawer);
+  grid-template-rows: 58px 1fr;
+}
+
+button, select {
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  height: 34px;
+  padding: 0 14px;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, transform 120ms var(--ease-out);
+}
+button:hover, select:hover { background: var(--surface-strong); }
+button:active { transform: scale(0.98); }
+button:disabled { opacity: 0.4; cursor: default; transform: none; }
+button.primary { background: var(--ink); border-color: var(--ink); color: #fffbf3; }
+button.primary:hover { background: var(--ink-hover); }
+
+/* ------------------------------------------------------------ top bar */
+.bar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 20px 0 24px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(250, 247, 242, 0.92);
+}
+.bar h1 {
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-disp);
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.bar-actions { display: flex; gap: 8px; }
+
+/* ------------------------------------------------------------ map */
+.stage { position: relative; overflow: hidden; background: var(--paper-front); }
+#canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+#canvas.dragging { cursor: grabbing; }
+#layer [data-id] { cursor: pointer; }
+#layer g { transition: opacity 200ms ease; }
+#layer .dim { opacity: 0.1; }
+#marks rect {
+  fill: none;
+  stroke: var(--stamp);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.hint {
+  position: absolute;
+  right: 16px;
+  bottom: 12px;
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--faint);
+  pointer-events: none;
+}
+
+.legend {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: 72%;
+  padding: 8px 10px;
+  background: rgba(255, 253, 248, 0.95);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--e1);
+}
+.legend span { font-size: 12.5px; color: var(--muted); margin: 0 4px 0 2px; }
+.legend button { height: 30px; font-size: 13px; border-width: 1.5px; }
+.legend button[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px currentColor; }
+
+/* ------------------------------------------------------------ reading panel */
+.drawer {
+  grid-row: 2;
+  grid-column: 2;
+  overflow-y: auto;
+  background: var(--card);
+  border-left: 1px solid var(--line-strong);
+}
+.tour-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 18px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+#note { padding: 26px 28px 56px; color: var(--ink-soft); overflow-wrap: anywhere; }
+#note h2 {
+  margin: 0 0 6px;
+  font-family: var(--font-disp);
+  font-size: clamp(22px, 1.8vw, 27px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
+  color: var(--ink);
+}
+#note .where { margin: 0 0 18px; font-size: 13px; color: var(--muted); }
+#note p { margin: 0; font-size: 15px; line-height: 1.7; }
+#note p + p { margin-top: 14px; }
+#note strong { color: var(--ink); font-weight: 600; }
+#note code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: rgba(20, 19, 17, 0.055);
+  padding: 1px 5px;
+  border-radius: 5px;
+  color: var(--ink);
+}
+#note blockquote {
+  margin: 0 0 18px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted);
+  white-space: pre-line;
+}
+#note .see { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+#note .see button { height: 32px; font-size: 12.5px; }
+#note .empty { color: var(--muted); }
+
+#note .boards { list-style: none; padding: 0; margin: 22px 0 0; border-top: 1px solid var(--line); }
+#note .boards li { border-bottom: 1px solid var(--line); }
+#note .boards button {
+  width: 100%;
+  height: auto;
+  padding: 13px 4px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+  font-size: 15px;
+}
+#note .boards button:hover { background: var(--rice); }

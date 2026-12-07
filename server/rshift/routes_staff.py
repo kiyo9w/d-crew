@@ -79,7 +79,17 @@ def home(request: Request, portal: str):
                 if is_confirmed(con, s["store_id"], s["date"][:7])]
     vac = all_(con, "SELECT * FROM vacancy WHERE store_id=? AND status='open' AND date>=? ORDER BY date", emp["home_store_id"], today.isoformat())
     msgs = _messages(con, emp)[:3]
-    return templates.TemplateResponse(request, "staff/home.html", _base(request, emp, upcoming=upcoming, vacancies=vac, msgs=msgs, today=today))
+    nxt = next((s for s in upcoming if s["start_min"] is not None), None)
+    # next month's request: open, how long is left, and whether this person has sent it
+    month = T.month_add(today.strftime("%Y-%m"), 1)
+    per = one(con, "SELECT * FROM request_period WHERE store_id=? AND month=?", emp["home_store_id"], month)
+    sent = one(con, "SELECT MAX(submitted_at) AS at FROM staff_request WHERE employee_id=? AND substr(date,1,7)=?", emp["id"], month)["at"]
+    req = {"month": month, "period": per, "sent_at": sent,
+           "open": bool(per and per["open_from"] <= today.isoformat() <= per["open_to"]),
+           "days_left": (dt.date.fromisoformat(per["open_to"]) - today).days if per else None}
+    return templates.TemplateResponse(request, "staff/home.html", _base(request, emp, upcoming=upcoming, vacancies=vac, msgs=msgs,
+                                                                        today=today, nxt=nxt, req=req,
+                                                                        nxt_wd=dt.date.fromisoformat(nxt["date"]).weekday() if nxt else None))
 
 
 @router.get("/{portal}/request", response_class=HTMLResponse)

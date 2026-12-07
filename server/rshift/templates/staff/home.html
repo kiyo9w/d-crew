@@ -2,6 +2,16 @@
 {% block title %}ホーム{% endblock %}
 {% block body %}
 <div class="sp-card"><h3>{{ store.name }}店</h3><div class="muted">{{ today.month }}月{{ today.day }}日（{{ wd_ja[today.weekday()] }}）</div></div>
+{% if nxt %}{% set d = nxt.date %}<a class="sp-hero" href="{{ portal }}work?date={{ d }}">
+  <div class="when">次のシフト　{{ '今日' if d == today.isoformat() else (d[5:7]|int) ~ '/' ~ (d[8:]|int) ~ '（' ~ wd_ja[nxt_wd] ~ '）' }}</div>
+  <div class="time">{{ fmt(nxt.start_min) }}〜{{ fmt(nxt.end_min) }}</div>
+  {% if nxt.store_id != store.id %}<div class="where">{{ nxt.store_name }}で勤務</div>{% endif %}</a>{% endif %}
+{% if req.open %}{% set rm = req.month[5:]|int %}{% set due = (req.period.open_to[5:7]|int) ~ '/' ~ (req.period.open_to[8:]|int) %}
+<div class="sp-hero sp-cta {{ 'sent' if req.sent_at }}"><div class="when">{{ rm }}月のシフト希望</div>
+  {% if req.sent_at %}<div>提出済みです。締切の {{ due }} までは何度でも直せます。</div>
+  <a class="btn" href="{{ portal }}request?month={{ req.month }}">希望を見直す</a>
+  {% else %}<div>まだ提出していません。締切は {{ due }}（あと{{ req.days_left }}日）です。</div>
+  <a class="btn primary" href="{{ portal }}request?month={{ req.month }}">希望を出す</a>{% endif %}</div>{% endif %}
 <div class="sp-card"><h3>これからのシフト</h3>
 {% for s in upcoming %}{% set d = s.date %}
   <a class="sp-row" href="{{ portal }}work?date={{ s.date }}"><span class="sp-date">{{ d[5:7]|int }}/{{ d[8:]|int }}</span>

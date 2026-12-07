@@ -4,7 +4,7 @@
 <div class="sp-month"><a class="btn sm" href="?date={{ prev }}">‹</a><b>{{ date.month }}月{{ date.day }}日（{{ wd_ja[date.weekday()] }}）</b><a class="btn sm" href="?date={{ next }}">›</a></div>
 {% if not shift %}<div class="sp-card"><p>この日の確定シフトはありません。</p></div>
 {% else %}<div class="sp-card"><h3>{{ fmt(shift.start_min) }}〜{{ fmt(shift.end_min) }}</h3>
-{% for a in rows %}<div class="sp-row"><span class="sp-date" style="width:110px">{{ fmt(a.start_min) }}〜{{ fmt(a.end_min) }}</span>
+{% for a in rows %}<div class="sp-row"><span class="sp-date" style="width:128px;white-space:nowrap">{{ fmt(a.start_min) }}〜{{ fmt(a.end_min) }}</span>
 {% if a.kind == "break" %}<span class="blk" style="background:#9aa5a9">休憩</span>{% else %}<span class="blk" style="background:{{ a.color or '#7d8b91' }}">{{ a.task or "未割当" }}</span>{% if a.lane %} <span class="muted">{{ a.lane }}番</span>{% endif %}{% endif %}</div>
 {% else %}<p class="muted">作業の割り当てはまだありません。</p>{% endfor %}</div>{% endif %}
 {% endblock %}

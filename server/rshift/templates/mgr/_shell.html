@@ -14,29 +14,31 @@
 <header class="topbar">
   <a class="brand" href="/mgr/home" aria-label="HOME"><img src="/static/mark.svg" alt=""></a>
   <span class="wordmark">R-Shift</span>
-  {% if path == '/mgr/home' %}<span class="ctx">{{ t.name }}　|　{{ store.name }} ／ {{ dept.name }}</span>{# HOME has its own switcher in the page #}
-  {% else %}<span class="ctx">{{ t.name }}　|　</span>
+  {% if url_path == '/mgr/home' %}<span class="ctx"><span class="muted">{{ t.name }}</span>{{ store.name }} ／ {{ dept.name }}</span>{# HOME has its own switcher in the page #}
+  {% else %}<span class="ctx"><span class="muted">{{ t.name }}</span>
   <form class="ctxsw" method="post" action="/mgr/context" aria-label="店舗・部門（案件）の切り替え"><input type="hidden" name="next" value="{{ path }}">
     <select name="store_id" aria-label="店舗" onchange="this.form.dept_id.value='';this.form.submit()">{% for s in stores %}<option value="{{ s.id }}" {{ 'selected' if s.id == store.id }}>{{ s.name }}</option>{% endfor %}</select>
     <select name="dept_id" aria-label="部門・案件" onchange="this.form.submit()">{% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if d.id == dept.id }}>{{ d.name }}</option>{% endfor %}</select>
-  </form>{% endif %}
+  </form></span>{% endif %}
   <span class="sp"></span>
   <a class="help" href="/mgr/search">お困りの時はこちら ?</a>
   <span class="user">{{ u.login_id }}{% if is_hq %}（本部）{% endif %}</span>
   <a class="out" href="/logout">ログアウト</a>
 </header>
 <nav class="rail" aria-label="メインメニュー">
-{% for key, label, href in nav %}<a href="{{ href }}" class="{{ 'on' if active == key }}" aria-label="{{ label }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{ icons[key] }}"/></svg><span class="tip">{{ label }}</span></a>{% endfor %}
+{% for key, label, href in nav %}<a href="{{ href }}" class="{{ 'on' if active == key }}" aria-label="{{ label }}" title="{{ label }}"{% if active == key %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ icons[key] }}"/></svg><span class="lb">{{ nav_short[key] }}</span></a>{% endfor %}
 </nav>
 <main class="main">
+{% set tabs = area_tabs.get(active, []) %}{% if tabs|length > 1 %}
+<nav class="area-tabs" aria-label="{{ (nav|selectattr(0, 'equalto', active)|first)[1] }}のページ">{% for label, href in tabs %}{% set on = url_path == href or (href != '/mgr/home' and url_path.startswith(href ~ '/')) %}<a href="{{ href }}" class="{{ 'on' if on }}"{% if on %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>{% endif %}
 <div class="page-h"><h1>{{ self.title() }}</h1>{% block sub %}{% endblock %}<span class="sp"></span>
 <div class="tools">{% block tools %}{% endblock %}
 {% set is_fav = favs|selectattr("path","equalto",path)|list %}
 <form method="post" action="/mgr/favorite" style="margin:0"><input type="hidden" name="path" value="{{ path }}"><input type="hidden" name="label" value="{{ self.title() }}">
-<button class="tool {{ 'on' if is_fav }}" type="submit" title="お気に入り"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="{{ icons.fav }}"/></svg>お気に入り</button></form>
+<button class="tool {{ 'on' if is_fav }}" type="submit" title="{{ 'お気に入りから外す' if is_fav else 'この画面をお気に入りに追加' }}" aria-pressed="{{ 'true' if is_fav else 'false' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="{{ icons.fav }}"/></svg>お気に入り</button></form>
 </div></div>
 {% block body %}{% endblock %}
 </main>
-<script src="/static/rshift.js?v=1"></script>
+<script src="/static/rshift.js?v=2"></script>
 {% block script %}{% endblock %}
 </body></html>

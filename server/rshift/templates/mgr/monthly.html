@@ -1,7 +1,7 @@
 {% extends "mgr/_shell.html" %}
 {% block title %}{{ _("月間シフト表") }}{% endblock %}
 {% block sub %}
-<div class="seg"><a href="?month={{ prev }}" aria-label="{{ _("前月") }}">«</a><span style="padding:4px 12px;font-weight:700">{{ month[:4] }}/{{ month[5:] }}/01 〜 {{ month[:4] }}/{{ month[5:] }}/{{ g.days[-1].day }}</span><a href="?month={{ next }}" aria-label="{{ _("翌月") }}">»</a></div>
+<div class="stepper"><a href="?month={{ prev }}" aria-label="{{ _("前月") }}">‹</a><b>{{ _("{month}年{month2}月", month=month[:4], month2=display_month(month[5:]|int)) }}</b><a href="?month={{ next }}" aria-label="{{ _("翌月") }}">›</a></div>
 {% if confirmed %}<span class="pill ok">{{ _("確定済み") }}</span>{% else %}<span class="pill warn">{{ _("未確定") }}</span>{% endif %}
 {% endblock %}
 {% block tools %}
@@ -9,31 +9,38 @@
 <a class="tool" href="/mgr/export/monthly?month={{ month }}&fmt=csv" title="{{ _("CSV出力") }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 3h9l4 4v14H6zM12 10v7M9 14l3 3 3-3"/></svg>{{ _("CSV出力") }}</a>
 {% endblock %}
 {% block body %}
+<p class="lead" id="monthState">{% if confirmed %}{{ _("{date}に確定しました。スタッフはアプリで見られます。ここでシフトを変えると、その人に変更のお知らせが届きます。", date=short_date(confirmed_at[:10])) }}
+{%- elif not n_shifts and period_open %}{{ _("希望の締切は{due}です（{n}人中{submitted}人が申請済み）。締切後に「シフト自動作成」を押すと、必要人時とスタッフの希望をもとに全員分のシフトを作ります。", due=short_date(period.open_to), n=n_emp, submitted=submitted) }}
+{%- elif not n_shifts %}{{ _("まだシフトがありません。「シフト自動作成」を押すと、必要人時とスタッフの希望をもとに全員分のシフトを作ります。") }}
+{%- if period %}<br>{{ _("希望の受付は締め切りました（{n}人中{submitted}人が申請）。", n=n_emp, submitted=submitted) }}{% endif %}
+{%- else %}{{ _("下書きです。スタッフにはまだ見えません。内容を確かめて「確定してスタッフに通知」を押すと、アプリに公開され、全員にお知らせが届きます。") }}
+{%- if short_days %}<br><span class="neg">{{ _("必要人時に足りない日が {n}日あります（過不足の行の赤い数字）。", n=short_days) }}</span>{% endif %}{% endif %}</p>
 <div class="filters">
   {% if not confirmed %}
   <form method="post" action="/mgr/monthly/auto" style="margin:0" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='{{ js("作成中…") }}'">
-    <input type="hidden" name="month" value="{{ month }}"><button class="btn primary" type="submit" id="auto">{{ _("シフト自動作成") }}</button></form>
+    <input type="hidden" name="month" value="{{ month }}">{% if n_shifts %}<button class="btn" type="submit" id="auto" title="{{ _("手で直したセルはそのまま残ります。") }}">{{ _("自動作成をやり直す") }}</button>{% else %}<button class="btn{{ '' if period_open else ' primary' }}" type="submit" id="auto">{{ _("シフト自動作成") }}</button>{% endif %}</form>
   {% endif %}
   <button class="btn" type="button" id="skillBtn">{{ _("人員配置チェック") }}</button>
-  <a class="btn" href="/mgr/vacancy">{{ _("欠員募集") }}</a>
   <a class="btn" href="?month={{ month }}&overlay={{ 0 if overlay else 1 }}">{{ _('希望表示を消す') if overlay else _('シフト希望を表示') }}</a>
   <form method="post" action="/mgr/monthly/confirm" style="margin:0">
     <input type="hidden" name="month" value="{{ month }}">
     {% if confirmed %}<input type="hidden" name="action" value="unconfirm"><button class="btn" type="submit">{{ _("確定を解除") }}</button>
-    {% else %}<button class="btn primary" type="submit" id="confirm">{{ _("確定する") }}</button>{% endif %}</form>
+    {% elif n_shifts %}<button class="btn primary" type="submit" id="confirm">{{ _("確定してスタッフに通知") }}</button>
+    {% else %}<button class="btn" type="submit" id="confirm" disabled title="{{ _("シフトを作ってから確定できます。") }}">{{ _("確定してスタッフに通知") }}</button>{% endif %}</form>
   <span class="sp" style="flex:1"></span>
-  <div class="legend"><span><i class="sw" style="background:#e7f4ea"></i>{{ _("出勤") }}</span><span><i class="sw" style="background:#fbf6dc"></i>{{ _("休日") }}</span><span><i class="sw" style="background:#fde9d6"></i>{{ _("有休") }}</span>
-  <span><i class="sw" style="background:#e2e7e9"></i>{{ _("他店勤務") }}</span><span>{{ _("▲ 希望あり") }}</span><span>{{ _("● 手修正（固定）") }}</span><span class="neg">{{ _("⚠ 労基ルール") }}</span></div>
+  <div class="legend"><span><i class="sw work"></i>{{ _("出勤") }}</span><span><i class="sw off"></i>{{ _("休日") }}</span><span><i class="sw paid"></i>{{ _("有休") }}</span>
+  <span><i class="sw other"></i>{{ _("他店勤務") }}</span><span><i class="sw req"></i>{{ _("希望あり") }}</span><span>{{ _("● 手修正（固定）") }}</span><span class="neg">{{ _("⚠ 労基ルール") }}</span>
+  {% if get_lang() != "ja" %}{% for h in hols %}<span><b>{{ h.code }}</b> {{ L(h.name) }}</span>{% endfor %}{% endif %}</div>
 </div>
 {% if kpi %}<div class="flash" id="kpi">{{ _("シフトを自動作成しました（{status}・{seconds}秒）。必要人時の充足率 <b>{fill_rate}%</b>　希望の反映率 {request_rate}%　作成 {written}件", status=(kpi.status), seconds=(kpi.seconds), fill_rate=(kpi.fill_rate), request_rate=(kpi.request_rate), written=(kpi.written)) }}</div>{% endif %}
 {% if g.nviol %}<div class="flash err">{{ _("労基ルールに抵触する可能性のある勤務が {nviol} 件あります。⚠ にカーソルを合わせると内容を確認できます。", nviol=(g.nviol)) }}</div>{% endif %}
-<div class="scroll" style="max-height:calc(100vh - 210px)">
+<div class="scroll" style="max-height:calc(100vh - 268px)">
 <table class="mg" id="grid">
 <thead><tr><th class="nm">{{ _("従業員") }}</th><th class="agg">{{ _("時間") }}</th><th class="agg">{{ _("休日") }}</th>
-{% for d in g.days %}{% set ev = g.excess[loop.index0].event %}<th class="{{ 'ev' if ev else 'sat' if d.weekday() == 5 else 'sun' if d.weekday() == 6 }}">{{ d.day }}<br>{{ wd_ja[d.weekday()] }}{% if ev %}<br><small>{{ L(ev) }}</small>{% endif %}</th>{% endfor %}</tr></thead>
+{% for d in g.days %}{% set ev = g.excess[loop.index0].event %}<th class="{{ 'ev' if ev else 'sat' if d.weekday() == 5 else 'sun' if d.weekday() == 6 }} {{ 'today' if d.isoformat() == today }}"{% if d.isoformat() == today %} aria-current="date"{% endif %}>{{ d.day }}<small>{{ wd_ja[d.weekday()] }}</small>{% if ev %}<small class="ev">{{ L(ev) }}</small>{% endif %}</th>{% endfor %}</tr></thead>
 <tbody>
-<tr class="excess"><td class="nm">{{ _("過不足（人時）") }}</td><td class="agg"></td><td class="agg"></td>
-{% for x in g.excess %}<td class="{{ 'neg' if x.diff < 0 else 'pos' if x.diff > 0 }}" title="{{ _("必要 {need} / 配置 {have}", need=(x.need), have=(x.have)) }}">{{ '%+.1f'|format(x.diff) if x.diff else '0' }}</td>{% endfor %}</tr>
+<tr class="excess {{ 'pending' if not n_shifts }}"><td class="nm" title="{{ _("配置した人時から必要人時を引いた値です。マイナスは不足です。") }}">{{ _("過不足（人時）") }}</td><td class="agg"></td><td class="agg"></td>
+{% for x in g.excess %}<td class="{{ 'neg' if x.diff < 0 else 'pos' if x.diff > 0 }} {{ 'today' if g.days[loop.index0].isoformat() == today }}" title="{{ _("必要 {need} / 配置 {have}", need=(x.need), have=(x.have)) }}">{{ '%+.1f'|format(x.diff) if x.diff else '0' }}<i style="--w:{{ (100 * (x.diff|abs) / max_abs)|round|int }}%"></i></td>{% endfor %}</tr>
 {% for r in g.rows %}
 <tr><td class="nm"><div class="emp-nm"><i class="i" data-leave="{{ r.e.id }}" title="{{ _("休暇取得日数") }}" tabindex="0">i</i>
   <a href="/mgr/employees/{{ r.e.id }}">{{ r.e.name }}</a>{% if r.nwarn %}<span class="w" title="{{ r.warn_month|map('L')|join(' / ') }}">⚠</span>{% endif %}</div>
@@ -43,7 +50,7 @@
 {% if c.other %}<td><div class="cell other" title="{{ _("{store_name}で勤務", store_name=(c.other.store_name)) }}">{{ c.other.store_name }}<span class="tm">{{ fmt(c.other.start_min) }}</span></div></td>
 {% else %}
 {% set cls = 'work' if s and s.start_min is not none else ('paid' if s and s.hkind == 'paid' else ('off' if s else '')) %}
-<td><div class="cell {{ cls }} {{ 'req' if q }} {{ 'locked' if s and s.locked }}" data-e="{{ r.e.id }}" data-d="{{ c.date }}" tabindex="0"
+<td class="{{ 'today' if c.date == today }}"><div class="cell {{ cls }} {{ 'req' if q }} {{ 'locked' if s and s.locked }}" data-e="{{ r.e.id }}" data-d="{{ c.date }}" tabindex="0"
   title="{% if q %}{{ _('希望：') }}{{ _('出勤 {start}〜{end}', start=fmt(q.start_min), end=fmt(q.end_min)) if q.kind == 'work' else _('休み') }}{% endif %}{% for w in c.warn %}&#10;⚠ {{ L(w) }}{% endfor %}">
   {% if c.warn %}<span class="w">⚠</span>{% endif %}
   {% if s and s.start_min is not none %}<span class="p">{{ s.pcode or '' }}</span><span class="tm">{{ fmt(s.start_min) }}<br>{{ fmt(s.end_min) }}</span>
@@ -56,11 +63,14 @@
 
 <div class="pop" id="editor" hidden role="dialog" aria-label="{{ _("シフト編集") }}">
   <h4 id="edTitle"></h4>
-  <div class="palette" style="margin-bottom:6px">{% for p in pats %}<button type="button" class="btn sm" data-pattern="{{ p.id }}" title="{{ L(p.name) }}">{{ p.code }} {{ fmt(p.start_min) }}-{{ fmt(p.end_min) }}</button>{% endfor %}</div>
-  <div class="palette" style="margin-bottom:6px">{% for h in hols %}<button type="button" class="btn sm" data-hol="{{ h.id }}">{{ h.code }} {{ L(h.name) }}</button>{% endfor %}</div>
-  <div style="display:flex;gap:4px;align-items:center"><input type="text" id="edS" placeholder="9:00" style="width:64px" aria-label="{{ _("開始") }}">〜<input type="text" id="edE" placeholder="18:00" style="width:64px" aria-label="{{ _("終了") }}">
+  <div class="grp">{{ _("シフトパターン") }}</div>
+  <div class="palette">{% for p in pats %}<button type="button" class="btn sm" data-pattern="{{ p.id }}" title="{{ L(p.name) }}"><b>{{ p.code }}</b> {{ fmt(p.start_min) }}–{{ fmt(p.end_min) }}</button>{% endfor %}</div>
+  <div class="grp">{{ _("休み") }}</div>
+  <div class="palette">{% for h in hols %}<button type="button" class="btn sm" data-hol="{{ h.id }}"><b>{{ h.code }}</b> {{ L(h.name) }}</button>{% endfor %}</div>
+  <div class="grp">{{ _("時間を入力") }}</div>
+  <div style="display:flex;gap:4px;align-items:center"><input type="text" id="edS" placeholder="9:00" style="width:72px" aria-label="{{ _("開始") }}">〜<input type="text" id="edE" placeholder="18:00" style="width:72px" aria-label="{{ _("終了") }}">
   <button type="button" class="btn sm primary" id="edSet">{{ _("設定") }}</button><button type="button" class="btn sm danger" id="edClear">{{ _("クリア") }}</button><button type="button" class="btn sm" id="edClose">{{ _("閉じる") }}</button></div>
-  <div class="muted" id="edMsg" style="margin-top:4px">{{ _("手で修正したセルは固定され、自動作成で上書きされません。") }}</div>
+  <div class="muted" id="edMsg" style="margin-top:8px">{{ _("手で修正したセルは固定され、自動作成で上書きされません。") }}</div>
 </div>
 <div class="pop" id="leavePop" hidden></div>
 

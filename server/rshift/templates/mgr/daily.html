@@ -1,7 +1,7 @@
 {% extends "mgr/_shell.html" %}
 {% block title %}{{ _("日別シフト表") }}{% endblock %}
 {% block sub %}
-<div class="seg"><a href="?date={{ prev }}&view={{ view }}" aria-label="{{ _("前日") }}">«</a><span style="padding:4px 12px;font-weight:700">{{ _("{date}（{wd}）", date=date|replace("-","/"), wd=wd_ja[d.weekday()]) }}</span><a href="?date={{ next }}&view={{ view }}" aria-label="{{ _("翌日") }}">»</a></div>
+<div class="stepper"><a href="?date={{ prev }}&view={{ view }}" aria-label="{{ _("前日") }}">‹</a><b>{{ _("{date}（{wd}）", date=date|replace("-","/"), wd=wd_ja[d.weekday()]) }}</b><a href="?date={{ next }}&view={{ view }}" aria-label="{{ _("翌日") }}">›</a></div>
 <div class="seg"><a class="{{ 'on' if view == 'emp' }}" href="?date={{ date }}&view=emp">{{ _("従業員別") }}</a><a class="{{ 'on' if view == 'reg' }}" href="?date={{ date }}&view=reg">{{ _("レジ別") }}</a></div>
 {% endblock %}
 {% block body %}
@@ -10,17 +10,16 @@
   <form method="post" action="/mgr/daily/auto" style="margin:0" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='{{ js("割当中…") }}'">
     <input type="hidden" name="date" value="{{ date }}"><input type="hidden" name="view" value="{{ view }}">
     <button class="btn primary" type="submit" id="autoAssign">{{ _("作業自動割当") }}</button></form>
-  <a class="btn" href="/mgr/registers?date={{ date }}">{{ _("レジ稼働計画") }}</a>
   {% if view == 'emp' %}
   <div class="palette" aria-label="{{ _("塗る作業") }}"><span class="muted">{{ _("塗る作業：") }}</span>
   {% for t in tasks %}<button type="button" data-task="{{ t.id }}" style="background:{{ t.color }}">{{ L(t.name) }}</button>{% endfor %}
   <button type="button" data-task="break" style="background:#9aa5a9">{{ _("休憩") }}</button><button type="button" data-task="none" style="background:#c5cdd0;color:#333">{{ _("消す") }}</button></div>
-  <span class="muted" id="paintMsg">{{ _("作業を選び、従業員の行をドラッグして割り当てを変更します。") }}</span>{% endif %}
+  <span class="muted" id="paintMsg">{{ _("作業を選び、従業員の行をドラッグして割当を変更します。") }}</span>{% endif %}
 </div>
 {% if kpi %}<div class="flash" id="kpi">{{ _("作業を自動割当しました（{status}・{seconds}秒）。必要人時の充足率 <b>{fill_rate}%</b>　優先作業の充足率 {priority_fill}%　休憩 {breaks}件", status=(kpi.status), seconds=(kpi.seconds), fill_rate=(kpi.fill_rate), priority_fill=(kpi.priority_fill), breaks=(kpi.breaks)) }}</div>{% endif %}
 {% if not shifts %}<div class="card"><div class="bd">{{ _("この日の勤務者がいません。先に月間シフト表でシフトを作成してください。") }}</div></div>{% endif %}
 <div class="scroll" style="max-height:calc(100vh - 220px)">
-<table class="tl" id="timeline">
+<table class="tl wide" id="timeline">
 <thead>{% call hours_head() %}{{ _('従業員') if view == 'emp' else _('レジ') }}{% endcall %}</thead>
 <tbody>
 {% if view == 'emp' %}
@@ -35,7 +34,7 @@
 </tbody>
 <tbody>
 {% for t in tasks %}{% set nd = need[t.id] %}{% set hv = have[t.id] %}{% if nd|sum > 0 or hv|sum > 0 %}
-<tr class="need"><td class="nm"><span class="blk" style="background:{{ t.color }}">{{ L(t.name) }}</span> <span class="muted">{{ _("必要/配置") }}</span></td>
+<tr class="need"><td class="nm"><span class="blk" style="background:{{ t.color }}">{{ L(t.name) }}</span> <span class="muted">{{ _("必要人数") }}</span></td>
 {% for n in nd %}{% set h = hv[loop.index0] %}{% set sl = s0 + loop.index0 %}<td class="s {{ 'h' if sl % 4 == 0 }} {{ 'short' if h < n else 'over' if h > n }}" title="{{ _("必要 {n} / 配置 {h}{x}", n=(n), h=(h), x=(_('（{n}人不足）', n=n - h) if h < n else '')) }}">{{ n or '' }}</td>{% endfor %}</tr>
 {% endif %}{% endfor %}
 </tbody></table></div>

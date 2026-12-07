@@ -22,7 +22,7 @@
   </form></span>{% endif %}
   <span class="sp"></span>
   {% include "_lang.html" %}
-  <a class="help" href="/mgr/search">{{ _("お困りの時はこちら ?") }}</a>
+  <a class="help" href="/mgr/search" aria-label="{{ _("お困りの時はこちら ?") }}"><span class="lb">{{ _("お困りの時はこちら ?") }}</span><span class="q" aria-hidden="true">?</span></a>
   <span class="user">{{ u.login_id }}{% if is_hq %}{{ _("（本部）") }}{% endif %}</span>
   <a class="out" href="/logout">{{ _("ログアウト") }}</a>
 </header>
@@ -40,6 +40,6 @@
 </div></div>
 {% block body %}{% endblock %}
 </main>
-<script src="/static/rshift.js?v=3"></script>
+<script src="/static/rshift.js?v=4"></script>
 {% block script %}{% endblock %}
 </body></html>

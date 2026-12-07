@@ -89,8 +89,7 @@ def home(request: Request, portal: str):
            "open": bool(per and per["open_from"] <= today.isoformat() <= per["open_to"]),
            "days_left": (dt.date.fromisoformat(per["open_to"]) - today).days if per else None}
     return templates.TemplateResponse(request, "staff/home.html", _base(request, emp, upcoming=upcoming, vacancies=vac, msgs=msgs,
-                                                                        today=today, nxt=nxt, req=req,
-                                                                        nxt_wd=dt.date.fromisoformat(nxt["date"]).weekday() if nxt else None))
+                                                                        today=today, nxt=nxt, req=req))
 
 
 @router.get("/{portal}/request", response_class=HTMLResponse)
@@ -114,8 +113,10 @@ def request_form(request: Request, portal: str, month: str = ""):
             df = defaults.get(d.weekday())
             kind, a, b, h = (df["kind"], df["start_min"], df["end_min"], None) if df else ("off", None, None, None)
         days.append({"date": d, "kind": kind, "start": T.fmt_hm(a), "end": T.fmt_hm(b), "hol": h, "submitted": bool(r)})
+    sent_at = max((r["submitted_at"] for r in reqs.values()), default=None)
     return templates.TemplateResponse(request, "staff/request.html", _base(
-        request, emp, month=month, days=days, period=per, is_open=is_open, hols=hols, saved=request.query_params.get("saved")))
+        request, emp, month=month, days=days, period=per, is_open=is_open, hols=hols, sent_at=sent_at,
+        saved=request.query_params.get("saved")))
 
 
 @router.post("/{portal}/request", response_class=HTMLResponse)
@@ -177,7 +178,7 @@ def shift_view(request: Request, portal: str, month: str = ""):
     confirmed = is_confirmed(con, emp["home_store_id"], month)
     by = {s["date"]: s for s in rows}
     return templates.TemplateResponse(request, "staff/shift.html", _base(
-        request, emp, month=month, confirmed=confirmed, days=[(d, by.get(d.isoformat())) for d in days],
+        request, emp, month=month, confirmed=confirmed, days=[(d, by.get(d.isoformat())) for d in days], today=T.today(),
         prev=T.month_add(month, -1), next=T.month_add(month, 1)))
 
 

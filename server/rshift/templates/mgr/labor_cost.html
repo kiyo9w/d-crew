@@ -1,7 +1,7 @@
 {% extends "mgr/_shell.html" %}
 {% block title %}{{ _("人件費") }}{% endblock %}
 {% block body %}
-<form class="filters" method="get"><a class="btn sm" href="?month={{ prev }}">◀</a><input type="month" name="month" value="{{ month }}" aria-label="{{ _("対象月") }}"><a class="btn sm" href="?month={{ next }}">▶</a><button class="btn sm">{{ _("表示") }}</button>
+<form class="filters" method="get"><a class="btn sm" href="?month={{ prev }}" aria-label="{{ _("前月") }}">‹</a><input type="month" name="month" value="{{ month }}" aria-label="{{ _("対象月") }}"><a class="btn sm" href="?month={{ next }}" aria-label="{{ _("翌月") }}">›</a><button class="btn sm">{{ _("表示") }}</button>
 <span class="muted">{{ _("シフト上の勤務から計算：時給×勤務時間、深夜（22時〜翌5時）25%割増、1日8時間を超える分25%割増、交通費。") }}</span></form>
 <div class="grid2" style="margin-bottom:12px">
 <div class="card" id="costTotal"><h2>{{ _("人件費（月合計）") }}</h2><div class="bd"><div class="stat {{ 'neg' if lc.over and lc.over > 0 }}">¥{{ '{:,}'.format(lc.total) }}</div>

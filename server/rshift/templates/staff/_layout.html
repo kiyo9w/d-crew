@@ -1,8 +1,7 @@
 <!doctype html><html lang="{{ get_lang() }}"><head>{% include "_head.html" %}<title>{% block title %}{% endblock %} | D-Crew</title></head>
 <body class="staff">
-<header class="sp-top"><b>{% block title2 %}{{ self.title() }}{% endblock %}</b><span>{{ emp.name }}</span>
-  {% include "_lang.html" %}
-  {% if is_app %}<a href="native://logout">{{ _("ログアウト") }}</a>{% else %}<a href="/logout">{{ _("ログアウト") }}</a>{% endif %}</header>
+<header class="sp-top"><div class="ttl"><b>{% block title2 %}{{ self.title() }}{% endblock %}</b><small>{{ emp.name }}</small></div>
+  {% include "_lang.html" %}</header>
 <main class="sp-main">{% block body %}{% endblock %}</main>
 <nav class="sp-nav" aria-label="{{ _("メニュー") }}">
 {% set items = [("home",_("ホーム"),"M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"),
@@ -13,4 +12,6 @@
   ("settings",_("設定", _ctx="nav"),"M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4")] %}
 {% for k, label, d in items %}<a href="{{ portal }}{{ k }}" class="{{ 'on' if active == k }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="{{ d }}"/></svg>{{ label }}</a>{% endfor %}
 </nav>
+<script src="/static/rshift.js?v=4"></script>
+{% block script %}{% endblock %}
 </body></html>

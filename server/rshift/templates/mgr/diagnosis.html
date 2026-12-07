@@ -1,6 +1,6 @@
 {% extends "mgr/_shell.html" %}
 {% block title %}{{ _("シフト診断") }}{% endblock %}
-{% block sub %}<div class="seg"><a href="?month={{ prev }}">«</a><span style="padding:4px 12px;font-weight:700">{{ _("{month}年{month2}月", month=(month[:4]), month2=display_month(month[5:]|int)) }}</span><a href="?month={{ next }}">»</a></div>{% endblock %}
+{% block sub %}<div class="stepper"><a href="?month={{ prev }}" aria-label="{{ _("前月") }}">‹</a><b>{{ _("{month}年{month2}月", month=(month[:4]), month2=display_month(month[5:]|int)) }}</b><a href="?month={{ next }}" aria-label="{{ _("翌月") }}">›</a></div>{% endblock %}
 {% block body %}
 <p class="muted">{{ _("100点満点：必要人時の充足 40点・過剰配置の少なさ 20点・希望の反映 15点・労基ルール 15点・労働時間の公平さ 10点。") }}</p>
 <div class="scroll"><table class="t" id="diag"><thead><tr><th>{{ _("順位") }}</th><th>{{ _("店舗") }}</th><th>{{ _("総合点") }}</th><th>{{ _("充足") }}</th><th>{{ _("過剰") }}</th><th>{{ _("希望") }}</th><th>{{ _("労基") }}</th><th>{{ _("公平") }}</th><th>{{ _("充足率") }}</th><th>{{ _("過剰人時") }}</th><th>{{ _("違反") }}</th><th>{{ _("人時") }}</th><th>{{ _("売上") }}</th><th>{{ _("人時生産性") }}</th></tr></thead><tbody>

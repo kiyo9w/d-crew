@@ -2,18 +2,20 @@
 {% block title %}{{ _("シフト希望") }}{% endblock %}
 {% block body %}
 {% set y, m = month.split("-") %}{% set paid_ids = hols|selectattr("kind","equalto","paid")|map(attribute="id")|list %}
-<div class="sp-month"><b>{{ _("{y}年{m}月のシフト希望", y=(y), m=display_month(m|int)) }}</b>
+{% set ns = namespace(w=0, o=0, p=0) %}{% for d in days %}{% if d.kind == 'work' %}{% set ns.w = ns.w + 1 %}{% else %}{% set ns.o = ns.o + 1 %}{% if d.hol in paid_ids %}{% set ns.p = ns.p + 1 %}{% endif %}{% endif %}{% endfor %}
+<div class="sp-month stack"><b>{{ _("{y}年{m}月のシフト希望", y=(y), m=display_month(m|int)) }}</b>
   {% if period %}<span class="muted">{{ _("受付 {open_from}〜{open_to}", open_from=short_date(period.open_from), open_to=short_date(period.open_to)) }}</span>{% endif %}</div>
 {% if saved %}<div class="flash">{{ _("申請しました。内容は申請期間中であれば何度でも変更できます。") }}</div>{% endif %}
 {% if not is_open %}<div class="flash err">{{ _("申請期間外のため変更できません。") }}</div>{% endif %}
-<p class="muted" style="margin-top:0">{{ _("曜日ごとの基本設定が入力済みです。変更する日だけ直して「申請する」を押してください（下書き保存はありません）。") }}</p>
+{% if is_open %}<p class="lead">{% if sent_at %}{{ _("{date} {time}に申請済みです。変える日だけ直して、もう一度「申請する」を押してください。押すまでは保存されません。", date=short_date(sent_at[:10]), time=sent_at[11:16]) }}{% else %}{{ _("曜日ごとのいつもの希望が入っています。変える日だけ直して、最後に「申請する」を押してください。押すまでは保存されません。") }}{% endif %}</p>
+{% elif sent_at %}<p class="lead">{{ _("{date} {time}に申請しました。", date=short_date(sent_at[:10]), time=sent_at[11:16]) }}</p>{% endif %}
 <form method="post" id="reqform">
 <input type="hidden" name="month" value="{{ month }}">
 <div class="req-list">
 {% for d in days %}{% set k = d.date.isoformat() %}{% set wd = d.date.weekday() %}
-<div class="req-day {{ 'off' if d.kind != 'work' }} {{ 'sub' if d.submitted }}" data-day>
+<div class="req-day {{ 'off' if d.kind != 'work' }} {{ 'paid' if d.kind == 'off' and d.hol in paid_ids }}" data-day>
   <div class="top"><span class="sp-date {{ 'sat' if wd == 5 else 'sun' if wd == 6 }}">{{ _("{day}日({wd_ja})", day=(d.date.day), wd_ja=(wd_ja[wd])) }}</span>
-  <select name="kind_{{ k }}" aria-label="{{ _("{day}日の希望", day=(d.date.day)) }}" {{ 'disabled' if not is_open }} onchange="this.closest('[data-day]').classList.toggle('off', this.value!=='work')">
+  <select name="kind_{{ k }}" aria-label="{{ _("{day}日の希望", day=(d.date.day)) }}" {{ 'disabled' if not is_open }}>
     <option value="work" {{ 'selected' if d.kind == 'work' }}>{{ _("出勤") }}</option>
     <option value="off" {{ 'selected' if d.kind == 'off' and d.hol not in paid_ids }}>{{ _("休み希望") }}</option>
     <option value="paid" {{ 'selected' if d.kind == 'off' and d.hol in paid_ids }}>{{ _("有休") }}</option>
@@ -22,6 +24,7 @@
 </div>
 {% endfor %}
 </div>
-{% if is_open %}<div class="req-submit"><button class="btn primary" type="submit">{{ _("申請する") }}</button></div>{% endif %}
+{% if is_open %}<div class="req-submit"><p class="chg" id="reqChg" aria-live="polite" hidden></p><div class="sum" id="reqSum">{{ _("出勤 {w}日・休み {o}日", w=ns.w, o=ns.o) }}{% if ns.p %}<span class="nw">{{ _("（うち有休 {p}日）", p=ns.p) }}</span>{% endif %}</div><button class="btn primary" type="submit">{{ _("申請する") }}</button></div>{% endif %}
 </form>
 {% endblock %}
+{% block script %}{% if is_open %}<script>RShift.request();</script>{% endif %}{% endblock %}

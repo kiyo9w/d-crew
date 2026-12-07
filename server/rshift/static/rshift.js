@@ -211,5 +211,35 @@
     el.innerHTML = s + "</svg>";
   }
 
-  window.RShift = { monthly, daily, required, radar, post };
+  function request() {
+    const form = $("#reqform"), sum = $("#reqSum"), chg = $("#reqChg");
+    if (!form || !sum || !chg) return;
+    const days = $$("[data-day]", form);
+    const sig = (d) => [$("select", d).value, ...$$("input", d).map((i) => i.value)].join("|");
+    days.forEach((d) => (d.dataset.v0 = sig(d)));
+    let dirty = false, sending = false;
+    function redraw() {
+      let w = 0, o = 0, p = 0;
+      const changed = [];
+      days.forEach((d) => {
+        const v = $("select", d).value, ch = sig(d) !== d.dataset.v0;
+        d.classList.toggle("off", v !== "work");
+        d.classList.toggle("paid", v === "paid");
+        d.classList.toggle("changed", ch);
+        if (ch) changed.push($(".sp-date", d).textContent.trim());
+        if (v === "work") w++; else { o++; if (v === "paid") p++; }
+      });
+      sum.innerHTML = esc(t("出勤 {w}日・休み {o}日", { w, o })) + (p ? '<span class="nw">' + esc(t("（うち有休 {p}日）", { p })) + "</span>" : "");
+      const shown = changed.slice(0, 4).join(t("、")) + (changed.length > 4 ? t("ほか{n}日", { n: changed.length - 4 }) : "");
+      chg.textContent = changed.length ? t("まだ申請していない変更があります：{days}", { days: shown }) : "";
+      chg.hidden = !changed.length;
+      dirty = changed.length > 0;
+    }
+    form.addEventListener("change", redraw);
+    form.addEventListener("input", redraw);
+    form.addEventListener("submit", () => (sending = true));
+    window.addEventListener("beforeunload", (e) => { if (dirty && !sending) { e.preventDefault(); e.returnValue = ""; } });
+  }
+
+  window.RShift = { monthly, daily, required, radar, post, request };
 })();

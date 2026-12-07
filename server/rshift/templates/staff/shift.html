@@ -1,11 +1,13 @@
 {% extends "staff/_layout.html" %}{% set active = "shift" %}
 {% block title %}{{ _("シフト") }}{% endblock %}
 {% block body %}
-<div class="sp-month"><a class="btn sm" href="?month={{ prev }}">{{ _("‹ 前月") }}</a><b>{{ _("{month}年{month2}月", month=(month[:4]), month2=display_month(month[5:]|int)) }}</b><a class="btn sm" href="?month={{ next }}">{{ _("翌月 ›") }}</a></div>
+<div class="sp-month"><a class="btn sm" href="?month={{ prev }}" aria-label="{{ _("前月") }}">‹</a><b>{{ _("{month}年{month2}月", month=(month[:4]), month2=display_month(month[5:]|int)) }}</b><a class="btn sm" href="?month={{ next }}" aria-label="{{ _("翌月") }}">›</a></div>
 {% if not confirmed %}<div class="sp-card"><p>{{ _("このシフトはまだ確定していません。確定するとお知らせが届きます。") }}</p></div>
-{% else %}<div class="sp-card">
+{% else %}{% set ns = namespace(n=0, m=0) %}{% for d, s in days %}{% if s and s.start_min is not none %}{% set ns.n = ns.n + 1 %}{% set ns.m = ns.m + s.end_min - s.start_min - (s.break_min or 0) %}{% endif %}{% endfor %}
+<p class="sp-sum">{{ _("出勤 {n}日・合計 {hours}", n=ns.n, hours=(_("{h}時間{m}分", h=ns.m // 60, m=ns.m % 60) if ns.m % 60 else _("{h}時間", h=ns.m // 60))) }}</p>
+<div class="sp-card">
 {% for d, s in days %}{% set wd = d.weekday() %}
-<div class="sp-row"><span class="sp-date {{ 'sat' if wd == 5 else 'sun' if wd == 6 }}">{{ _("{day}日({wd_ja})", day=(d.day), wd_ja=(wd_ja[wd])) }}</span>
+<div class="sp-row {{ 'today' if d == today }}"{% if d == today %} aria-current="date"{% endif %}><span class="sp-date {{ 'sat' if wd == 5 else 'sun' if wd == 6 }}">{{ _("{day}日({wd_ja})", day=(d.day), wd_ja=(wd_ja[wd])) }}</span>
 {% if s and s.start_min is not none %}<a href="{{ portal }}work?date={{ s.date }}" style="flex:1">{{ display_time(s.start_min) }}〜{{ display_time(s.end_min) }}{% if s.break_min %} <span class="muted">{{ _("休憩{break_min}分", break_min=(s.break_min)) }}</span>{% endif %}</a>
   {% if s.store_id != store.id %}<span class="pill teal">{{ s.store_name }}</span>{% endif %}
 {% elif s %}<span class="pill">{{ L(s.hname) if s.hname else _("公休") }}</span>{% else %}<span class="muted">—</span>{% endif %}</div>

@@ -358,7 +358,7 @@ def main(argv=None) -> int:
             assert res["result_code"] == "0", res
             sp.goto(f"{base}/staffpage/?transactionid={tid}&is_app=1")
             sp.goto(f"{base}/staffpage/settings")
-            assert sp.locator('a[href="native://logout"]').count() == 2
+            assert sp.locator('a[href="native://logout"]').count() == 1
             shot(sp, out, "staff-settings-app", full=True)
             sp.goto(f"{base}/staffpage/?transactionid={tid}&is_app=1")
             expect(sp.locator("body")).to_contain_text("不正なページ")

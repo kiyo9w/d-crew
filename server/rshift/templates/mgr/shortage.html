@@ -1,7 +1,7 @@
 {% extends "mgr/_shell.html" %}
 {% block title %}{{ _("不足分析（時間帯・ポジション）") }}{% endblock %}
 {% block body %}
-<form class="filters" method="get"><a class="btn sm" href="?month={{ prev }}">◀</a><input type="month" name="month" value="{{ month }}" aria-label="{{ _("対象月") }}"><a class="btn sm" href="?month={{ next }}">▶</a><button class="btn sm">{{ _("表示") }}</button>
+<form class="filters" method="get"><a class="btn sm" href="?month={{ prev }}" aria-label="{{ _("前月") }}">‹</a><input type="month" name="month" value="{{ month }}" aria-label="{{ _("対象月") }}"><a class="btn sm" href="?month={{ next }}" aria-label="{{ _("翌月") }}">›</a><button class="btn sm">{{ _("表示") }}</button>
 <span class="muted">{{ _("作成したシフトでまだ足りない人時を、曜日×時間帯と、作業（ポジション）×時間帯で集計します。アルバイト採用の目安に使えます。") }}</span></form>
 <div class="grid2" style="margin-bottom:12px">
 <div class="card"><h2>{{ _("不足人時（月合計）") }}</h2><div class="bd"><div class="stat {{ 'neg' if s.total_short }}">{{ s.total_short }}<small> {{ _("/ 必要 {total_need} 人時", total_need=(s.total_need)) }}</small></div></div></div>

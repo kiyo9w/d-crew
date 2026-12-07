@@ -18,7 +18,7 @@ from .db import one
 
 HERE = Path(__file__).parent
 templates = Jinja2Templates(directory=str(HERE / "templates"))
-templates.env.globals.update(fmt=T.fmt_hm, wd_ja=T.WEEKDAY_JA)
+templates.env.globals.update(fmt=T.fmt_hm, wd_ja=T.WEEKDAY_JA, day_wd=T.weekday)
 i18n.install(templates.env)
 BASE_DOMAIN = os.environ.get("RSHIFT_BASE_DOMAIN", "localhost")
 

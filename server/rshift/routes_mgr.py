@@ -192,7 +192,7 @@ def monthly_grid(con, store: dict, dept: dict, month: str) -> dict:
         have = round(net.get(d.isoformat(), 0.0), 2)
         kind = T.day_type(con, store["id"], d)
         excess.append({"need": need, "have": have, "diff": round(have - need, 1),
-                       "event": {"event": "イベ", "busy": "繁忙", "quiet": "閑散"}.get(kind, False)})
+                       "event": {"event": "イベント", "busy": "繁忙", "quiet": "閑散"}.get(kind, False)})
     return {"days": days, "rows": rows, "excess": excess, "nviol": len(viol)}
 
 
@@ -206,9 +206,19 @@ def monthly_page(request: Request, month: str = "", overlay: int = 0, kpi: str =
     g = monthly_grid(con, c["store"], c["dept"], month)
     pats = all_(con, "SELECT * FROM shift_pattern WHERE store_id=? ORDER BY start_min", c["store"]["id"])
     hols = all_(con, "SELECT * FROM holiday_type WHERE tenant_id=? ORDER BY id", c["t"]["id"])
+    sid = c["store"]["id"]
+    st = one(con, "SELECT confirmed_at FROM month_status WHERE store_id=? AND month=?", sid, month)
+    per = one(con, "SELECT * FROM request_period WHERE store_id=? AND month=?", sid, month)
+    submitted = one(con, """SELECT COUNT(DISTINCT r.employee_id) AS n FROM staff_request r JOIN employee e ON e.id=r.employee_id
+                            WHERE e.home_store_id=? AND substr(r.date,1,7)=?""", sid, month)["n"]
+    n_shifts = sum(1 for row in g["rows"] for x in row["cells"] if x["s"] and x["s"]["start_min"] is not None)
     return page(request, "mgr/monthly.html", "monthly", month=month, g=g, pats=pats, hols=hols, overlay=overlay,
-                confirmed=is_confirmed(con, c["store"]["id"], month), prev=T.month_add(month, -1), next=T.month_add(month, 1),
-                kpi=json.loads(kpi) if kpi else None)
+                confirmed=bool(st and st["confirmed_at"]), confirmed_at=st["confirmed_at"] if st else None,
+                prev=T.month_add(month, -1), next=T.month_add(month, 1), kpi=json.loads(kpi) if kpi else None,
+                period=per, period_open=bool(per and T.today().isoformat() <= per["open_to"]), submitted=submitted,
+                n_emp=one(con, "SELECT COUNT(*) AS n FROM employee WHERE home_store_id=? AND active=1", sid)["n"],
+                n_shifts=n_shifts, short_days=sum(1 for x in g["excess"] if x["diff"] < 0),
+                max_abs=max([abs(x["diff"]) for x in g["excess"]] + [1]), today=T.today().isoformat())
 
 
 @router.post("/monthly/auto")

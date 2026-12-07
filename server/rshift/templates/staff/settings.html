@@ -2,13 +2,15 @@
 {% block title %}{{ _("設定") }}{% endblock %}
 {% block body %}
 {% if msg %}<div class="flash">{{ L(msg) }}</div>{% endif %}
-<form class="sp-card" method="post"><h3>{{ _("プッシュ通知") }}</h3><input type="hidden" name="action" value="notify">
-<label><input type="radio" name="notify" value="1" {{ 'checked' if emp.notify }}> {{ _("受け取る") }}</label>　
-<label><input type="radio" name="notify" value="0" {{ 'checked' if not emp.notify }}> {{ _("受け取らない") }}</label>
-<div><button class="btn" type="submit" style="margin-top:8px">{{ _("保存") }}</button></div></form>
+<form class="sp-card" method="post"><h3 id="notifyTitle">{{ _("プッシュ通知") }}</h3><input type="hidden" name="action" value="notify">
+<div class="choices" role="radiogroup" aria-labelledby="notifyTitle">
+<label class="choice"><input type="radio" name="notify" value="1" {{ 'checked' if emp.notify }}>{{ _("受け取る") }}</label>
+<label class="choice"><input type="radio" name="notify" value="0" {{ 'checked' if not emp.notify }}>{{ _("受け取らない") }}</label>
+</div>
+<button class="btn" type="submit">{{ _("保存") }}</button></form>
 <form class="sp-card" method="post"><h3>{{ _("パスワード変更") }}</h3><input type="hidden" name="action" value="password">
-<label>{{ _("現在のパスワード") }}<br><input type="password" name="current" autocomplete="current-password" required></label><br>
-<label>{{ _("新しいパスワード（8文字以上）") }}<br><input type="password" name="new" minlength="8" autocomplete="new-password" required></label><br>
-<button class="btn primary" type="submit" style="margin-top:8px">{{ _("変更する") }}</button></form>
+<label class="field">{{ _("現在のパスワード") }}<input type="password" name="current" autocomplete="current-password" required></label>
+<label class="field">{{ _("新しいパスワード（8文字以上）") }}<input type="password" name="new" minlength="8" autocomplete="new-password" required></label>
+<button class="btn primary" type="submit">{{ _("変更する") }}</button></form>
 <div class="sp-card">{% if is_app %}<a class="btn danger" href="native://logout">{{ _("ログアウト") }}</a>{% else %}<a class="btn danger" href="/logout">{{ _("ログアウト") }}</a>{% endif %}</div>
 {% endblock %}

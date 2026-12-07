@@ -32,7 +32,7 @@ def test_request_overwrite(client, con, password):
     assert defaults, "seed gives weekday defaults"
     browser_login(client, login, password)
     page = client.get(f"/staffpage/request?month={NEXT}").text
-    assert 'class="req-list"' in page and "申請する" in page and "下書き" in page  # the no-draft note
+    assert 'class="req-list"' in page and "申請する" in page and "保存されません" in page  # the no-draft note
     from rshift import timeutil as T
     import datetime as dt
     for d in T.month_days(NEXT)[:7]:

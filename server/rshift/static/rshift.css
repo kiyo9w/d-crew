@@ -1,6 +1,6 @@
-/* R-Shift. Quiet chrome, rich content: the grid, the numbers and the next action carry the colour.
-   One accent (teal) for brand, selection and the single primary action per view. Red is only for problems,
-   amber only for "not finished yet", blue only for "more than needed" (and Saturdays, by Japanese convention). */
+/* D-Crew. Quiet chrome, rich content: the grid, the numbers and the next action carry the colour.
+   Ink for the single primary action, focus and selection; teal for the brand mark and scheduled work. Green is done,
+   amber only "not finished yet", red only problems, blue only "more than needed" (and Saturdays, by Japanese convention). */
 :root {
   --canvas: #f4f6f6; --surface: #fff; --surface-2: #f8fafa; --sunken: #edf1f1;
   --ink: #1a2427; --ink-2: #4a585d; --ink-3: #78868b;

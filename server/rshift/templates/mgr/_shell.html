@@ -1,4 +1,4 @@
-<!doctype html><html lang="{{ get_lang() }}"><head>{% include "_head.html" %}<title>{% block title %}{% endblock %} | R-Shift</title></head>
+<!doctype html><html lang="{{ get_lang() }}"><head>{% include "_head.html" %}<title>{% block title %}{% endblock %} | D-Crew</title></head>
 <body>
 {% set icons = {
  "home": "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",
@@ -13,7 +13,7 @@
  "search": "M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15 15l6 6"} %}
 <header class="topbar">
   <a class="brand" href="/mgr/home" aria-label="HOME"><img src="/static/mark.svg" alt=""></a>
-  <span class="wordmark">R-Shift</span>
+  <span class="wordmark">D-Crew</span>
   {% if url_path == '/mgr/home' %}<span class="ctx"><span class="muted">{{ t.name }}</span>{{ store.name }} ／ {{ L(dept.name) }}</span>{# HOME has its own switcher in the page #}
   {% else %}<span class="ctx"><span class="muted">{{ t.name }}</span>
   <form class="ctxsw" method="post" action="/mgr/context" aria-label="{{ _("店舗・部門（案件）の切り替え") }}"><input type="hidden" name="next" value="{{ path }}">

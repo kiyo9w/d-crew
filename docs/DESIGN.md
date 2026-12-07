@@ -16,6 +16,7 @@ Branch `ui-ux-design-system`: UI/UX, design system and Japanese copy. Tokens and
 
 | Area | Change |
 |---|---|
+| Name | The app calls itself D-Crew: top bar, login, password and maintenance pages, page titles and the mark's SVG title (owner decision 2026-12-07, PARITY M-10). R-Shift remains only where the docs describe the product this rebuild comes from, and in existing code comments. |
 | Shell | Icon rail gains labels; each area shows its pages as tabs (`AREA_TABS` in `routes_mgr.py`), so no screen is reachable only from HOME. |
 | Manager HOME | Leads with next month's cycle (希望の受付 → 自動作成 → 確認・調整 → 確定), who hasn't submitted, and the next 7 days of required vs scheduled person-hours. |
 | Staff home | Leads with the next shift and next month's request status and deadline. |
@@ -26,7 +27,6 @@ Branch `ui-ux-design-system`: UI/UX, design system and Japanese copy. Tokens and
 - Daily timeline: fill width, clearer need/have rows.
 - Staff request form: sticky summary (出勤 n日・休み n日), unsaved-changes warning.
 - Full Japanese copy pass; files page layout (cramped template table, pre-existing).
-- Product name in the UI is still R-Shift (owner decision 2026-12-05, PARITY M-10).
 
 ## Checks
 

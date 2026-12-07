@@ -1,6 +1,6 @@
-<!doctype html><html lang="{{ get_lang() }}"><head>{% include "_head.html" %}<title>{{ _("ログイン | R-Shift") }}</title></head>
+<!doctype html><html lang="{{ get_lang() }}"><head>{% include "_head.html" %}<title>{{ _("ログイン | D-Crew") }}</title></head>
 <body><div class="login-wrap"><form class="login" method="post" action="/frontparts/login_check.php">
-  <div class="logo"><img src="/static/mark.svg" alt=""><span>R-Shift</span></div>
+  <div class="logo"><img src="/static/mark.svg" alt=""><span>D-Crew</span></div>
   <div class="co">{{ t.name }}</div>
   {% if error %}<div class="flash err login-err" role="alertdialog" aria-label="{{ _("ログインエラー") }}">{{ L(error) }}<button type="button" class="link" onclick="this.parentNode.remove()">{{ _("閉じる") }}</button></div>{% endif %}
   <input type="hidden" name="mode" value="login">

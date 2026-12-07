@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Replay the Android shell's network sequence against a R-Shift server (PARITY E-9).
+"""Replay the Android shell's network sequence against a D-Crew server (PARITY E-9).
 
 The sequence mirrors docs/01-staff-app.md §1–3 (static reading of the shipped APK):
   QR JSON {name,url} → URL rule → GET get_transactionid → POST login_app → WebView load of

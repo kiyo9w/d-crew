@@ -1,4 +1,4 @@
-"""R-Shift server: edge middleware, app/browser login contract, route registration (SPEC §2–3)."""
+"""D-Crew server: edge middleware, app/browser login contract, route registration (SPEC §2–3)."""
 from __future__ import annotations
 
 import ipaddress
@@ -96,7 +96,7 @@ class EdgeMiddleware(BaseHTTPMiddleware):
         return await call_next(request)
 
 
-app = FastAPI(title="R-Shift", docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="D-Crew", docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(EdgeMiddleware)
 app.add_middleware(i18n.LangMiddleware)
 app.mount("/static", StaticFiles(directory=str(HERE / "static")), name="static")

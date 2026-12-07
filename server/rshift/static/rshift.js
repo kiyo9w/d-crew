@@ -1,4 +1,4 @@
-/* R-Shift client behaviors. Plain DOM, no framework; the server renders every page. */
+/* D-Crew client behaviors. Plain DOM, no framework; the server renders every page. */
 (function () {
   "use strict";
   const $ = (s, el = document) => el.querySelector(s);

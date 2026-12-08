@@ -28,7 +28,7 @@
       controls.forEach(control => control.disabled = true);
       status.textContent = {{ _("保存中…")|tojson }};
       try {
-        const response = await fetch(form.action, {method: 'POST', headers: {Accept: 'application/json'}, body,
+        const response = await fetch(location.pathname, {method: 'POST', headers: {Accept: 'application/json'}, body,
                                                    redirect: 'error', keepalive: true});
         if (response.status !== 204) throw new Error();
         saved = next;

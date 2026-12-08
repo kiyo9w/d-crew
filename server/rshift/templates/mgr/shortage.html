@@ -17,7 +17,7 @@
     <a href="/mgr/daily?date={{ fix_date }}">{{ _("日別シフト表を開く") }}</a></p>{% endif %}
   <h3>{{ _("この日に勤務を頼めるスタッフ") }}</h3>
   <p class="muted">{{ _("勤務予定も休み希望もないスタッフです。名前を押すと、その日のシフトを編集できます。") }}</p>
-  {% if candidates %}<div class="names">{% for e in candidates %}<a href="/mgr/monthly?month={{ month }}#shift-{{ e.id }}-{{ fix_date }}">{{ e.name }}</a>{% endfor %}</div>
+  {% if candidates %}<div class="names">{% for e in candidates %}{% if not loop.first %}<span class="nsep">{{ "、" if get_lang() == "ja" else ", " }}</span>{% endif %}<a href="/mgr/monthly?month={{ month }}#shift-{{ e.id }}-{{ fix_date }}">{{ e.name }}</a>{% endfor %}</div>
   {% else %}<p>{{ _("この店舗に候補はいません。") }}</p>{% endif %}
   <div class="actions"><a class="btn" href="/mgr/help?date={{ fix_date }}">{{ _("他の店舗にヘルプを頼む") }}</a></div>
   {% else %}<p>{{ _("不足はありません。") }}</p>{% endif %}

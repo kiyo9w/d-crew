@@ -295,8 +295,7 @@ table.sk td.r { cursor: pointer; text-align: center; font-weight: 700; min-width
 .big-num small { font-size: 14px; font-weight: 600; color: var(--ink-2); margin-left: 4px; }
 .names { margin-top: 4px; color: var(--ink-2); line-height: 1.8; }
 .names a { color: var(--ink-2); }
-.names a + a::before { content: "、"; color: var(--ink-3); }
-:lang(en) .names a + a::before, :lang(vi) .names a + a::before { content: ", "; }
+.nsep { color: var(--ink-3); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
 .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; align-items: end; }
 .week a { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px; border-radius: 8px; color: var(--ink-2); text-decoration: none; }

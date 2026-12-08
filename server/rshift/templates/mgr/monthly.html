@@ -51,10 +51,10 @@
 {% if auto_result %}<div class="flash" id="auto-result" role="status">
   {% if auto_result.fill_rate is not none %}
     {{ _("シフトを作成しました。必要人時の{rate}%をカバーし、不足は{n}日です。", rate=auto_result.fill_rate, n=short_dates|length) }}
-    {% if short_dates %}<div class="names">{% for d in short_dates %}<a href="/mgr/shortage?month={{ month }}&amp;date={{ d }}#shortage-fix">{{ short_date(d) }}</a>{% endfor %}</div>{% endif %}
+    {% if short_dates %}<div class="names">{% for d in short_dates %}{% if not loop.first %}<span class="nsep">{{ "、" if get_lang() == "ja" else ", " }}</span>{% endif %}<a href="/mgr/shortage?month={{ month }}&amp;date={{ d }}#shortage-fix">{{ short_date(d) }}</a>{% endfor %}</div>{% endif %}
   {% else %}{{ _("シフトを作成できませんでした。希望や作成設定を確認してから、もう一度お試しください。") }}{% endif %}
 </div>{% endif %}
-{% if g.nviol %}<div class="flash err">{{ _("労基ルールに抵触する可能性のある勤務が {nviol} 件あります。⚠ にカーソルを合わせると内容を確認できます。", nviol=(g.nviol)) }}</div>{% endif %}
+{% if g.nviol %}<div class="flash err">{{ _("労基ルールに抵触する可能性のある勤務が {nviol} 件あります。⚠ を選ぶと内容を確認できます。", nviol=(g.nviol)) }}</div>{% endif %}
 <div class="scroll monthly-grid" style="max-height:calc(100vh - 268px)">
 <table class="mg" id="grid">
 <thead><tr><th class="nm">{{ _("従業員") }}</th><th class="agg">{{ _("時間") }}</th><th class="agg">{{ _("休日") }}</th>
@@ -64,7 +64,7 @@
 {% for x in g.excess %}<td class="{{ 'neg' if x.diff < 0 else 'pos' if x.diff > 0 }} {{ 'today' if g.days[loop.index0].isoformat() == today }}" title="{{ _("必要 {need} / 配置 {have}", need=(x.need), have=(x.have)) }}">{{ '%+.1f'|format(x.diff) if x.diff else '0' }}<i style="--w:{{ (100 * (x.diff|abs) / max_abs)|round|int }}%"></i></td>{% endfor %}</tr>
 {% for r in g.rows %}
 <tr><td class="nm"><div class="emp-nm"><i class="i" data-leave="{{ r.e.id }}" title="{{ _("休暇取得日数") }}" tabindex="0">i</i>
-  <a href="/mgr/employees/{{ r.e.id }}">{{ r.e.name }}</a>{% if r.nwarn %}<span class="w" title="{{ r.warn_month|map('L')|join(' / ') }}">⚠</span>{% endif %}</div>
+  <a href="/mgr/employees/{{ r.e.id }}">{{ r.e.name }}</a>{% if r.nwarn %}<span class="w" data-warn="{{ r.warn_month|map('L')|join(' / ') }}" title="{{ r.warn_month|map('L')|join(' / ') }}" tabindex="0">⚠</span>{% endif %}</div>
   <div class="emp-sub">{{ _("{code}・{emp_type}", code=(r.e.code), emp_type=(L(r.e.emp_type))) }}{% if r.home %}{{ _("・兼任（{home}）", home=(r.home)) }}{% endif %}</div></td>
 <td class="agg num">{{ r.hours }}</td><td class="agg num">{{ r.offs }}</td>
 {% for c in r.cells %}{% set s = c.s %}{% set q = c.req %}
@@ -84,6 +84,7 @@
 
 <div class="pop" id="editor" hidden role="dialog" aria-label="{{ _("シフト編集") }}">
   <h4 id="edTitle"></h4>
+  <div id="edWarn" class="neg" hidden></div>
   <div id="edFields">
   <div class="grp">{{ _("シフトパターン") }}</div>
   <div class="palette">{% for p in pats %}<button type="button" class="btn sm" data-pattern="{{ p.id }}" title="{{ L(p.name) }}"><b>{{ p.code }}</b> {{ fmt(p.start_min) }}–{{ fmt(p.end_min) }}</button>{% endfor %}</div>

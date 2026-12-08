@@ -454,7 +454,7 @@
  "割当中…": "Assigning…",
  "労基": "Labor rules",
  "労基ルール": "Labor Rules",
- "労基ルールに抵触する可能性のある勤務が {nviol} 件あります。⚠ にカーソルを合わせると内容を確認できます。": "{nviol} shifts may breach labor rules. Hover over ⚠ to see the details.",
+ "労基ルールに抵触する可能性のある勤務が {nviol} 件あります。⚠ を選ぶと内容を確認できます。": "{nviol} shifts may breach labor rules. Select ⚠ to see the details.",
  "労基ルール遵守状況": "Labor Rules",
  "募集してプッシュ通知": "Post and notify staff",
  "募集はありません。": "No open shifts.",

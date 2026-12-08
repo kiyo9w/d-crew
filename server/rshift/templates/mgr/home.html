@@ -68,7 +68,7 @@
       <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="{{ cards.n_emp }}" aria-valuenow="{{ cards.submitted }}" aria-label="{{ _("申請済みの人数") }}"><i style="width:{{ (100 * cards.submitted / cards.n_emp)|round if cards.n_emp else 0 }}%"></i></div>
       <div class="muted">{% if cards.not_open_yet %}{{ _("受付は {x} から始まります。", x=(short_date(cards.period.open_from))) }}{% else %}{{ _("締切 {x}（あと{days_left}日）。締切までスタッフは何度でも直せます。", x=(short_date(cards.period.open_to)), days_left=(cards.days_left)) }}{% endif %}</div>
       {% if cards.missing %}<div style="margin-top:12px"><b>{{ _("未申請 {missing}人", missing=(cards.missing|length)) }}</b>
-        <div class="names">{% for e in cards.missing[:12] %}<a href="/mgr/employees/{{ e.id }}">{{ e.name }}</a>{% endfor %}{% if cards.missing|length > 12 %}<span class="muted">{{ _("ほか{missing}人", missing=(cards.missing|length - 12)) }}</span>{% endif %}</div></div>{% endif %}
+        <div class="names">{% for e in cards.missing[:12] %}{% if not loop.first %}<span class="nsep">{{ "、" if get_lang() == "ja" else ", " }}</span>{% endif %}<a href="/mgr/employees/{{ e.id }}">{{ e.name }}</a>{% endfor %}{% if cards.missing|length > 12 %}<span class="muted">{{ _("ほか{missing}人", missing=(cards.missing|length - 12)) }}</span>{% endif %}</div></div>{% endif %}
       <div class="actions"><a class="btn" href="/mgr/monthly?month={{ cards.next_m }}&overlay=1">{{ _("シフト希望を表示") }}</a>
         <span class="muted">{{ _("締切後に、月間シフト表で「シフト自動作成」を押してください。") }}</span></div>
     {% elif cards.stage == 2 %}

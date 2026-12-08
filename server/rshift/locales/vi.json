@@ -454,7 +454,7 @@
  "割当中…": "Đang phân công…",
  "労基": "Quy định lao động",
  "労基ルール": "Quy định lao động",
- "労基ルールに抵触する可能性のある勤務が {nviol} 件あります。⚠ にカーソルを合わせると内容を確認できます。": "Có {nviol} ca có thể vi phạm quy định lao động. Di chuột lên ⚠ để xem chi tiết.",
+ "労基ルールに抵触する可能性のある勤務が {nviol} 件あります。⚠ を選ぶと内容を確認できます。": "Có {nviol} ca có thể vi phạm quy định lao động. Chọn ⚠ để xem chi tiết.",
  "労基ルール遵守状況": "Quy định lao động",
  "募集してプッシュ通知": "Đăng ca và báo cho nhân viên",
  "募集はありません。": "Chưa có ca cần người.",

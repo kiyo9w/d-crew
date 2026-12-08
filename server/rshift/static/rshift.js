@@ -47,7 +47,7 @@
     const back = $("#edBack"), ask = $("#edAsk"), notify = $("#edNotify");
     let cur, name, pending, saving;
     closeOnOutside(ed, (t) => t.closest && t.closest(".cell"));
-    closeOnOutside(lp, (t) => t.closest && t.closest("[data-leave]"));
+    closeOnOutside(lp, (t) => t.closest && t.closest("[data-leave], .w[data-warn]"));
     async function apply(body) {
       if (saving) return;
       const cell = cur;
@@ -98,6 +98,14 @@
       $("#edTitle").textContent = `${name}　${cell.dataset.d.replace(/-/g, "/")}`;
       $("#edS").value = $("#edE").value = "";
       reset();
+      const warns = (cell.getAttribute("title") || "").split("\n").map((l) => l.trim()).filter((l) => l.startsWith("⚠"));
+      const edWarn = $("#edWarn");
+      if (warns.length) {
+        edWarn.textContent = warns.join(" / ");
+        edWarn.hidden = false;
+      } else {
+        edWarn.hidden = true;
+      }
       place(ed, cell);
     }
     $$(".cell[data-e]").forEach((c) => {
@@ -137,6 +145,16 @@
       };
       i.addEventListener("click", show);
       i.addEventListener("keydown", (e) => { if (e.key === "Enter") show(); });
+    });
+
+    $$(".w[data-warn]").forEach((w) => {
+      const show = () => {
+        lp.innerHTML = "<h4>" + t("労基ルール") + "</h4><table>" +
+          w.dataset.warn.split(" / ").map((x) => `<tr><td>${esc(x)}</td></tr>`).join("") + "</table>";
+        place(lp, w);
+      };
+      w.addEventListener("click", show);
+      w.addEventListener("keydown", (e) => { if (e.key === "Enter") show(); });
     });
 
     const modal = $("#skillModal");
@@ -195,6 +213,12 @@
 
   /* ---------------- 日別シフト表: drag-paint ---------------- */
   function daily(date) {
+    const sc = $(".scroll");
+    const savedScroll = history.state?.dailyScroll;
+    if (sc && savedScroll) {
+      history.replaceState(null, "");
+      sc.scrollTo(...savedScroll);
+    }
     let tool = null, start = null, row = null;
     $$(".palette [data-task]").forEach((b) => b.addEventListener("click", () => {
       $$(".palette [data-task]").forEach((x) => x.classList.remove("on"));
@@ -218,6 +242,7 @@
       if (!sel.length) return;
       const res = await post("/mgr/api/paint", { employee_id: tr.dataset.e, date, start_min: Math.min(...sel), end_min: Math.max(...sel) + 15, task_id: tool === "none" ? null : tool });
       if (!res.ok) { $("#paintMsg").textContent = res.error || t("保存できませんでした"); return; }
+      if (sc) history.replaceState({ dailyScroll: [sc.scrollLeft, sc.scrollTop] }, "", location.pathname + location.search);
       location.reload();
     });
   }

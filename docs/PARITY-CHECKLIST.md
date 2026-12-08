@@ -68,7 +68,7 @@
 
 | ID | Tier | Behavior → expected | Verification | Run 1 | Run 2 |
 | --- | --- | --- | --- | :---: | :---: |
-| S-1 | must-have | Landing goes to next month's request screen when the period is open; otherwise home | `tests/test_staff.py::test_landing` + UI shot | [x] | [x] |
+| S-1 | must-have | Native ticket opens next month's request screen while the period is open; web login opens staff home | `tests/test_staff.py::test_landing` + browser walk | [x] | [x] |
 | S-2 | must-have | Request form prefilled from weekday defaults; 申請する overwrites; no draft; two-column flowing list layout | `test_staff::test_request_overwrite` + `ui/staff-request.png` | [x] | [x] |
 | S-3 | must-have | Only confirmed months are visible; editing a confirmed shift queues a change push | `test_staff::test_confirm_gate` | [x] | [x] |
 | S-4 | must-have | `hide_others_requests` flag hides co-workers' requests until confirmed | `test_staff::test_others_visibility` | [x] | [x] |

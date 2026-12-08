@@ -171,7 +171,7 @@ Default rule set [D, Japanese Labor Standards Act]. All rules are configurable p
 
 ## 10. Staff portal behavior `[E-07, 01-staff-app.md]`
 
-- **Landing**: if next month's request period is open, land on the request screen for next month; otherwise land on home (confirmed shifts).
+- **Landing**: web sign-in opens staff home, where the request card links to next month's form. The native app ticket opens that form during the request period and home otherwise.
 - **Request screen**:
   - Each day is prefilled from the creator-set weekday defaults (e.g. Mon 9:00–17:00, Tue off).
   - Times may run past 24:00.

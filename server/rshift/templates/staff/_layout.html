@@ -12,6 +12,16 @@
   ("settings",_("設定", _ctx="nav"),"M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4")] %}
 {% for k, label, d in items %}<a href="{{ portal }}{{ k }}" class="{{ 'on' if active == k }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="{{ d }}"/></svg>{{ label }}</a>{% endfor %}
 </nav>
-<script src="/static/rshift.js?v=4"></script>
+<script src="/static/rshift.js?v=5"></script>
+<script>
+  window.addEventListener('pagehide', event => {
+    if (event.persisted) document.body.hidden = true;
+  });
+  window.addEventListener('pageshow', event => {
+    if (!event.persisted) return;
+    document.body.hidden = true;
+    {% if bfcache_url %}location.replace({{ bfcache_url|tojson }});{% else %}location.reload();{% endif %}
+  });
+</script>
 {% block script %}{% endblock %}
 </body></html>

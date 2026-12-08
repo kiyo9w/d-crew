@@ -12,7 +12,8 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from . import timeutil as T
 from .db import all_, one
 from .i18n import tr, weekdays
-from .domain import DRIVER_KINDS, apply_model, model_from_store, person_hours, required_counts_for_date, store_employees
+from .domain import (DRIVER_KINDS, apply_model, available_staff, coverage_counts, model_from_store, person_hours,
+                     required_counts_for_date, store_employees)
 from .engine import forecast, variance
 from .routes_mgr import ctx_or_redirect, page
 
@@ -205,13 +206,28 @@ def register_variance_page(request: Request, d_from: str = "", d_to: str = "", a
 
 # ---------------- 不足分析 ----------------
 @router.get("/shortage", response_class=HTMLResponse)
-def shortage_page(request: Request, month: str = ""):
+def shortage_page(request: Request, month: str = "", date: dt.date | None = None):
     c, r = ctx_or_redirect(request)
     if r:
         return r
-    month = month or T.today().strftime("%Y-%m")
-    return page(request, "mgr/shortage.html", "analysis", month=month, s=variance.shortage(c["con"], c["store"]["id"], month),
-                wd_ja=weekdays, prev=T.month_add(month, -1), next=T.month_add(month, 1))
+    con, sid = c["con"], c["store"]["id"]
+    month = date.strftime("%Y-%m") if date else month or T.today().strftime("%Y-%m")
+    gaps = []
+    if date:
+        need = required_counts_for_date(con, sid, c["dept"]["id"], date)
+        have = coverage_counts(con, sid, date)
+        for i, (n, h) in enumerate(zip(need, have)):
+            if n <= h:
+                continue
+            a, b = i * T.SLOT, (i + 1) * T.SLOT
+            if gaps and gaps[-1]["end"] == a and gaps[-1]["n"] == n - h:
+                gaps[-1]["end"] = b
+            else:
+                gaps.append({"start": a, "end": b, "n": n - h})
+    return page(request, "mgr/shortage.html", "analysis", month=month, s=variance.shortage(con, sid, month),
+                wd_ja=weekdays, prev=T.month_add(month, -1), next=T.month_add(month, 1),
+                fix_date=date.isoformat() if date else None, gaps=gaps,
+                candidates=available_staff(con, sid, date.isoformat()) if gaps else [])
 
 
 # ---------------- 人件費 ----------------

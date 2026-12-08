@@ -14,7 +14,7 @@
   <a class="btn primary" href="{{ portal }}request?month={{ req.month }}">{{ _("希望を申請する") }}</a>{% endif %}</div>{% endif %}
 <div class="sp-card"><h3>{{ _("これからのシフト") }}</h3>
 {% for s in upcoming %}{% set d = s.date %}
-  {% if s.start_min is not none %}<a class="sp-row" href="{{ portal }}work?date={{ s.date }}"><span class="sp-date">{{ _('{date}（{wd}）', date=short_date(d), wd=wd_ja[day_wd(d)]) }}</span><span class="sp-time">{{ display_time(s.start_min) }}{{ _("〜") }}{{ display_time(s.end_min) }}</span>{% if s.store_id != store.id %}<span class="pill teal">{{ s.store_name }}</span>{% endif %}<span class="go" aria-hidden="true">›</span></a>
+  {% if s.start_min is not none %}<a class="sp-row" href="{{ portal }}work?date={{ s.date }}"><span class="sp-date">{{ _('{date}（{wd}）', date=short_date(d), wd=wd_ja[day_wd(d)]) }}</span><span class="sp-time">{{ display_time(s.start_min) }}{{ _("〜") }}{{ display_time(s.end_min) }}</span>{% if s.store_id != store.id %}<span class="pill">{{ s.store_name }}</span>{% endif %}<span class="go" aria-hidden="true">›</span></a>
   {% else %}<div class="sp-row off"><span class="sp-date">{{ _('{date}（{wd}）', date=short_date(d), wd=wd_ja[day_wd(d)]) }}</span><span>{{ L(s.hname) if s.hname else _("休み") }}</span></div>{% endif %}
 {% else %}<p class="muted">{{ _("確定済みのシフトはありません。") }}</p>{% endfor %}
 </div>

@@ -2,16 +2,19 @@
 from __future__ import annotations
 
 import datetime as dt
+import re
+from unicodedata import normalize
+from urllib.parse import parse_qsl
 
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from . import auth
 from . import timeutil as T
 from .app import invalid_page, portal_path, templates
 from .i18n import tr
 from .db import all_, one
-from .domain import employee_shifts, is_confirmed
+from .domain import available_staff, employee_shifts, is_confirmed
 
 router = APIRouter()
 PORTALS = ("staffpage", "staffpage_app")
@@ -61,11 +64,12 @@ def landing(request: Request, portal: str, transactionid: str = "", is_app: int 
     emp, redir = _gate(request, portal)
     if redir:
         return redir
-    today = T.today()
-    nxt = T.month_add(today.strftime("%Y-%m"), 1)
-    per = one(con, "SELECT * FROM request_period WHERE store_id=? AND month=?", emp["home_store_id"], nxt)
-    if per and per["open_from"] <= today.isoformat() <= per["open_to"]:
-        return RedirectResponse(f"{portal_path(t)}request?month={nxt}", status_code=302)
+    if request.state.session["is_app"]:
+        today = T.today()
+        nxt = T.month_add(today.strftime("%Y-%m"), 1)
+        per = _request_period(con, emp, nxt)
+        if _request_open(per):
+            return RedirectResponse(f"{portal_path(t)}request?month={nxt}", status_code=302)
     return RedirectResponse(f"{portal_path(t)}home", status_code=302)
 
 
@@ -78,18 +82,67 @@ def home(request: Request, portal: str):
     today = T.today()
     upcoming = [s for s in employee_shifts(con, emp["id"], today.isoformat(), (today + dt.timedelta(days=14)).isoformat())
                 if is_confirmed(con, s["store_id"], s["date"][:7])]
-    vac = all_(con, "SELECT * FROM vacancy WHERE store_id=? AND status='open' AND date>=? ORDER BY date", emp["home_store_id"], today.isoformat())
+    vac = [v for v in _vacancies(con, emp) if v["status"] == "open"]
     msgs = _messages(con, emp)[:3]
     nxt = next((s for s in upcoming if s["start_min"] is not None), None)
     # next month's request: open, how long is left, and whether this person has sent it
     month = T.month_add(today.strftime("%Y-%m"), 1)
-    per = one(con, "SELECT * FROM request_period WHERE store_id=? AND month=?", emp["home_store_id"], month)
+    per = _request_period(con, emp, month)
     sent = one(con, "SELECT MAX(submitted_at) AS at FROM staff_request WHERE employee_id=? AND substr(date,1,7)=?", emp["id"], month)["at"]
     req = {"month": month, "period": per, "sent_at": sent,
-           "open": bool(per and per["open_from"] <= today.isoformat() <= per["open_to"]),
+           "open": _request_open(per),
            "days_left": (dt.date.fromisoformat(per["open_to"]) - today).days if per else None}
     return templates.TemplateResponse(request, "staff/home.html", _base(request, emp, upcoming=upcoming, vacancies=vac, msgs=msgs,
                                                                         today=today, nxt=nxt, req=req))
+
+
+def _valid_request_month(month: str) -> bool:
+    return bool(re.fullmatch(r"[0-9]{4}-(?:0[1-9]|1[0-2])", month) and not month.startswith("0000"))
+
+
+def _request_time(value: str) -> int | None:
+    match = re.fullmatch(r"([0-9]{1,2})(?::?([0-9]{2}))?", normalize("NFKC", value).strip())
+    if not match:
+        return None
+    h, m = int(match[1]), int(match[2] or 0)
+    minutes = h * 60 + m
+    return minutes if m < 60 and minutes <= 30 * 60 else None
+
+
+def _request_period(con, emp, month):
+    return one(con, "SELECT * FROM request_period WHERE store_id=? AND month=?", emp["home_store_id"], month)
+
+
+def _request_open(per) -> bool:
+    return bool(per and per["open_from"] <= T.today().isoformat() <= per["open_to"])
+
+
+def _request_page(request, emp, month, period, *, form=None, errors=None):
+    con = request.state.con
+    reqs = {r["date"]: r for r in all_(con, "SELECT * FROM staff_request WHERE employee_id=? AND substr(date,1,7)=?", emp["id"], month)}
+    defaults = {r["weekday"]: r for r in all_(con, "SELECT * FROM weekday_default WHERE employee_id=?", emp["id"])}
+    paid_ids = {h["id"] for h in all_(con, "SELECT id FROM holiday_type WHERE tenant_id=? AND kind='paid'", emp["tenant_id"])}
+    days = []
+    for d in T.month_days(month):
+        k = d.isoformat()
+        r = reqs.get(k)
+        df = r or defaults.get(d.weekday())
+        kind = df["kind"] if df else "off"
+        if r and kind == "off" and r["holiday_type_id"] in paid_ids:
+            kind = "paid"
+        start = T.fmt_hm(df["start_min"]) if df else ""
+        end = T.fmt_hm(df["end_min"]) if df else ""
+        day = {"date": d, "kind": kind, "start": start, "end": end}
+        if form is not None:
+            day.update(initial=(kind, start, end), kind=form[f"kind_{k}"], start=form.get(f"start_{k}", ""),
+                       end=form.get(f"end_{k}", ""), error=errors.get(k))
+        days.append(day)
+    sent_at = max((r["submitted_at"] for r in reqs.values()), default=None)
+    context = _base(request, emp, month=month, days=days, period=period, is_open=_request_open(period), sent_at=sent_at,
+                    saved=bool(len(reqs) == len(days) and not errors and request.query_params.get("saved") == "1"), errors=errors)
+    if errors:
+        context["bfcache_url"] = f"{context['portal']}request?month={month}"
+    return templates.TemplateResponse(request, "staff/request.html", context, status_code=400 if errors else 200)
 
 
 @router.get("/{portal}/request", response_class=HTMLResponse)
@@ -97,26 +150,10 @@ def request_form(request: Request, portal: str, month: str = ""):
     emp, redir = _gate(request, portal)
     if redir:
         return redir
-    con = request.state.con
     month = month or T.month_add(T.today().strftime("%Y-%m"), 1)
-    per = one(con, "SELECT * FROM request_period WHERE store_id=? AND month=?", emp["home_store_id"], month)
-    is_open = bool(per and per["open_from"] <= T.today().isoformat() <= per["open_to"])
-    reqs = {r["date"]: r for r in all_(con, "SELECT * FROM staff_request WHERE employee_id=? AND substr(date,1,7)=?", emp["id"], month)}
-    defaults = {r["weekday"]: r for r in all_(con, "SELECT * FROM weekday_default WHERE employee_id=?", emp["id"])}
-    hols = all_(con, "SELECT * FROM holiday_type WHERE tenant_id=? AND kind IN ('request','paid')", emp["tenant_id"])
-    days = []
-    for d in T.month_days(month):
-        r = reqs.get(d.isoformat())
-        if r:
-            kind, a, b, h = r["kind"], r["start_min"], r["end_min"], r["holiday_type_id"]
-        else:
-            df = defaults.get(d.weekday())
-            kind, a, b, h = (df["kind"], df["start_min"], df["end_min"], None) if df else ("off", None, None, None)
-        days.append({"date": d, "kind": kind, "start": T.fmt_hm(a), "end": T.fmt_hm(b), "hol": h, "submitted": bool(r)})
-    sent_at = max((r["submitted_at"] for r in reqs.values()), default=None)
-    return templates.TemplateResponse(request, "staff/request.html", _base(
-        request, emp, month=month, days=days, period=per, is_open=is_open, hols=hols, sent_at=sent_at,
-        saved=request.query_params.get("saved")))
+    if not _valid_request_month(month):
+        return HTMLResponse(tr("月を正しく指定してください。"), status_code=400)
+    return _request_page(request, emp, month, _request_period(request.state.con, emp, month))
 
 
 @router.post("/{portal}/request", response_class=HTMLResponse)
@@ -125,29 +162,52 @@ async def request_submit(request: Request, portal: str):
     if redir:
         return redir
     con = request.state.con
-    form = await request.form()
+    bad_form = "申請内容を読み取れませんでした。画面を開き直してください。"
+    if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/x-www-form-urlencoded":
+        return HTMLResponse(tr(bad_form), status_code=415)
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > 16 * 1024:
+            return HTMLResponse(tr(bad_form), status_code=413)
+        body.extend(chunk)
+    try:
+        fields = parse_qsl(body.decode(), keep_blank_values=True, strict_parsing=True, errors="strict", max_num_fields=94)
+    except ValueError:
+        return HTMLResponse(tr(bad_form), status_code=400)
+    form = dict(fields)
+    if len(form) != len(fields):
+        return HTMLResponse(tr(bad_form), status_code=400)
     month = form.get("month", "")
-    per = one(con, "SELECT * FROM request_period WHERE store_id=? AND month=?", emp["home_store_id"], month)
-    if not (per and per["open_from"] <= T.today().isoformat() <= per["open_to"]):
+    if not _valid_request_month(month):
+        return HTMLResponse(tr("月を正しく指定してください。"), status_code=400)
+    per = _request_period(con, emp, month)
+    if not _request_open(per):
         return HTMLResponse(tr("申請期間外です。"), status_code=409)
-    rows = []
+    dates = [d.isoformat() for d in T.month_days(month)]
+    allowed = {"month"} | {f"{field}_{k}" for k in dates for field in ("kind", "start", "end")}
+    if form.keys() - allowed or any(form.get(f"kind_{k}") not in ("work", "off", "paid") for k in dates):
+        return HTMLResponse(tr(bad_form), status_code=400)
+    holidays = {h["code"]: h["id"] for h in all_(con, "SELECT id, code FROM holiday_type WHERE tenant_id=? AND code IN ('希','有')", emp["tenant_id"])}
+    rows, errors = [], {}
     now = T.now().isoformat()
-    for d in T.month_days(month):
-        k = d.isoformat()
-        kind = form.get(f"kind_{k}", "off")
+    for k in dates:
+        kind = form[f"kind_{k}"]
         if kind == "work":
-            a, b = T.parse_hm(form.get(f"start_{k}")), T.parse_hm(form.get(f"end_{k}"))
-            if a is None or b is None or b <= a:
-                return HTMLResponse(tr("{month}/{day} の時間が正しくありません。", month=d.month, day=d.day), status_code=400)
-            rows.append((emp["id"], k, "work", a, b, None, now))
-        elif kind in ("off", "paid"):
-            code = "有" if kind == "paid" else "希"
-            h = one(con, "SELECT id FROM holiday_type WHERE tenant_id=? AND code=?", emp["tenant_id"], code)
-            rows.append((emp["id"], k, "off", None, None, h["id"] if h else None, now))
+            a, b = _request_time(form.get(f"start_{k}", "")), _request_time(form.get(f"end_{k}", ""))
+            if a is None or b is None:
+                errors[k] = ("start" if a is None else "end", "format")
+            elif b <= a:
+                errors[k] = ("end", "order")
+            else:
+                rows.append((emp["id"], k, "work", a, b, None, now))
+        else:
+            rows.append((emp["id"], k, "off", None, None, holidays.get("有" if kind == "paid" else "希"), now))
+    if errors:
+        return _request_page(request, emp, month, per, form=form, errors=errors)
     # 申請する overwrites the whole period (vendor behavior, no draft)
-    con.execute("DELETE FROM staff_request WHERE employee_id=? AND substr(date,1,7)=?", (emp["id"], month))
-    con.executemany("INSERT INTO staff_request(employee_id, date, kind, start_min, end_min, holiday_type_id, submitted_at) VALUES (?,?,?,?,?,?,?)", rows)
-    con.commit()
+    with con:
+        con.execute("DELETE FROM staff_request WHERE employee_id=? AND substr(date,1,7)=?", (emp["id"], month))
+        con.executemany("INSERT INTO staff_request(employee_id, date, kind, start_min, end_min, holiday_type_id, submitted_at) VALUES (?,?,?,?,?,?,?)", rows)
     return RedirectResponse(f"{portal_path(request.state.tenant)}request?month={month}&saved=1", status_code=303)
 
 
@@ -223,11 +283,42 @@ async def message_send(request: Request, portal: str):
         return redir
     form = await request.form()
     con = request.state.con
+    store_id, title = emp["home_store_id"], form.get("title") or "スタッフからの連絡"
+    if form.get("reply_to"):
+        original = one(con, """SELECT m.to_store_id, m.title FROM message m JOIN app_user u ON u.id=m.from_user
+                               WHERE m.id=? AND m.tenant_id=? AND m.to_employee_id=? AND m.audience='staff'
+                               AND m.to_store_id IS NOT NULL AND u.role IN ('creator','hq')""",
+                       form["reply_to"], emp["tenant_id"], emp["id"])
+        if not original:
+            return HTMLResponse(tr("返信する連絡が見つかりません。"), status_code=404)
+        store_id = original["to_store_id"]
+        title = tr("返信：{title}", title=original["title"])
     con.execute("INSERT INTO message(tenant_id, from_user, to_store_id, audience, title, body, created_at) VALUES (?,?,?,'managers',?,?,?)",
-                (emp["tenant_id"], request.state.user["id"], emp["home_store_id"], form.get("title") or "スタッフからの連絡",
+                (emp["tenant_id"], request.state.user["id"], store_id, title,
                  form.get("body", ""), T.now().isoformat()))
     con.commit()
     return RedirectResponse(f"{portal_path(request.state.tenant)}messages?sent=1", status_code=303)
+
+
+def _vacancies(con, emp):
+    stores = [emp["home_store_id"]] + [r["store_id"] for r in all_(con, "SELECT store_id FROM concurrent_store WHERE employee_id=?", emp["id"])]
+    rows = all_(con, f"""SELECT v.*, o.name AS store_name, t.name AS task,
+                           (SELECT 1 FROM vacancy_response r WHERE r.vacancy_id=v.id AND r.employee_id=?) AS applied
+                         FROM vacancy v JOIN org_unit o ON o.id=v.store_id LEFT JOIN task t ON t.id=v.task_id
+                         WHERE v.store_id IN ({','.join('?' * len(stores))}) AND v.date>=? ORDER BY v.date""",
+                emp["id"], *stores, T.today().isoformat())
+    availability = {}
+    visible = []
+    for v in rows:
+        if v["applied"] or v["status"] != "open":
+            visible.append(v)
+        else:
+            key = v["store_id"], v["date"]
+            if key not in availability:
+                availability[key] = bool(available_staff(con, *key, employee_id=emp["id"]))
+            if availability[key]:
+                visible.append(v)
+    return visible
 
 
 @router.get("/{portal}/vacancy", response_class=HTMLResponse)
@@ -235,14 +326,8 @@ def vacancy(request: Request, portal: str):
     emp, redir = _gate(request, portal)
     if redir:
         return redir
-    con = request.state.con
-    stores = [emp["home_store_id"]] + [r["store_id"] for r in all_(con, "SELECT store_id FROM concurrent_store WHERE employee_id=?", emp["id"])]
-    vac = all_(con, f"""SELECT v.*, o.name AS store_name, t.name AS task,
-                          (SELECT 1 FROM vacancy_response r WHERE r.vacancy_id=v.id AND r.employee_id=?) AS applied
-                        FROM vacancy v JOIN org_unit o ON o.id=v.store_id LEFT JOIN task t ON t.id=v.task_id
-                        WHERE v.store_id IN ({','.join('?' * len(stores))}) AND v.date>=? ORDER BY v.date""",
-               emp["id"], *stores, T.today().isoformat())
-    return templates.TemplateResponse(request, "staff/vacancy.html", _base(request, emp, vacancies=vac))
+    return templates.TemplateResponse(request, "staff/vacancy.html", _base(request, emp, vacancies=_vacancies(request.state.con, emp),
+                                                                          employee_id=emp["id"]))
 
 
 @router.post("/{portal}/vacancy/{vid}")
@@ -251,6 +336,10 @@ def vacancy_apply(request: Request, portal: str, vid: int):
     if redir:
         return redir
     con = request.state.con
+    v = one(con, """SELECT v.* FROM vacancy v JOIN org_unit o ON o.id=v.store_id
+                    WHERE v.id=? AND o.tenant_id=? AND v.status='open' AND v.date>=?""", vid, emp["tenant_id"], T.today().isoformat())
+    if not v or not available_staff(con, v["store_id"], v["date"], employee_id=emp["id"]):
+        return HTMLResponse(tr("この欠員には応募できません。"), status_code=409)
     con.execute("INSERT OR IGNORE INTO vacancy_response VALUES (?,?,?)", (vid, emp["id"], T.now().isoformat()))
     con.commit()
     return RedirectResponse(f"{portal_path(request.state.tenant)}vacancy", status_code=303)
@@ -271,10 +360,17 @@ async def settings_save(request: Request, portal: str):
         return redir
     con = request.state.con
     form = await request.form()
-    msg = "保存しました"
-    if "notify" in form or form.get("action") == "notify":
-        con.execute("UPDATE employee SET notify=? WHERE id=?", (1 if form.get("notify") == "1" else 0, emp["id"]))
-    if form.get("action") == "password":
+    action = form.get("action")
+    if action == "notify":
+        value = form.get("notify")
+        if value not in ("0", "1"):
+            return Response(status_code=400)
+        con.execute("UPDATE employee SET notify=? WHERE id=?", (int(value), emp["id"]))
+        con.commit()
+        if request.headers.get("accept") == "application/json":
+            return Response(status_code=204)
+        msg = "通知設定を保存しました。"
+    elif action == "password":
         u = request.state.user
         if not auth.check_pw(form.get("current", ""), u["pass_hash"]):
             msg = "現在のパスワードが違います"
@@ -283,5 +379,7 @@ async def settings_save(request: Request, portal: str):
         else:
             con.execute("UPDATE app_user SET pass_hash=? WHERE id=?", (auth.hash_pw(form["new"]), u["id"]))
             msg = "パスワードを変更しました"
-    con.commit()
+        con.commit()
+    else:
+        return Response(status_code=400)
     return RedirectResponse(f"{portal_path(request.state.tenant)}settings?msg={msg}", status_code=303)

@@ -1,5 +1,5 @@
 {% extends "mgr/_shell.html" %}
-{% block title %}HOME{% endblock %}
+{% block title %}{{ _("ホーム") }}{% endblock %}
 {% block sub %}
 <form method="post" action="/mgr/context" class="filters" style="margin:0" aria-label="{{ _("表示する店舗・部門") }}">
   <span class="lbl">{{ _("店舗") }}</span><select name="store_id" onchange="this.form.dept_id.value='';this.form.submit()" aria-label="{{ _("店舗") }}">{% for s in stores %}<option value="{{ s.id }}" {{ 'selected' if s.id == store.id }}>{{ s.code }} {{ s.name }}</option>{% endfor %}</select>
@@ -31,7 +31,7 @@
   <section class="card" aria-labelledby="todoTitle"><h2 id="todoTitle">{{ _("要対応") }}</h2><div class="bd">
   {% if short or not cards.this_confirmed or cards.violations or cards.vacancies or cards.unread %}
     <ul class="todo">
-      {% for w in short %}<li><span>{{ _("{day}は{n}人時足りません", day=(_("今日") if w.date == today else _("{date}（{wd}）", date=short_date(w.date.isoformat()), wd=wd_ja[w.date.weekday()])), n=("%g"|format(-w.diff))) }}</span><a class="btn sm" href="/mgr/daily?date={{ w.date.isoformat() }}">{{ _("確認する") }}</a></li>{% endfor %}
+      {% for w in short %}<li><span>{{ _("{day}は{n}人時足りません", day=(_("今日") if w.date == today else _("{date}（{wd}）", date=short_date(w.date.isoformat()), wd=wd_ja[w.date.weekday()])), n=("%g"|format(-w.diff))) }}</span><a class="btn sm" href="/mgr/shortage?month={{ w.date.strftime('%Y-%m') }}&amp;date={{ w.date.isoformat() }}#shortage-fix">{{ _("確認する") }}</a></li>{% endfor %}
       {% if not cards.this_confirmed %}<li><span>{{ _("{tm}月のシフトが未確定です", tm=display_month(tm)) }}</span><a class="btn sm" href="/mgr/monthly?month={{ cards.this_m }}">{{ _("確認する") }}</a></li>{% endif %}
       {% if cards.violations %}<li><span>{{ _("{tm}月の労基ルール違反が{n}件あります", tm=display_month(tm), n=cards.violations) }}</span><a class="btn sm" href="/mgr/rules">{{ _("確認する") }}</a></li>{% endif %}
       {% if cards.vacancies %}<li><span>{{ _("募集中の欠員が{n}件あります", n=cards.vacancies) }}</span><a class="btn sm" href="/mgr/vacancy">{{ _("確認する") }}</a></li>{% endif %}
@@ -39,6 +39,22 @@
     </ul>
   {% else %}<p class="muted">{{ _("いま対応が必要なことはありません。") }}</p>{% endif %}
   </div></section>
+
+  {% if store_queue %}<section class="card" aria-labelledby="storesTitle" id="hq-stores">
+    <h2 id="storesTitle">{{ _("店舗ごとの要対応") }}</h2><div class="bd"><ul class="todo">
+    {% for entry in store_queue %}{% set summary = entry.cards %}<li>
+      <span><b>{{ entry.store.name }}</b><br>
+        {% if not summary.next_confirmed %}{{ _("{month}月の希望：{submitted}/{n}人が申請済み", month=display_month(nm), submitted=summary.submitted, n=summary.n_emp) }}<br>{% endif %}
+        {% if not summary.this_confirmed %}{{ _("{tm}月のシフトが未確定です", tm=display_month(tm)) }}<br>{% endif %}
+        {% if entry.short_days %}{{ _("これから7日間で人員が足りない日が{n}日あります", n=entry.short_days) }}<br>{% endif %}
+        {% if summary.violations %}{{ _("{tm}月の労基ルール違反が{n}件あります", tm=display_month(tm), n=summary.violations) }}<br>{% endif %}
+        {% if summary.vacancies %}{{ _("募集中の欠員が{n}件あります", n=summary.vacancies) }}<br>{% endif %}
+        {% if summary.this_confirmed and summary.next_confirmed and not entry.short_days and not summary.violations and not summary.vacancies %}{{ _("いま対応が必要なことはありません。") }}{% endif %}
+      </span>
+      <form method="post" action="/mgr/context"><input type="hidden" name="store_id" value="{{ entry.store.id }}">
+        <button class="btn sm" aria-label="{{ _("{store}を開く", store=entry.store.name) }}">{{ _("開く") }}</button></form>
+    </li>{% endfor %}
+    </ul></div></section>{% endif %}
 
   <section class="card" aria-labelledby="cycleTitle">
     <h2 id="cycleTitle">{{ _("{nm}月のシフト", nm=display_month(nm)) }}</h2>
@@ -60,7 +76,7 @@
       {{ _("必要人時と希望をもとに、全員分のシフトを自動で作成できます。") }}</p>
       <div class="actions"><a class="btn primary" href="/mgr/monthly?month={{ cards.next_m }}">{{ _("月間シフト表で自動作成する") }}</a></div>
     {% elif cards.stage == 3 %}
-      <p>{{ _("下書きのシフトが {n_next} 件あります。スタッフにはまだ見えていません。不足の日と労基ルールを確認してから確定すると、スタッフのアプリに公開され、通知が届きます。", n_next=(cards.n_next)) }}</p>
+      <p>{{ _("下書きのシフトが{n_next}件あります。スタッフにはまだ見えていません。不足の日と労基ルールを確認してから確定してください。", n_next=cards.n_next) }}</p>
       <div class="actions"><a class="btn primary" href="/mgr/monthly?month={{ cards.next_m }}">{{ _("月間シフト表で確認する") }}</a></div>
     {% else %}
       <p>{{ _("確定済みです。スタッフのアプリに公開されています。") }}</p>

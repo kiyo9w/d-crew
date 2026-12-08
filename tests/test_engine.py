@@ -97,11 +97,11 @@ def test_monthly_labor_rules_clean(planned):
 
 
 def test_monthly_http_button(client, con, password):
-    """The シフト自動作成 button runs the engine and the grid refreshes with KPIs (M-2 backend)."""
+    """The シフト自動作成 button runs the engine and shows the result in the monthly grid (M-2 backend)."""
     from conftest import browser_login
     browser_login(client, "yoko01", password)
     r = client.post("/mgr/monthly/auto", data={"month": MONTH, "limit": "5"}, follow_redirects=True)
-    assert r.status_code == 200 and "シフトを自動作成しました" in r.text
+    assert r.status_code == 200 and "シフトを作成しました" in r.text
     assert con.execute("SELECT COUNT(*) FROM shift WHERE store_id=? AND date LIKE ? AND source='auto'", (store_id(con, "S002"), MONTH + "%")).fetchone()[0] > 100
 
 

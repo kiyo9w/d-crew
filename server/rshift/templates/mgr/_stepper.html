@@ -1,0 +1,8 @@
+{% macro month_stepper(prev, month, next, picker=false) %}
+<div class="stepper">
+  <a href="?month={{ prev }}" aria-label="{{ _('前月') }}">‹</a>
+  {% if picker %}<input type="month" name="month" value="{{ month }}" aria-label="{{ _('対象月') }}">
+  {% else %}<b>{{ _("{month}年{month2}月", month=month[:4], month2=display_month(month[5:]|int)) }}</b>{% endif %}
+  <a href="?month={{ next }}" aria-label="{{ _('翌月') }}">›</a>
+</div>
+{% endmacro %}

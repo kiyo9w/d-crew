@@ -208,6 +208,10 @@ def connect(path: str | None = None) -> sqlite3.Connection:
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")
     con.execute("PRAGMA journal_mode = WAL")
+    con.execute("""CREATE TABLE IF NOT EXISTS session_state (
+      token TEXT NOT NULL REFERENCES session(token) ON DELETE CASCADE, kind TEXT NOT NULL, scope TEXT NOT NULL,
+      value TEXT NOT NULL, PRIMARY KEY(token, kind)
+    )""")
     return con
 
 

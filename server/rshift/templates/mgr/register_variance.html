@@ -14,7 +14,7 @@
 <div class="scroll" style="max-width:900px"><table class="t" id="varianceHours"><thead><tr><th>{{ _("時間帯") }}</th><th>{{ _("予測") }}</th><th>{{ _("実績") }}</th><th>{{ _("差") }}</th><th></th></tr></thead><tbody>
 {% set mx = (mine.hours|map(attribute="actual")|max) or 1 %}
 {% for h in mine.hours %}<tr><td>{{ h.hour }}:00</td><td class="num">{{ h.pred }}</td><td class="num">{{ h.actual }}</td><td class="num {{ 'neg' if (h.actual - h.pred)|abs >= 0.5 }}">{{ '%+.2f'|format(h.actual - h.pred) }}</td>
-<td style="width:260px"><div class="bar" style="height:8px"><i style="width:{{ (100 * h.pred / mx)|round }}%;background:var(--teal)"></i></div><div class="bar" style="height:8px;margin-top:2px"><i style="width:{{ (100 * h.actual / mx)|round }}%;background:#f39a2b"></i></div></td></tr>{% endfor %}
+<td style="width:260px"><div class="bar" style="height:8px"><i style="width:{{ (100 * h.pred / mx)|round }}%;background:var(--ink-2)"></i></div><div class="bar" style="height:8px;margin-top:2px"><i style="width:{{ (100 * h.actual / mx)|round }}%"></i></div></td></tr>{% endfor %}
 </tbody></table></div>{% endif %}
 
 <h2 class="sec">{{ _("導入前後の比較（{name}）", name=(store.name)) }}</h2>
@@ -24,7 +24,7 @@
 <span class="muted">{{ _("フルセルフレジなどの設備を入れた前後で、レジの稼働がどう変わったかを見ます。") }}</span></form>
 <div class="grid2" style="margin-bottom:10px">
 <div class="card"><h2>{{ _("1日あたりのレジ稼働") }}</h2><div class="bd"><div class="stat">{{ ba.before.lane_h_per_day or '-' }} → {{ ba.after.lane_h_per_day or '-' }}<small> {{ _("台時") }}</small></div>
-{% if ba.lane_h_change_pct is not none %}<div class="{{ 'pos' if ba.lane_h_change_pct < 0 else 'neg' }}">{{ '%+.1f'|format(ba.lane_h_change_pct) }}%</div>{% endif %}</div></div>
+{% if ba.lane_h_change_pct is not none %}<div>{{ '%+.1f'|format(ba.lane_h_change_pct) }}%</div>{% endif %}</div></div>
 <div class="card"><h2>{{ _("1台時あたりの買上点数") }}</h2><div class="bd"><div class="stat">{{ ba.before.items_per_lane_h or '-' }} → {{ ba.after.items_per_lane_h or '-' }}<small> {{ _("点") }}</small></div></div></div>
 </div>
 <table class="t" id="beforeAfterHours" style="max-width:700px"><thead><tr><th>{{ _("時間帯") }}</th><th>{{ _("導入前（台）") }}</th><th>{{ _("導入後（台）") }}</th></tr></thead><tbody>

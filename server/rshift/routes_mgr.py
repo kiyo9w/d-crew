@@ -4,6 +4,7 @@ from __future__ import annotations
 import datetime as dt
 import io
 import json
+import secrets
 
 import qrcode
 import qrcode.image.svg
@@ -12,26 +13,26 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 
 from . import auth, io_files
 from . import timeutil as T
-from .app import BASE_DOMAIN, templates
+from .app import BASE_DOMAIN, portal_path, templates
 from .db import all_, one
 from .i18n import tr
-from .domain import (SYMBOLS, ancestors, band, is_confirmed, leave_counts, month_shifts, person_hours, setup_progress,
-                     queue_push, recompute_kenmu, required_counts_for_date, required_rows, rows_to_counts, skill_check,
-                     store_employees)
+from .domain import (SYMBOLS, ancestors, available_staff, band, is_confirmed, leave_counts, month_shifts, person_hours,
+                     queue_push, recompute_kenmu, required_counts_for_date, required_rows, rows_to_counts, setup_progress,
+                     skill_check, store_employees)
 from .engine import daily, easy_setup, forecast, monthly, reports, rules, variance
 
 router = APIRouter(prefix="/mgr")
 
-NAV = [("home", "HOME", "/mgr/home"), ("fav", "お気に入り", "/mgr/favorites"), ("monthly", "月間シフト表", "/mgr/monthly"),
+NAV = [("home", "ホーム", "/mgr/home"), ("fav", "お気に入り", "/mgr/favorites"), ("monthly", "月間シフト表", "/mgr/monthly"),
        ("daily", "日別シフト表", "/mgr/daily"), ("settings", "シフト作成設定", "/mgr/required"), ("masters", "マスタ設定", "/mgr/masters"),
        ("files", "ファイル入出力", "/mgr/files"), ("help", "店舗間ヘルプ・兼任", "/mgr/help"), ("analysis", "分析", "/mgr/analysis"),
        ("search", "検索", "/mgr/search")]
 # Rail labels short enough to sit under the icon; the full name stays in the tooltip and aria-label.
-NAV_SHORT = {"home": "HOME", "fav": "お気に入り", "monthly": "月間シフト", "daily": "日別シフト", "settings": "作成設定",
+NAV_SHORT = {"home": "ホーム", "fav": "お気に入り", "monthly": "月間シフト", "daily": "日別シフト", "settings": "作成設定",
              "masters": "マスタ", "files": "ファイル", "help": "店舗間ヘルプ", "analysis": "分析", "search": "検索"}
 # Every screen in an area, so nothing is reachable only from the HOME menu. Order follows how often a store uses them.
 AREA_TABS = {
-    "home": [("HOME", "/mgr/home"), ("連絡事項", "/mgr/messages")],
+    "home": [("ホーム", "/mgr/home"), ("連絡事項", "/mgr/messages")],
     "monthly": [("月間シフト表", "/mgr/monthly"), ("欠員募集", "/mgr/vacancy")],
     "daily": [("日別シフト表", "/mgr/daily"), ("レジ稼働計画", "/mgr/registers"), ("客数予測", "/mgr/forecast")],
     "settings": [("必要人時", "/mgr/required"), ("AIかんたん設定", "/mgr/easy-setup"), ("売上予算から人員", "/mgr/drivers"),
@@ -95,31 +96,49 @@ def home(request: Request):
         return r
     con, st = c["con"], c["store"]
     today = T.today()
-    this_m, next_m = today.strftime("%Y-%m"), T.month_add(today.strftime("%Y-%m"), 1)
-    per = one(con, "SELECT * FROM request_period WHERE store_id=? AND month=?", st["id"], next_m)
-    submitted = one(con, """SELECT COUNT(DISTINCT r.employee_id) AS n FROM staff_request r JOIN employee e ON e.id=r.employee_id
-                            WHERE e.home_store_id=? AND substr(r.date,1,7)=?""", st["id"], next_m)["n"]
-    n_emp = one(con, "SELECT COUNT(*) AS n FROM employee WHERE home_store_id=? AND active=1", st["id"])["n"]
-    viol = rules.check_store_month(con, st["id"], this_m)
-    vac = one(con, "SELECT COUNT(*) AS n FROM vacancy WHERE store_id=? AND status='open'", st["id"])["n"]
-    unread = one(con, """SELECT COUNT(*) AS n FROM message m WHERE m.tenant_id=? AND m.audience='managers'
-                         AND NOT EXISTS (SELECT 1 FROM message_read r WHERE r.message_id=m.id AND r.user_id=?)""", c["t"]["id"], c["u"]["id"])["n"]
-    next_confirmed = is_confirmed(con, st["id"], next_m)
+    sid = st["id"]
+    cards, week = home_store_cards(con, sid, c["dept"]["id"], today)
+    cards["unread"] = one(con, """SELECT COUNT(*) AS n FROM message m WHERE m.tenant_id=? AND m.audience='managers'
+                                    AND NOT EXISTS (SELECT 1 FROM message_read r WHERE r.message_id=m.id AND r.user_id=?)""",
+                          c["t"]["id"], c["u"]["id"])["n"]
+    store_queue = []
+    if c["is_hq"]:
+        for s in c["stores"]:
+            if s["id"] == sid:
+                summary, days = cards, week
+            else:
+                dept = one(con, "SELECT id FROM department WHERE store_id=? ORDER BY id LIMIT 1", s["id"])
+                summary, days = home_store_cards(con, s["id"], dept["id"], today)
+            store_queue.append({"store": s, "cards": summary, "short_days": sum(d["diff"] < 0 and bool(d["have"]) for d in days)})
+    return page(request, "mgr/home.html", "home", cards=cards, week=week, store_queue=store_queue,
+                today=today, setup=setup_progress(con, sid))
+
+
+def missing_requests(con, sid: int, month: str) -> list[dict]:
+    return all_(con, """SELECT e.id, e.name FROM employee e WHERE e.home_store_id=? AND e.active=1 AND NOT EXISTS
+                       (SELECT 1 FROM staff_request r WHERE r.employee_id=e.id AND substr(r.date,1,7)=?) ORDER BY e.code""", sid, month)
+
+
+def home_store_cards(con, sid: int, dept_id: int, today: dt.date) -> tuple[dict, list]:
+    this_m = today.strftime("%Y-%m")
+    next_m = T.month_add(this_m, 1)
+    per = one(con, "SELECT * FROM request_period WHERE store_id=? AND month=?", sid, next_m)
+    n_emp = one(con, "SELECT COUNT(*) AS n FROM employee WHERE home_store_id=? AND active=1", sid)["n"]
+    missing = missing_requests(con, sid, next_m)
+    viol = rules.check_store_month(con, sid, this_m)
+    vac = one(con, "SELECT COUNT(*) AS n FROM vacancy WHERE store_id=? AND status='open'", sid)["n"]
+    next_confirmed = is_confirmed(con, sid, next_m)
     n_next = one(con, "SELECT COUNT(*) AS n FROM shift WHERE store_id=? AND substr(date,1,7)=? AND start_min IS NOT NULL",
-                 st["id"], next_m)["n"]
+                 sid, next_m)["n"]
     ts = today.isoformat()
     # 1 collecting requests, 2 ready to build, 3 built (draft), 4 confirmed and visible to staff
     stage = 4 if next_confirmed else 3 if n_next else 1 if per and ts <= per["open_to"] else 2
-    missing = all_(con, """SELECT e.id, e.name FROM employee e WHERE e.home_store_id=? AND e.active=1 AND NOT EXISTS
-                           (SELECT 1 FROM staff_request r WHERE r.employee_id=e.id AND substr(r.date,1,7)=?) ORDER BY e.code""",
-                   st["id"], next_m)
-    cards = {"period": per, "submitted": submitted, "n_emp": n_emp, "this_confirmed": is_confirmed(con, st["id"], this_m),
-             "next_confirmed": next_confirmed, "violations": len(viol), "vacancies": vac, "unread": unread,
+    cards = {"period": per, "submitted": n_emp - len(missing), "n_emp": n_emp, "this_confirmed": is_confirmed(con, sid, this_m),
+             "next_confirmed": next_confirmed, "violations": len(viol), "vacancies": vac,
              "this_m": this_m, "next_m": next_m, "stage": stage, "missing": missing, "n_next": n_next,
              "days_left": (dt.date.fromisoformat(per["open_to"]) - today).days if per else None,
              "not_open_yet": bool(per and ts < per["open_from"])}
-    return page(request, "mgr/home.html", "home", cards=cards, week=week_balance(con, st["id"], c["dept"]["id"], today),
-                today=today, setup=setup_progress(con, st["id"]))
+    return cards, week_balance(con, sid, dept_id, today)
 
 
 def week_balance(con, store_id: int, dept_id: int, start: dt.date, days: int = 7) -> list[dict]:
@@ -196,8 +215,31 @@ def monthly_grid(con, store: dict, dept: dict, month: str) -> dict:
     return {"days": days, "rows": rows, "excess": excess, "nviol": len(viol)}
 
 
+def save_session_state(request: Request, kind: str, scope: str, value: str):
+    con = request.state.con
+    con.execute("INSERT OR REPLACE INTO session_state VALUES (?,?,?,?)", (request.state.session["token"], kind, scope, value))
+    con.commit()
+
+
+def pop_session_state(request: Request, kind: str, scope: str) -> str | None:
+    con = request.state.con
+    row = one(con, "DELETE FROM session_state WHERE token=? AND kind=? AND scope=? RETURNING value",
+              request.state.session["token"], kind, scope)
+    con.commit()
+    return row["value"] if row else None
+
+
+def month_deadline(con, sid: int, month: str) -> str | None:
+    period = one(con, "SELECT open_to FROM request_period WHERE store_id=? AND month=?", sid, month)
+    return period["open_to"] if period and T.today().isoformat() <= period["open_to"] else None
+
+
+def monthly_recipients(con, sid: int) -> list[dict]:
+    return all_(con, "SELECT id FROM employee WHERE home_store_id=? AND active=1 AND notify=1", sid)
+
+
 @router.get("/monthly", response_class=HTMLResponse)
-def monthly_page(request: Request, month: str = "", overlay: int = 0, kpi: str = ""):
+def monthly_page(request: Request, month: str = "", overlay: int = 0, review: int = 0):
     c, r = ctx_or_redirect(request)
     if r:
         return r
@@ -209,15 +251,21 @@ def monthly_page(request: Request, month: str = "", overlay: int = 0, kpi: str =
     sid = c["store"]["id"]
     st = one(con, "SELECT confirmed_at FROM month_status WHERE store_id=? AND month=?", sid, month)
     per = one(con, "SELECT * FROM request_period WHERE store_id=? AND month=?", sid, month)
-    submitted = one(con, """SELECT COUNT(DISTINCT r.employee_id) AS n FROM staff_request r JOIN employee e ON e.id=r.employee_id
-                            WHERE e.home_store_id=? AND substr(r.date,1,7)=?""", sid, month)["n"]
+    deadline = per["open_to"] if per and T.today().isoformat() <= per["open_to"] else None
+    missing = len(missing_requests(con, sid, month))
+    n_emp = one(con, "SELECT COUNT(*) AS n FROM employee WHERE home_store_id=? AND active=1", sid)["n"]
     n_shifts = sum(1 for row in g["rows"] for x in row["cells"] if x["s"] and x["s"]["start_min"] is not None)
+    confirmed = bool(st and st["confirmed_at"])
+    pending = one(con, "SELECT value FROM session_state WHERE token=? AND kind='monthly_confirm' AND scope=?",
+                  request.state.session["token"], f"{sid}:{month}") if review and per and not confirmed else None
+    auto_result = pop_session_state(request, "monthly_auto", f"{sid}:{month}")
     return page(request, "mgr/monthly.html", "monthly", month=month, g=g, pats=pats, hols=hols, overlay=overlay,
-                confirmed=bool(st and st["confirmed_at"]), confirmed_at=st["confirmed_at"] if st else None,
-                prev=T.month_add(month, -1), next=T.month_add(month, 1), kpi=json.loads(kpi) if kpi else None,
-                period=per, period_open=bool(per and T.today().isoformat() <= per["open_to"]), submitted=submitted,
-                n_emp=one(con, "SELECT COUNT(*) AS n FROM employee WHERE home_store_id=? AND active=1", sid)["n"],
-                n_shifts=n_shifts, short_days=sum(1 for x in g["excess"] if x["diff"] < 0),
+                confirmed=confirmed, confirmed_at=st["confirmed_at"] if st else None,
+                prev=T.month_add(month, -1), next=T.month_add(month, 1), auto_result=json.loads(auto_result) if auto_result else None,
+                period=per, period_open=bool(deadline), submitted=n_emp - missing, n_emp=n_emp, n_shifts=n_shifts,
+                short_dates=[d.isoformat() for d, x in zip(g["days"], g["excess"]) if x["diff"] < 0],
+                review_token=pending["value"] if pending else None, missing=missing,
+                recipients=len(monthly_recipients(con, sid)) if pending else 0,
                 max_abs=max([abs(x["diff"]) for x in g["excess"]] + [1]), today=T.today().isoformat())
 
 
@@ -232,7 +280,8 @@ async def monthly_auto(request: Request):
         return RedirectResponse(f"/mgr/monthly?month={month}", status_code=303)
     k = monthly.build_and_solve(c["con"], c["store"]["id"], month, c["dept"]["id"] if c["dept"]["name"] == "共通" else None,
                                 time_limit=float(form.get("limit") or 10))
-    return RedirectResponse(f"/mgr/monthly?month={month}&kpi=" + json.dumps(k), status_code=303)
+    save_session_state(request, "monthly_auto", f"{c['store']['id']}:{month}", json.dumps({"fill_rate": k.get("fill_rate")}))
+    return RedirectResponse(f"/mgr/monthly?month={month}", status_code=303)
 
 
 @router.post("/monthly/confirm")
@@ -242,16 +291,43 @@ async def monthly_confirm(request: Request):
         return r
     form = await request.form()
     month, action = form.get("month"), form.get("action", "confirm")
-    con = c["con"]
-    if action == "confirm":
-        con.execute("INSERT OR REPLACE INTO month_status VALUES (?,?,?)", (c["store"]["id"], month, T.now().isoformat()))
-        for e in store_employees(con, c["store"]["id"], include_concurrent=False):
-            queue_push(con, c["t"]["id"], e["id"], "シフトが確定しました", f"{month.replace('-', '年')}月のシフトを確認してください。",
-                       f"{'/staffpage_app/' if c['t']['staff_portal'] == 'staffpage_app' else '/staffpage/'}shift?month={month}")
-    else:
-        con.execute("UPDATE month_status SET confirmed_at=NULL WHERE store_id=? AND month=?", (c["store"]["id"], month))
+    con, sid = c["con"], c["store"]["id"]
+    dst = f"/mgr/monthly?month={month}"
+    if action not in ("confirm", "confirm_silent", "cancel", "unconfirm"):
+        return HTMLResponse(tr("確定前に内容をもう一度確認してください。"), status_code=400)
+    if action in ("confirm", "confirm_silent") and not one(con, """SELECT 1 FROM shift WHERE store_id=?
+                                                                     AND substr(date,1,7)=? AND start_min IS NOT NULL LIMIT 1""", sid, month):
+        return HTMLResponse(tr("シフトを作ってから確定できます。"), status_code=409)
+    if action in ("confirm", "confirm_silent", "cancel"):
+        scope = f"{sid}:{month}"
+        token = form.get("review_token")
+        if token:
+            accepted = con.execute("DELETE FROM session_state WHERE token=? AND kind='monthly_confirm' AND scope=? AND value=?",
+                                   (request.state.session["token"], scope, token)).rowcount
+            if action == "cancel":
+                con.commit()
+                return RedirectResponse(dst, status_code=303)
+            if not accepted:
+                con.rollback()
+                return HTMLResponse(tr("確定前に内容をもう一度確認してください。"), status_code=409)
+        elif action != "confirm":
+            return HTMLResponse(tr("確定前に内容をもう一度確認してください。"), status_code=409)
+        elif not is_confirmed(con, sid, month) and month_deadline(con, sid, month):
+            save_session_state(request, "monthly_confirm", scope, secrets.token_urlsafe(24))
+            return RedirectResponse(dst + "&review=1#confirm-month", status_code=303)
+        updated = con.execute("""INSERT INTO month_status VALUES (?,?,?) ON CONFLICT(store_id, month) DO UPDATE SET
+                                 confirmed_at=excluded.confirmed_at WHERE month_status.confirmed_at IS NULL""",
+                              (sid, month, T.now().isoformat())).rowcount
+        if updated and action == "confirm":
+            for e in monthly_recipients(con, sid):
+                queue_push(con, c["t"]["id"], e["id"], "シフトが確定しました", f"{month.replace('-', '年')}月のシフトを確認してください。",
+                           f"{portal_path(c['t'])}shift?month={month}")
+    elif action == "unconfirm":
+        con.execute("DELETE FROM session_state WHERE token=? AND kind='monthly_confirm' AND scope=?",
+                    (request.state.session["token"], f"{sid}:{month}"))
+        con.execute("UPDATE month_status SET confirmed_at=NULL WHERE store_id=? AND month=?", (sid, month))
     con.commit()
-    return RedirectResponse(f"/mgr/monthly?month={month}", status_code=303)
+    return RedirectResponse(dst, status_code=303)
 
 
 @router.post("/api/cell")
@@ -262,32 +338,70 @@ async def api_cell(request: Request):
         return JSONResponse({"ok": False}, status_code=401)
     con = c["con"]
     j = await request.json()
-    eid, date = int(j["employee_id"]), j["date"]
+    try:
+        eid, date = int(j["employee_id"]), dt.date.fromisoformat(j["date"]).isoformat()
+    except (KeyError, TypeError, ValueError):
+        return JSONResponse({"ok": False, "error": tr("日付を確認してください。")}, status_code=400)
     sid = c["store"]["id"]
+    emp = one(con, """SELECT e.* FROM employee e WHERE e.id=? AND e.tenant_id=? AND (e.home_store_id=? OR EXISTS
+                      (SELECT 1 FROM concurrent_store c WHERE c.employee_id=e.id AND c.store_id=?))""", eid, c["t"]["id"], sid, sid)
+    if not emp:
+        return JSONResponse({"ok": False, "error": tr("権限がありません")}, status_code=403)
     other = one(con, "SELECT o.name FROM shift s JOIN org_unit o ON o.id=s.store_id WHERE s.employee_id=? AND s.date=? AND s.store_id<>? AND s.start_min IS NOT NULL",
                 eid, date, sid)
-    if other and j.get("op") != "clear":
+    clear = j.get("op") == "clear"
+    if other and not clear:
         return JSONResponse({"ok": False, "error": tr("{name}で勤務予定があります", name=other["name"])}, status_code=409)
-    emp = one(con, "SELECT * FROM employee WHERE id=?", eid)
-    if j.get("op") == "clear":
-        con.execute("DELETE FROM shift WHERE employee_id=? AND date=? AND store_id=?", (eid, date, sid))
+    mode = j.get("mode")
+    confirmed = is_confirmed(con, sid, date[:7])
+    if confirmed and mode not in ("ask", "notify"):
+        return JSONResponse({"ok": False, "error": tr("変更を依頼するか、確定して通知するかを選んでください。")}, status_code=409)
+    if not confirmed and mode in ("ask", "notify"):
+        return JSONResponse({"ok": False, "error": tr("確定状態が変わりました。ページを開き直してください。")}, status_code=409)
+    p = h = None
+    a = b = rest = None
+    if clear:
+        label = tr("シフトを取り消す")
     elif j.get("pattern_id"):
         p = one(con, "SELECT * FROM shift_pattern WHERE id=? AND store_id=?", int(j["pattern_id"]), sid)
-        con.execute("""INSERT OR REPLACE INTO shift(store_id, dept_id, employee_id, date, pattern_id, start_min, end_min, break_min, source, locked)
-                       VALUES (?,?,?,?,?,?,?,?, 'manual', 1)""", (sid, emp["dept_id"], eid, date, p["id"], p["start_min"], p["end_min"], p["break_min"]))
+        if not p:
+            return JSONResponse({"ok": False, "error": tr("権限がありません")}, status_code=403)
+        a, b, rest = p["start_min"], p["end_min"], p["break_min"]
     elif j.get("holiday_type_id"):
-        con.execute("""INSERT OR REPLACE INTO shift(store_id, dept_id, employee_id, date, holiday_type_id, source, locked)
-                       VALUES (?,?,?,?,?, 'manual', 1)""", (sid, emp["dept_id"], eid, date, int(j["holiday_type_id"])))
+        h = one(con, "SELECT * FROM holiday_type WHERE id=? AND tenant_id=?", int(j["holiday_type_id"]), c["t"]["id"])
+        if not h:
+            return JSONResponse({"ok": False, "error": tr("権限がありません")}, status_code=403)
+        label = tr(h["name"])
     else:
-        a, b = T.parse_hm(j.get("start")), T.parse_hm(j.get("end"))
+        try:
+            a, b = T.parse_hm(j.get("start")), T.parse_hm(j.get("end"))
+        except ValueError:
+            a = b = None
         if a is None or b is None or b <= a:
             return JSONResponse({"ok": False, "error": tr("時間が正しくありません")}, status_code=400)
-        con.execute("""INSERT OR REPLACE INTO shift(store_id, dept_id, employee_id, date, start_min, end_min, break_min, source, locked)
-                       VALUES (?,?,?,?,?,?,?, 'manual', 1)""", (sid, emp["dept_id"], eid, date, a, b, T.required_break(b - a)))
+        rest = T.required_break(b - a)
+    portal = portal_path(c["t"])
+    if mode == "ask":
+        if a is not None:
+            label = T.fmt_hm(a) + tr("〜") + T.fmt_hm(b)
+        title = tr("シフト変更のお願い")
+        body = tr("{store}の{date}のシフトを「{change}」に変更できますか？まだシフトは変更していません。この連絡に返信してください。",
+                  store=c["store"]["name"], date=date, change=label)
+        con.execute("""INSERT INTO message(tenant_id, from_user, to_store_id, to_employee_id, audience, title, body, created_at)
+                       VALUES (?,?,?,?,'staff',?,?,?)""", (c["t"]["id"], c["u"]["id"], sid, eid, title, body, T.now().isoformat()))
+        pushed = queue_push(con, c["t"]["id"], eid, title, tr("変更の内容は連絡事項で確認できます。"), f"{portal}messages")
+        con.commit()
+        return {"ok": True, "asked": True, "pushed": pushed}
+    if clear:
+        con.execute("DELETE FROM shift WHERE employee_id=? AND date=? AND store_id=?", (eid, date, sid))
+    else:
+        con.execute("""INSERT OR REPLACE INTO shift(store_id, dept_id, employee_id, date, pattern_id, holiday_type_id, start_min,
+                                                   end_min, break_min, source, locked) VALUES (?,?,?,?,?,?,?,?,?,'manual',1)""",
+                    (sid, emp["dept_id"], eid, date, p["id"] if p else None, h["id"] if h else None, a, b, rest or 0))
     pushed = 0
-    if is_confirmed(con, sid, date[:7]):
+    if mode == "notify":
         pushed = queue_push(con, c["t"]["id"], eid, "シフトが変更されました", "シフトが変更されました。アプリで確認してください。",
-                            f"{'/staffpage_app/' if c['t']['staff_portal'] == 'staffpage_app' else '/staffpage/'}shift?month={date[:7]}")
+                            f"{portal}shift?month={date[:7]}")
     con.commit()
     return {"ok": True, "pushed": pushed}
 
@@ -317,7 +431,7 @@ def api_skillcheck(request: Request, month: str):
 
 # ---------------- 日別シフト表 ----------------
 @router.get("/daily", response_class=HTMLResponse)
-def daily_page(request: Request, date: str = "", view: str = "emp", kpi: str = ""):
+def daily_page(request: Request, date: str = "", view: str = "emp"):
     c, r = ctx_or_redirect(request)
     if r:
         return r
@@ -348,10 +462,11 @@ def daily_page(request: Request, date: str = "", view: str = "emp", kpi: str = "
     names = {x["employee_id"]: x["name"] for x in shifts}
     emp_cells = {x["employee_id"]: [{"on": x["start_min"] <= sl * T.SLOT < x["end_min"], "a": by_slot.get((x["employee_id"], sl))}
                                     for sl in range(s0, s1)] for x in shifts}
+    auto_result = pop_session_state(request, "daily_auto", f"{st['id']}:{date}")
     return page(request, "mgr/daily.html", "daily", date=date, d=d, view=view, shifts=shifts, asg=asg, tasks=tasks,
                 s0=s0, s1=s1, need=need, have=have, lanes=st["register_count"] or 0, emp_cells=emp_cells, lane_cells=lane_cells, names=names,
                 prev=(d - dt.timedelta(days=1)).isoformat(), next=(d + dt.timedelta(days=1)).isoformat(),
-                kpi=json.loads(kpi) if kpi else None, confirmed=is_confirmed(con, st["id"], date[:7]))
+                auto_result=json.loads(auto_result) if auto_result else None, confirmed=is_confirmed(con, st["id"], date[:7]))
 
 
 @router.post("/daily/auto")
@@ -362,7 +477,8 @@ async def daily_auto(request: Request):
     form = await request.form()
     date = form.get("date")
     k = daily.solve_day(c["con"], c["store"]["id"], date, c["dept"]["id"] if c["dept"]["name"] == "共通" else None)
-    return RedirectResponse(f"/mgr/daily?date={date}&view={form.get('view', 'emp')}&kpi=" + json.dumps(k), status_code=303)
+    save_session_state(request, "daily_auto", f"{c['store']['id']}:{date}", json.dumps({"fill_rate": k.get("fill_rate")}))
+    return RedirectResponse(f"/mgr/daily?date={date}&view={form.get('view', 'emp')}", status_code=303)
 
 
 @router.post("/api/paint")
@@ -689,7 +805,7 @@ async def payroll_settings(request: Request):
 
 # ---------------- 欠員募集 ----------------
 @router.get("/vacancy", response_class=HTMLResponse)
-def vacancy_page(request: Request):
+def vacancy_page(request: Request, date: dt.date | None = None, start: str = "", end: str = ""):
     c, r = ctx_or_redirect(request)
     if r:
         return r
@@ -699,7 +815,17 @@ def vacancy_page(request: Request):
     for v in vac:
         v["responses"] = all_(con, "SELECT r.*, e.name FROM vacancy_response r JOIN employee e ON e.id=r.employee_id WHERE r.vacancy_id=?", v["id"])
     tasks = all_(con, "SELECT * FROM task WHERE store_id=?", c["store"]["id"])
-    return page(request, "mgr/vacancy.html", "monthly", vac=vac, tasks=tasks, today=T.today().isoformat())
+    day = (date or T.today()).isoformat()
+    return page(request, "mgr/vacancy.html", "monthly", vac=vac, tasks=tasks, day=day, start=start, end=end,
+                recipients=len(available_staff(con, c["store"]["id"], day, notify_only=True)))
+
+
+@router.get("/api/vacancy-recipients")
+def vacancy_recipients(request: Request, date: dt.date):
+    c, r = ctx_or_redirect(request)
+    if r:
+        return r
+    return {"count": len(available_staff(c["con"], c["store"]["id"], date.isoformat(), notify_only=True))}
 
 
 @router.post("/vacancy")
@@ -709,14 +835,20 @@ async def vacancy_create(request: Request):
         return r
     con, st, t = c["con"], c["store"], c["t"]
     f = await request.form()
-    a, b = T.parse_hm(f["start"]), T.parse_hm(f["end"])
+    try:
+        date = dt.date.fromisoformat(f["date"]).isoformat()
+        a, b = T.parse_hm(f["start"]), T.parse_hm(f["end"])
+    except (KeyError, TypeError, ValueError):
+        return HTMLResponse(tr("日付と時間を確認してください。"), status_code=400)
+    if a is None or b is None or b <= a:
+        return HTMLResponse(tr("時間が正しくありません"), status_code=400)
     cur = con.execute("INSERT INTO vacancy(store_id, date, start_min, end_min, task_id, message, created_at) VALUES (?,?,?,?,?,?,?)",
-                      (st["id"], f["date"], a, b, int(f["task_id"]) if f.get("task_id") else None, f.get("message"), T.now().isoformat()))
+                      (st["id"], date, a, b, int(f["task_id"]) if f.get("task_id") else None, f.get("message"), T.now().isoformat()))
     vid = cur.lastrowid
-    portal = "/staffpage_app/" if t["staff_portal"] == "staffpage_app" else "/staffpage/"
     n = 0
-    for e in store_employees(con, st["id"]):
-        n += queue_push(con, t["id"], e["id"], "欠員募集", f"{f['date']} {f['start']}〜{f['end']} 勤務できる方を募集しています", f"{portal}vacancy")
+    for e in available_staff(con, st["id"], date, notify_only=True):
+        n += queue_push(con, t["id"], e["id"], "欠員募集", f"{date} {T.fmt_hm(a)}〜{T.fmt_hm(b)} 勤務できる方を募集しています",
+                        f"{portal_path(t)}vacancy")
     con.commit()
     return RedirectResponse(f"/mgr/vacancy?pushed={n}&vid={vid}", status_code=303)
 
@@ -727,17 +859,24 @@ def vacancy_hire(request: Request, vid: int, eid: int):
     if r:
         return r
     con = c["con"]
-    v = one(con, "SELECT * FROM vacancy WHERE id=? AND store_id=?", vid, c["store"]["id"])
-    e = one(con, "SELECT * FROM employee WHERE id=?", eid)
+    sid = c["store"]["id"]
+    v = one(con, """SELECT v.* FROM vacancy v JOIN vacancy_response r ON r.vacancy_id=v.id
+                    WHERE v.id=? AND v.store_id=? AND v.status='open' AND r.employee_id=?""", vid, sid, eid)
+    if not v or not available_staff(con, sid, v["date"], employee_id=eid):
+        return HTMLResponse(tr("このスタッフは現在、この欠員に入れません。"), status_code=409)
+    e = one(con, "SELECT * FROM employee WHERE id=? AND tenant_id=?", eid, c["t"]["id"])
     con.execute("""INSERT OR REPLACE INTO shift(store_id, dept_id, employee_id, date, start_min, end_min, break_min, source, locked, is_help)
                    VALUES (?,?,?,?,?,?,?, 'vacancy', 1, ?)""",
                 (v["store_id"], e["dept_id"], eid, v["date"], v["start_min"], v["end_min"], T.required_break(v["end_min"] - v["start_min"]),
                  1 if e["home_store_id"] != v["store_id"] else 0))
     con.execute("UPDATE vacancy SET status='filled', filled_by=? WHERE id=?", (eid, vid))
-    if not is_confirmed(con, v["store_id"], v["date"][:7]):
-        con.execute("INSERT OR REPLACE INTO month_status VALUES (?,?,?)", (v["store_id"], v["date"][:7], T.now().isoformat()))
-    portal = "/staffpage_app/" if c["t"]["staff_portal"] == "staffpage_app" else "/staffpage/"
-    queue_push(con, c["t"]["id"], eid, "欠員募集", f"{v['date']} の勤務が決まりました", f"{portal}shift?month={v['date'][:7]}")
+    portal = portal_path(c["t"])
+    month = v["date"][:7]
+    if is_confirmed(con, sid, month):
+        queue_push(con, c["t"]["id"], eid, "欠員募集", f"{v['date']} の勤務が決まりました", f"{portal}shift?month={month}")
+    else:
+        queue_push(con, c["t"]["id"], eid, "欠員募集", tr("{date}の応募が承認されました。シフトは確定後に見られます。", date=v["date"]),
+                   f"{portal}vacancy")
     con.commit()
     return RedirectResponse("/mgr/vacancy", status_code=303)
 

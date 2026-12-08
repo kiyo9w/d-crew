@@ -165,10 +165,18 @@ def test_every_template_and_script_key_is_translated(lang):
 def test_glossary_terms():
     en, vi = catalog("en"), catalog("vi")
     for ja, e, v in [("必要人時", "Required person-hours", "Số giờ công cần thiết"), ("シフト自動作成", "Automatic Shift Scheduling", "Tự động xếp ca"),
-                     ("希望休", "Requested Day Off", "Ngày nghỉ mong muốn"), ("欠員募集", "Vacancy Recruitment", "Tìm người bổ sung ca thiếu"),
+                     ("希望休", "Requested Day Off", "Ngày nghỉ mong muốn"), ("欠員募集", "Open Shifts", "Ca cần người"),
                      ("予実管理", "Plan vs Actual", "Đối chiếu kế hoạch và thực tế"), ("標準作業モデル", "Standard Work Model", "Mô hình công việc tiêu chuẩn"),
                      ("必要人数", "Required Headcount", "Số nhân sự cần thiết")]:
         assert en[ja].lower() == e.lower() and vi[ja].lower() == v.lower(), ja
+
+
+def test_task_chip_ink_uses_the_higher_contrast():
+    from rshift.app import templates
+
+    chip = templates.env.from_string("{{ background|contrast_ink }}")
+    for color, ink in (("#757575", "#fff"), ("#767676", "#000"), ("#abc", "#000")):
+        assert chip.render(background=color) == ink
 
 
 def test_helpers():
@@ -178,7 +186,7 @@ def test_helpers():
     with i18n.use_lang("en"):
         assert i18n.tr("保存しました") == "Saved"
         assert i18n.tr("まだ誰も訳していない文") == "まだ誰も訳していない文"
-        assert i18n.tr("連続勤務日数の上限を超えています（7連勤）") == "Consecutive workdays exceed the limit (7 days in a row)"
+        assert i18n.tr("連続勤務日数の上限を超えています（7連勤）") == "Consecutive workdays exceed the limit (7\u00a0days in a row)"
         assert i18n.tr("3行目: 従業員コードが見つかりません") == "Row 3: Employee code not found"
         assert i18n.tr("母の日") == "母の日" and i18n.tr("佐藤（東京）") == "佐藤（東京）"
         assert str(i18n.label("<b>x</b>")) == "&lt;b&gt;x&lt;/b&gt;"

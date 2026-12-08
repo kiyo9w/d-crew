@@ -12,7 +12,7 @@
  "analysis": "M4 20V10M10 20V4M16 20v-7M22 20H2",
  "search": "M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15 15l6 6"} %}
 <header class="topbar">
-  <a class="brand" href="/mgr/home" aria-label="HOME"><img src="/static/mark.svg" alt=""></a>
+  <a class="brand" href="/mgr/home" aria-label="{{ _("ホーム") }}"><img src="/static/mark.svg" alt=""></a>
   <span class="wordmark">D-Crew</span>
   {% if url_path == '/mgr/home' %}<span class="ctx"><span class="muted">{{ t.name }}</span>{{ store.name }} ／ {{ L(dept.name) }}</span>{# HOME has its own switcher in the page #}
   {% else %}<span class="ctx"><span class="muted">{{ t.name }}</span>
@@ -40,6 +40,6 @@
 </div></div>
 {% block body %}{% endblock %}
 </main>
-<script src="/static/rshift.js?v=4"></script>
+<script src="/static/rshift.js?v=5"></script>
 {% block script %}{% endblock %}
 </body></html>

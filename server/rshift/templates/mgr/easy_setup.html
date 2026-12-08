@@ -5,7 +5,7 @@
 <form method="post" onsubmit="this.querySelector('[type=submit]').disabled=true;this.querySelector('[type=submit]').textContent='{{ js("実行中…") }}'">
 <div class="kv"><span class="k">{{ _("店舗") }}</span><span>{{ store.name }}</span><span class="k">{{ _("部門") }}</span><span>{{ L(dept.name) }}</span>
 <span class="k">{{ _("参照シフト期間") }}</span><span><input type="date" name="ref_from" value="{{ ref_from }}" aria-label="{{ _("参照開始日") }}"> {{ _("〜") }} <input type="date" name="ref_to" value="{{ ref_to }}" aria-label="{{ _("参照終了日") }}"></span></div>
-<p class="muted">{{ _("対象店舗部門を切り替える際は、HOME画面から行ってください。過去のシフト実績から、必要人時・シフトパターン・従業員ごとの働き方を推定して登録します。") }}</p>
+<p class="muted">{{ _("店舗や部門はホームで切り替えられます。過去のシフト実績から、必要人時・シフトパターン・従業員ごとの働き方を推定して登録します。") }}</p>
 <div style="text-align:right"><a class="btn" href="?history=1">{{ _("実行履歴") }}</a> <button class="btn primary" type="submit" id="runSetup">{{ _("実行") }}</button></div>
 </form></div></div>
 {% if history %}

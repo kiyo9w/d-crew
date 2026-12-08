@@ -79,6 +79,16 @@ def store_employees(con, store_id: int, dept_id: int | None = None, include_conc
     return rows
 
 
+def available_staff(con, store_id: int, date: str, *, notify_only=False, employee_id=None) -> list[dict]:
+    return all_(con, """SELECT e.id, e.name FROM employee e WHERE e.active=1 AND (?=0 OR e.notify=1)
+                         AND e.id=COALESCE(?,e.id)
+                         AND (e.home_store_id=? OR EXISTS (SELECT 1 FROM concurrent_store c WHERE c.store_id=? AND c.employee_id=e.id))
+                         AND NOT EXISTS (SELECT 1 FROM shift s WHERE s.employee_id=e.id AND s.start_min IS NOT NULL
+                                         AND (s.date=? OR (s.date=date(?,'-1 day') AND s.end_min>1440)))
+                         AND NOT EXISTS (SELECT 1 FROM staff_request r WHERE r.employee_id=e.id AND r.date=? AND r.kind='off')
+                         ORDER BY e.home_store_id<>?, e.code""", notify_only, employee_id, store_id, store_id, date, date, date, store_id)
+
+
 # ---------- required person-hours row model (E-19, D-2) ----------
 def required_rows(con, store_id: int, dept_id: int, day_type: str, task_id: int | None = None) -> list[dict]:
     q = "SELECT * FROM required_row WHERE store_id=? AND dept_id=? AND day_type=? AND task_id IS ? ORDER BY ord, start_min"

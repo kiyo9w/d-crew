@@ -16,7 +16,7 @@
 {% elif tab in ("tasks", "patterns") %}
 <p class="muted">{{ _("◎ 優先して割り当てる　○ 割り当てる　△ 不足時のみ　空欄 自動では割り当てない　× 割り当てない") }}</p>
 <table class="t" style="max-width:640px"><thead><tr><th>{{ _('作業') if tab == 'tasks' else _('シフト') }}</th>{% for s in symbols %}<th>{{ s or _('空欄') }}</th>{% endfor %}</tr></thead><tbody>
-{% if tab == "tasks" %}{% for t in tasks %}<tr><td><span class="blk" style="background:{{ t.color }}">{{ L(t.name) }}</span></td>{% for s in symbols %}<td style="text-align:center"><input type="radio" name="t{{ t.id }}" value="{{ s }}" {{ 'checked' if tp.get(t.id, '') == s }} aria-label="{{ L(t.name) }} {{ s or _('空欄') }}"></td>{% endfor %}</tr>{% endfor %}
+{% if tab == "tasks" %}{% for t in tasks %}<tr><td><span class="blk" style="background:{{ t.color }};color:{{ t.color|contrast_ink }}">{{ L(t.name) }}</span></td>{% for s in symbols %}<td style="text-align:center"><input type="radio" name="t{{ t.id }}" value="{{ s }}" {{ 'checked' if tp.get(t.id, '') == s }} aria-label="{{ L(t.name) }} {{ s or _('空欄') }}"></td>{% endfor %}</tr>{% endfor %}
 {% else %}{% for p in pats %}<tr><td><b>{{ p.code }}</b> {{ L(p.name) }} <span class="muted">{{ fmt(p.start_min) }}{{ _("〜") }}{{ fmt(p.end_min) }}</span></td>{% for s in symbols %}<td style="text-align:center"><input type="radio" name="p{{ p.id }}" value="{{ s }}" {{ 'checked' if pp.get(p.id, '') == s }} aria-label="{{ p.code }} {{ s or _('空欄') }}"></td>{% endfor %}</tr>{% endfor %}{% endif %}
 </tbody></table>
 {% elif tab == "skills" %}

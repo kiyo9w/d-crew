@@ -2,6 +2,6 @@
 {% block title %}{{ _("お気に入り") }}{% endblock %}
 {% block body %}
 <div class="card" style="max-width:720px"><h2>{{ _("お気に入りの画面") }}</h2><div class="bd">
-{% for f in favs %}<div class="sp-row"><span style="color:#f2b01e">★</span><a href="{{ f.path }}" style="flex:1">{{ L(f.label) }}</a><span class="muted" style="font-size:11px">{{ f.path }}</span></div>
+{% for f in favs %}<div class="result-row"><span aria-hidden="true" style="color:var(--ink-2)">★</span><a href="{{ f.path }}" style="flex:1">{{ L(f.label) }}</a><span class="muted" style="font-size:11px">{{ f.path }}</span></div>
 {% else %}<p class="muted">{{ _("各画面右上の「お気に入り」を押すと、ここに追加されます。") }}</p>{% endfor %}</div></div>
 {% endblock %}

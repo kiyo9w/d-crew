@@ -6,6 +6,6 @@
 <div class="scroll"><table class="t" id="emps"><thead><tr><th>{{ _("コード") }}</th><th>{{ _("氏名") }}</th><th>{{ _("雇用区分") }}</th><th>{{ _("役職") }}</th><th>{{ _("月時間（最小〜最大）") }}</th><th>{{ _("公休") }}</th><th>{{ _("最大連勤") }}</th><th>{{ _("勤務可能時間") }}</th><th>{{ _("所属") }}</th></tr></thead><tbody>
 {% for e in emps %}<tr><td>{{ e.code }}</td><td><a href="/mgr/employees/{{ e.id }}"><b>{{ e.name }}</b></a></td><td>{{ L(e.emp_type) }}</td><td>{{ L(e.position) }}</td>
 <td class="num">{{ e.min_hours }}{{ _("〜") }}{{ e.max_hours }}h</td><td class="num">{{ _("{days_off}日", days_off=(e.days_off)) }}</td><td class="num">{{ _("{max_consecutive}日", max_consecutive=(e.max_consecutive)) }}</td><td>{{ fmt(e.win_start) }}{{ _("〜") }}{{ fmt(e.win_end) }}</td>
-<td>{% if e.is_concurrent %}<span class="pill teal">{{ _("兼任 Lv{kenmu_level}", kenmu_level=(e.kenmu_level)) }}</span>{% else %}{{ _("所属") }}{% endif %}</td></tr>{% endfor %}
+<td>{% if e.is_concurrent %}<span class="pill">{{ _("兼任 Lv{kenmu_level}", kenmu_level=(e.kenmu_level)) }}</span>{% else %}{{ _("所属") }}{% endif %}</td></tr>{% endfor %}
 </tbody></table></div>
 {% endblock %}

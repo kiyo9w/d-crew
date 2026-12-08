@@ -3,6 +3,9 @@ from __future__ import annotations
 
 import ipaddress
 import os
+import re
+from datetime import date
+from functools import lru_cache
 from pathlib import Path
 
 from fastapi import FastAPI, Form, Request
@@ -16,9 +19,26 @@ from . import auth, db, i18n
 from . import timeutil as T
 from .db import one
 
+@lru_cache(maxsize=64)
+def _contrast_ink(background: str | None) -> str:
+    if not background or not re.fullmatch(r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})", background):
+        return "var(--ink)"
+    hex_rgb = background[1:]
+    if len(hex_rgb) == 3:
+        hex_rgb = "".join(digit * 2 for digit in hex_rgb)
+    rgb = [int(hex_rgb[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    luminance = sum(weight * (value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4)
+                    for weight, value in zip((0.2126, 0.7152, 0.0722), rgb))
+    return "#000" if (luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05) else "#fff"
+
+
 HERE = Path(__file__).parent
+_public_holidays = {date.fromisoformat(day): label for day, label in (
+    row.split(",", 1) for row in (HERE / "jp_public_holidays.csv").read_text(encoding="utf-8").splitlines()
+)}
 templates = Jinja2Templates(directory=str(HERE / "templates"))
-templates.env.globals.update(fmt=T.fmt_hm, wd_ja=T.WEEKDAY_JA, day_wd=T.weekday)
+templates.env.globals.update(fmt=T.fmt_hm, wd_ja=T.WEEKDAY_JA, day_wd=T.weekday, public_holiday=_public_holidays.get)
+templates.env.filters["contrast_ink"] = _contrast_ink
 i18n.install(templates.env)
 BASE_DOMAIN = os.environ.get("RSHIFT_BASE_DOMAIN", "localhost")
 
@@ -93,7 +113,10 @@ class EdgeMiddleware(BaseHTTPMiddleware):
             request.query_params.get("is_app") == "1" and "transactionid" in request.query_params)  # app login API + ticket landing
         if not ip_allowed(t, client_ip(request)) and not (sess and sess["is_app"]) and not app_entry:
             return HTMLResponse(f"<!doctype html><meta charset=utf-8><p>{escape(i18n.tr('この端末からはアクセス出来ません。'))}</p>", status_code=403)
-        return await call_next(request)
+        response = await call_next(request)
+        if request.url.path.startswith(("/staffpage/", "/staffpage_app/")):
+            response.headers["Cache-Control"] = "private, no-store"
+        return response
 
 
 app = FastAPI(title="D-Crew", docs_url=None, redoc_url=None, openapi_url=None)
@@ -121,6 +144,10 @@ def login_post(request: Request, mode: str = Form(""), transactionid: str = Form
                varsion: str = Form(""), version: str = Form(""), build: str = Form("")):
     con, t = request.state.con, request.state.tenant
     user = one(con, "SELECT * FROM app_user WHERE tenant_id=? AND login_id=?", t["id"], login_id)
+    if not user and mode != "login_app":
+        normalized = auth.normalize_staff_id(login_id)
+        if normalized != login_id:
+            user = one(con, "SELECT * FROM app_user WHERE tenant_id=? AND login_id=? AND role='staff'", t["id"], normalized)
     ok = bool(user and auth.check_pw(login_pass, user["pass_hash"]) and not user["locked"])
     if mode == "login_app":
         if not auth.consume_txn_for_login(con, t["id"], transactionid):
@@ -136,7 +163,8 @@ def login_post(request: Request, mode: str = Form(""), transactionid: str = Form
         return JSONResponse({"result_code": "0", "result_message": "ログインしました。"})
     # browser form login
     if not ok:
-        return templates.TemplateResponse(request, "login.html", {"t": t, "error": LOGIN_FAILED}, status_code=200)
+        return templates.TemplateResponse(request, "login.html", {"t": t, "error": LOGIN_FAILED, "login_id": login_id},
+                                          headers={"Cache-Control": "private, no-store"})
     tok = auth.new_session(con, t["id"], user["id"], is_app=False)
     dest = portal_path(t) if user["role"] == "staff" else "/mgr/home"
     r = RedirectResponse(dest, status_code=302)
@@ -161,7 +189,7 @@ def forgot(request: Request):
 @app.get("/logout")
 def logout(request: Request):
     auth.drop_session(request.state.con, request.cookies.get(auth.COOKIE))
-    r = RedirectResponse("/", status_code=302)
+    r = RedirectResponse("/", status_code=302, headers={"Cache-Control": "private, no-store"})
     r.delete_cookie(auth.COOKIE)
     return r
 

@@ -6,38 +6,39 @@
 {% endblock %}
 {% block body %}
 {% macro hours_head() %}<tr><th class="nm">{{ caller() }}</th>{% for sl in range(s0, s1) %}{% if sl % 4 == 0 %}<th class="hr" colspan="{{ [4, s1 - sl]|min }}">{{ _("{x}時", x=((sl // 4))) }}</th>{% elif loop.first %}<th colspan="{{ 4 - sl % 4 }}"></th>{% endif %}{% endfor %}</tr>{% endmacro %}
+{% set assigned = asg|selectattr('kind', 'equalto', 'task')|first is defined %}
+<p class="lead">{% if not shifts %}{{ _("この日の勤務者がいません。先に月間シフト表でシフトを作成してください。") }}{% elif assigned %}{{ _("作業を割り当て済みです。必要に応じて調整できます。") }}{% else %}{{ _("作業はまだ割り当てられていません。「作業自動割当」で勤務者に作業を割り当てます。") }}{% endif %}</p>
 <div class="filters">
-  <form method="post" action="/mgr/daily/auto" style="margin:0" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='{{ js("割当中…") }}'">
+  {% if shifts %}<form method="post" action="/mgr/daily/auto" style="margin:0" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='{{ js("割当中…") }}'">
     <input type="hidden" name="date" value="{{ date }}"><input type="hidden" name="view" value="{{ view }}">
-    <button class="btn primary" type="submit" id="autoAssign">{{ _("作業自動割当") }}</button></form>
-  {% if view == 'emp' %}
+    <button class="btn{{ ' primary' if not assigned }}" type="submit" id="autoAssign">{{ _("作業自動割当をやり直す") if assigned else _("作業自動割当") }}</button></form>{% endif %}
+  {% if view == 'emp' and shifts %}
   <div class="palette" aria-label="{{ _("塗る作業") }}"><span class="muted">{{ _("塗る作業：") }}</span>
-  {% for t in tasks %}<button type="button" data-task="{{ t.id }}" style="background:{{ t.color }}">{{ L(t.name) }}</button>{% endfor %}
-  <button type="button" data-task="break" style="background:#9aa5a9">{{ _("休憩") }}</button><button type="button" data-task="none" style="background:#c5cdd0;color:#333">{{ _("消す") }}</button></div>
+  {% for t in tasks %}<button type="button" data-task="{{ t.id }}" style="background:{{ t.color }};color:{{ t.color|contrast_ink }}">{{ L(t.name) }}</button>{% endfor %}
+  <button type="button" data-task="break">{{ _("休憩") }}</button><button type="button" data-task="none">{{ _("消す") }}</button></div>
   <span class="muted" id="paintMsg">{{ _("作業を選び、従業員の行をドラッグして割当を変更します。") }}</span>{% endif %}
 </div>
-{% if kpi %}<div class="flash" id="kpi">{{ _("作業を自動割当しました（{status}・{seconds}秒）。必要人時の充足率 <b>{fill_rate}%</b>　優先作業の充足率 {priority_fill}%　休憩 {breaks}件", status=(kpi.status), seconds=(kpi.seconds), fill_rate=(kpi.fill_rate), priority_fill=(kpi.priority_fill), breaks=(kpi.breaks)) }}</div>{% endif %}
-{% if not shifts %}<div class="card"><div class="bd">{{ _("この日の勤務者がいません。先に月間シフト表でシフトを作成してください。") }}</div></div>{% endif %}
+{% if auto_result %}<div class="flash" id="kpi" role="status">{{ _("作業を割り当てました。必要な作業時間の{rate}%を埋めました。", rate=auto_result.fill_rate) if auto_result.fill_rate is not none else _("作業を割り当てられませんでした。") }}</div>{% endif %}
 <div class="scroll" style="max-height:calc(100vh - 220px)">
 <table class="tl wide" id="timeline">
 <thead>{% call hours_head() %}{{ _('従業員') if view == 'emp' else _('レジ') }}{% endcall %}</thead>
 <tbody>
 {% if view == 'emp' %}
-{% for x in shifts %}<tr data-e="{{ x.employee_id }}"><td class="nm"><b>{{ x.name }}</b> <span class="muted">{{ fmt(x.start_min) }}-{{ fmt(x.end_min) }}</span></td>
+{% for x in shifts %}<tr data-e="{{ x.employee_id }}"><td class="nm"><b>{{ x.name }}</b> <span class="muted">{{ display_time(x.start_min) }}{{ _("〜") }}{{ display_time(x.end_min) }}</span></td>
 {% for c in emp_cells[x.employee_id] %}{% set sl = s0 + loop.index0 %}{% set a = c.a %}
 <td class="s {{ 'h' if sl % 4 == 0 }} {{ 'on paint' if c.on }} {{ 'brk' if a and a.kind == 'break' }}" data-m="{{ sl * 15 }}"
  {% if a and a.kind == 'task' and a.task %}style="background:{{ a.color }}" title="{{ L(a.task) }}{{ (' ' ~ _('{lane}番', lane=a.lane)) if a.lane }}"{% elif a and a.kind == 'break' %}title="{{ _("休憩") }}"{% endif %}></td>{% endfor %}</tr>{% endfor %}
 {% else %}
 {% for lane, cells in lane_cells.items() %}<tr><td class="nm"><b>{{ _("レジ {lane}", lane=(lane)) }}</b></td>
-{% for a in cells %}{% set sl = s0 + loop.index0 %}<td class="s {{ 'h' if sl % 4 == 0 }}" {% if a %}style="background:{{ a.color }}" title="{{ names[a.employee_id] }}"{% endif %}>{% if a and (loop.first or cells[loop.index0 - 1] is none or cells[loop.index0 - 1].employee_id != a.employee_id) %}<span style="color:#fff;font-size:10px;white-space:nowrap;position:relative;z-index:1">{{ names[a.employee_id][:2] }}</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+{% for a in cells %}{% set sl = s0 + loop.index0 %}<td class="s {{ 'h' if sl % 4 == 0 }}" {% if a %}style="background:{{ a.color }}" title="{{ names[a.employee_id] }}"{% endif %}>{% if a and (loop.first or cells[loop.index0 - 1] is none or cells[loop.index0 - 1].employee_id != a.employee_id) %}<span class="reg-name" style="color:{{ a.color|contrast_ink }}">{{ names[a.employee_id][:2] }}</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}
 {% endif %}
 </tbody>
 <tbody>
 {% for t in tasks %}{% set nd = need[t.id] %}{% set hv = have[t.id] %}{% if nd|sum > 0 or hv|sum > 0 %}
-<tr class="need"><td class="nm"><span class="blk" style="background:{{ t.color }}">{{ L(t.name) }}</span> <span class="muted">{{ _("必要人数") }}</span></td>
-{% for n in nd %}{% set h = hv[loop.index0] %}{% set sl = s0 + loop.index0 %}<td class="s {{ 'h' if sl % 4 == 0 }} {{ 'short' if h < n else 'over' if h > n }}" title="{{ _("必要 {n} / 配置 {h}{x}", n=(n), h=(h), x=(_('（{n}人不足）', n=n - h) if h < n else '')) }}">{{ n or '' }}</td>{% endfor %}</tr>
+<tr class="need"><td class="nm"><span class="blk" style="background:{{ t.color }};color:{{ t.color|contrast_ink }}">{{ L(t.name) }}</span> <span class="muted">{{ _("必要人数") }}</span></td>
+{% for n in nd %}{% set h = hv[loop.index0] %}{% set sl = s0 + loop.index0 %}<td class="s {{ 'h' if sl % 4 == 0 }} {{ ('short' if h < n else 'over' if h > n) if assigned else '' }}" title="{{ _("必要 {n} / 配置 {h}{x}", n=(n), h=(h), x=(_('（{n}人不足）', n=n - h) if assigned and h < n else '')) }}">{{ n or '' }}</td>{% endfor %}</tr>
 {% endif %}{% endfor %}
 </tbody></table></div>
-<div class="legend" style="margin-top:8px">{% for t in tasks %}<span><i class="sw" style="background:{{ t.color }}"></i>{{ L(t.name) }}{% if t.max_run_min %}{{ _("（連続{max_run_min}分まで）", max_run_min=(t.max_run_min)) }}{% endif %}</span>{% endfor %}<span><i class="sw brk" style="background:repeating-linear-gradient(-45deg,#ddd,#ddd 3px,#f3f3f3 3px,#f3f3f3 6px)"></i>{{ _("休憩") }}</span><span>{{ _("数字＝必要人数") }}</span><span class="neg">{{ _("赤：不足") }}</span><span class="pos">{{ _("青：過剰") }}</span></div>
+<div class="legend" style="margin-top:8px">{% for t in tasks %}<span><i class="sw" style="background:{{ t.color }}"></i>{{ L(t.name) }}{% if t.max_run_min %}{{ _("（連続{max_run_min}分まで）", max_run_min=(t.max_run_min)) }}{% endif %}</span>{% endfor %}<span><i class="sw brk" style="background:repeating-linear-gradient(-45deg,#ddd,#ddd 3px,#f3f3f3 3px,#f3f3f3 6px)"></i>{{ _("休憩") }}</span><span>{{ _("数字＝必要人数") }}</span>{% if assigned %}<span class="neg">{{ _("赤：不足") }}</span><span class="pos">{{ _("青：過剰") }}</span>{% endif %}</div>
 {% endblock %}
-{% block script %}{% if view == 'emp' %}<script>RShift.daily("{{ date }}");</script>{% endif %}{% endblock %}
+{% block script %}{% if view == 'emp' and shifts %}<script>RShift.daily("{{ date }}");</script>{% endif %}{% endblock %}

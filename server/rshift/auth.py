@@ -7,6 +7,7 @@ import hmac
 import os
 import secrets
 import time
+from unicodedata import normalize
 
 from .db import one
 
@@ -14,6 +15,10 @@ TXN_TTL = 300
 TICKET_TTL = 60
 SESSION_IDLE = int(os.environ.get("RSHIFT_SESSION_IDLE", "1800"))
 COOKIE = "KUMISESSID"
+
+
+def normalize_staff_id(login_id: str) -> str:
+    return normalize("NFKC", login_id).strip().lower()
 
 
 def hash_pw(pw: str) -> str:

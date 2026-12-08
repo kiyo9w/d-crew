@@ -10,15 +10,25 @@
     try { j = await r.json(); } catch (e) { /* non-JSON */ }
     return { ok: r.ok && j.ok !== false, status: r.status, ...j };
   }
+  const activeRailItem = $(".rail a[aria-current='page']");
+  if (activeRailItem && matchMedia("(max-width: 760px)").matches) {
+    const rail = activeRailItem.parentElement;
+    rail.scrollLeft = activeRailItem.offsetLeft - (rail.clientWidth - activeRailItem.offsetWidth) / 2;
+  }
+  document.addEventListener("focusin", ({ target }) => {
+    if (!target.matches(":focus-visible") || !target.matches(".monthly-grid .cell, .req-day select, .req-day input")) return;
+    if (target.closest(".req-day")) document.documentElement.style.setProperty("--req-footer", `${$(".req-submit")?.offsetHeight ?? 0}px`);
+    target.scrollIntoView({ block: "nearest", inline: "nearest" });
+  });
   function place(pop, anchor) {
     const r = anchor.getBoundingClientRect();
     pop.hidden = false;
-    const w = pop.offsetWidth, h = pop.offsetHeight;
-    let x = r.left + window.scrollX, y = r.bottom + window.scrollY + 4;
-    if (x + w > window.innerWidth - 8) x = window.innerWidth - w - 8;
-    if (y + h > window.scrollY + window.innerHeight - 8) y = r.top + window.scrollY - h - 4;
-    pop.style.left = Math.max(8, x) + "px";
-    pop.style.top = Math.max(8, y) + "px";
+    const w = pop.offsetWidth, h = pop.offsetHeight, left = window.scrollX, top = window.scrollY;
+    const x = Math.min(r.left + left, left + document.documentElement.clientWidth - w - 8);
+    let y = r.bottom + top + 4;
+    if (y + h > top + window.innerHeight - 8) y = r.top + top - h - 4;
+    pop.style.left = Math.max(left + 8, x) + "px";
+    pop.style.top = Math.max(top + 8, y) + "px";
   }
   function closeOnOutside(pop, keep) {
     document.addEventListener("mousedown", (ev) => {
@@ -32,32 +42,91 @@
 
   /* ---------------- 月間シフト表 ---------------- */
   function monthly(month) {
-    const ed = $("#editor"), lp = $("#leavePop");
-    let cur = null;
+    const ed = $("#editor"), lp = $("#leavePop"), grid = $(".monthly-grid");
+    const fields = $("#edFields"), decision = $("#edDecision"), message = $("#edMsg");
+    const back = $("#edBack"), ask = $("#edAsk"), notify = $("#edNotify");
+    let cur, name, pending, saving;
     closeOnOutside(ed, (t) => t.closest && t.closest(".cell"));
     closeOnOutside(lp, (t) => t.closest && t.closest("[data-leave]"));
     async function apply(body) {
-      const res = await post("/mgr/api/cell", { employee_id: cur.dataset.e, date: cur.dataset.d, ...body });
-      if (!res.ok) { $("#edMsg").textContent = res.error || t("保存できませんでした"); $("#edMsg").className = "neg"; return; }
-      location.reload();
+      if (saving) return;
+      const cell = cur;
+      saving = true;
+      try {
+        const res = await post("/mgr/api/cell", { employee_id: cell.dataset.e, date: cell.dataset.d, ...body });
+        if (!res.ok) { message.textContent = res.error || t("保存できませんでした"); message.className = "neg"; return; }
+        if (res.asked) {
+          if (cur === cell && !ed.hidden) {
+            reset();
+            message.textContent = message.dataset.saved;
+            place(ed, cell);
+            $("#edClose").focus();
+          }
+        } else {
+          history.replaceState({ monthlyScroll: [grid.scrollLeft, grid.scrollTop] }, "", location.pathname + location.search);
+          location.reload();
+        }
+      } catch {
+        message.textContent = t("保存できませんでした");
+        message.className = "neg";
+      } finally {
+        saving = false;
+      }
+    }
+    function reset() {
+      pending = null;
+      fields.hidden = false;
+      if (decision) decision.hidden = back.hidden = true;
+      message.className = "muted";
+      message.textContent = message.dataset.initial;
+    }
+    function choose(body, label) {
+      if (!decision) { apply(body); return; }
+      pending = body;
+      fields.hidden = true;
+      decision.hidden = back.hidden = false;
+      message.textContent = "";
+      $("#edChange").textContent = label;
+      const recipient = $("#edRecipient");
+      recipient.textContent = recipient.dataset.label.replace("{name}", () => name);
+      place(ed, cur);
+      ask.focus();
+    }
+    function open(cell) {
+      cur = cell;
+      name = cell.closest("tr").querySelector(".emp-nm a").textContent;
+      $("#edTitle").textContent = `${name}　${cell.dataset.d.replace(/-/g, "/")}`;
+      $("#edS").value = $("#edE").value = "";
+      reset();
+      place(ed, cell);
     }
     $$(".cell[data-e]").forEach((c) => {
-      const open = () => {
-        cur = c;
-        const name = c.closest("tr").querySelector(".emp-nm a").textContent;
-        $("#edTitle").textContent = `${name}　${c.dataset.d.replace(/-/g, "/")}`;
-        $("#edMsg").className = "muted";
-        $("#edMsg").textContent = t("手で修正したセルは固定され、自動作成で上書きされません。");
-        place(ed, c);
-      };
-      c.addEventListener("click", open);
-      c.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
+      c.addEventListener("click", () => open(c));
+      c.addEventListener("keydown", (e) => { if (e.key === "Enter") open(c); });
     });
-    $$("[data-pattern]", ed).forEach((b) => b.addEventListener("click", () => apply({ pattern_id: b.dataset.pattern })));
-    $$("[data-hol]", ed).forEach((b) => b.addEventListener("click", () => apply({ holiday_type_id: b.dataset.hol })));
-    $("#edSet").addEventListener("click", () => apply({ start: $("#edS").value, end: $("#edE").value }));
-    $("#edClear").addEventListener("click", () => apply({ op: "clear" }));
-    $("#edClose").addEventListener("click", () => (ed.hidden = true));
+    const savedScroll = history.state?.monthlyScroll;
+    if (savedScroll) {
+      history.replaceState(null, "");
+      grid.scrollTo(...savedScroll);
+    }
+    const target = document.getElementById(location.hash.slice(1));
+    if (target?.matches(".cell[data-e]")) {
+      target.scrollIntoView({ block: "nearest", inline: "nearest" });
+      target.focus({ preventScroll: true });
+      open(target);
+    }
+    $$("[data-pattern]", ed).forEach((b) => b.addEventListener("click", () => choose({ pattern_id: b.dataset.pattern }, b.textContent.trim())));
+    $$("[data-hol]", ed).forEach((b) => b.addEventListener("click", () => choose({ holiday_type_id: b.dataset.hol }, b.textContent.trim())));
+    $("#edSet").addEventListener("click", () => {
+      const start = $("#edS").value, end = $("#edE").value;
+      choose({ start, end }, `${start}${t("〜")}${end}`);
+    });
+    const clear = $("#edClear");
+    clear.addEventListener("click", () => choose({ op: "clear" }, clear.dataset.label));
+    ask?.addEventListener("click", () => { if (pending) apply({ ...pending, mode: "ask" }); });
+    notify?.addEventListener("click", () => { if (pending) apply({ ...pending, mode: "notify" }); });
+    back?.addEventListener("click", () => { reset(); place(ed, cur); $("button", fields).focus(); });
+    $("#edClose").addEventListener("click", () => { ed.hidden = true; cur?.focus(); });
 
     $$("[data-leave]").forEach((i) => {
       const show = async () => {
@@ -86,10 +155,10 @@
       body.innerHTML = `
         <div class="filters"><span class="lbl">${t("スキル分類")}</span><select id="skCat"><option value="">${t("全て")}</option>${cats.map((c) => `<option value="${esc(c)}">${esc(catLabel[c])}</option>`).join("")}</select>
         <span class="lbl">${t("スキル名称")}</span><input type="text" id="skQ" placeholder="${esc(t("検索"))}" aria-label="${t("スキル名称")}">
-        <span class="muted">${t("充足率")}</span><span class="band b0">${t("〜{n}", { n: 50 })}</span><span class="band b1" style="color:#333">50${t("〜")}79</span><span class="band b2">80${t("〜")}89</span><span class="band b3">90${t("〜")}99</span><span class="band b4">${t("{n}〜", { n: 100 })}</span></div>
+        <span class="muted">${t("充足率")}</span><span class="band b0">&lt;50%</span><span class="band b1">50${t("〜")}&lt;80%</span><span class="band b2">80${t("〜")}&lt;90%</span><span class="band b3">90${t("〜")}&lt;100%</span><span class="band b4">100%+</span></div>
         <div class="scroll"><table class="t sk"><thead><tr><th>${t("スキル分類名称")}</th><th>${t("スキル名称")}</th><th>${t("月平均")}</th>${head}</tr></thead><tbody>
         ${data.rows.map((r, i) => `<tr data-cat="${esc(r.category)}" data-name="${esc(r.name)}" data-label="${esc(r.name_label || r.name)}"><td>${esc(r.category_label || r.category)}</td><td><b>${esc(r.name_label || r.name)}</b></td>
-          <td class="num" style="color:var(--b4)">${r.avg == null ? "-" : r.avg + "%"}</td>
+          <td class="num ${r.band}">${r.avg == null ? "-" : r.avg + "%"}</td>
           ${r.days.map((d, j) => `<td class="r ${d.band}" data-i="${i}" data-j="${j}" tabindex="0">${d.rate == null ? "-" : d.rate + "%"}</td>`).join("")}</tr>`).join("")}
         </tbody></table></div>`;
       const filt = () => {
@@ -98,7 +167,11 @@
       };
       $("#skCat").addEventListener("change", filt);
       $("#skQ").addEventListener("input", filt);
-      $$("td.r", body).forEach((td) => td.addEventListener("click", () => drill(data, +td.dataset.i, +td.dataset.j)));
+      $$("td.r", body).forEach((td) => {
+        const open = () => drill(data, +td.dataset.i, +td.dataset.j);
+        td.addEventListener("click", open);
+        td.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+      });
     }
     function drill(data, i, j) {
       const r = data.rows[i], d = r.days[j];
@@ -108,12 +181,12 @@
       const warn = hrs.filter((h) => h.rate < 80).length;
       $("#skillBody").innerHTML = `
         <div class="filters"><span class="muted">${esc(r.category_label || r.category)}</span><b style="font-size:15px">${esc(r.name_label || r.name)}</b><span class="sp" style="flex:1"></span>
-        <button class="btn sm" id="skPrev" ${j === 0 ? "disabled" : ""}>‹</button><b>${d.date.replace(/-/g, "/")}</b><button class="btn sm" id="skNext" ${j === r.days.length - 1 ? "disabled" : ""}>›</button>
+        <div class="stepper"><button type="button" id="skPrev" aria-label="${esc(t("前日"))}" ${j === 0 ? "disabled" : ""}>‹</button><b>${d.date.replace(/-/g, "/")}</b><button type="button" id="skNext" aria-label="${esc(t("翌日"))}" ${j === r.days.length - 1 ? "disabled" : ""}>›</button></div>
         <button class="btn sm" id="skBack">${t("戻る")}</button></div>
         <div class="drill"><div>${hrs.map((h) => `<div class="hr-card ${h.rate < 50 ? "lo" : h.rate >= 100 ? "full" : ""}">
           <div style="display:flex"><b style="width:120px">${h.hour}:00${t("〜")}${h.hour + 1}:00</b><span style="flex:1">${h.rate}%　${t("{have}/{need}人", { have: h.have, need: h.need })}</span></div>
           <div class="bar"><i style="width:${Math.min(100, h.rate)}%"></i></div></div>`).join("") || `<p class="muted">${t("この日の必要人数はありません。")}</p>`}</div>
-        <div><div class="kpi">${t("平均充足率")}<b style="color:${avgRate >= 100 ? "var(--b4)" : avgRate >= 80 ? "var(--b2)" : "var(--warn)"}">${avgRate}%</b></div><div class="kpi">${t("平均人数")}<b style="color:var(--teal-d)">${t("{n}人", { n: avgN })}</b></div><div class="kpi">${t("要注意")}<b style="color:${warn ? "var(--warn)" : "var(--ink-3)"}">${t("{n}件", { n: warn })}</b></div></div></div>`;
+        <div><div class="kpi">${t("平均充足率")}<b style="color:${avgRate >= 100 ? "var(--ink)" : "var(--bad)"}">${avgRate}%</b></div><div class="kpi">${t("平均人数")}<b style="color:var(--accent-ink)">${t("{n}人", { n: avgN })}</b></div><div class="kpi">${t("要注意")}<b style="color:${warn ? "var(--bad)" : "var(--ink-3)"}">${t("{n}件", { n: warn })}</b></div></div></div>`;
       $("#skBack").addEventListener("click", () => renderSkill(data));
       $("#skPrev").addEventListener("click", () => drill(data, i, j - 1));
       $("#skNext").addEventListener("click", () => drill(data, i, j + 1));
@@ -211,12 +284,34 @@
     el.innerHTML = s + "</svg>";
   }
 
+  function vacancy() {
+    const date = $("#vacancy-form input[name='date']"), recipients = $("#vacancy-recipient-count");
+    const submit = $("#vacancy-form button[type='submit']");
+    let latest = 0;
+    date.addEventListener("change", async () => {
+      const seq = ++latest;
+      recipients.textContent = "";
+      submit.disabled = true;
+      if (!date.value) return;
+      try {
+        const r = await fetch(`/mgr/api/vacancy-recipients?date=${encodeURIComponent(date.value)}`);
+        if (!r.ok || r.redirected) throw new Error();
+        const { count } = await r.json();
+        if (seq === latest) recipients.textContent = recipients.dataset.label.replace("{n}", count);
+      } catch {
+        if (seq === latest) recipients.textContent = recipients.dataset.unavailable;
+      } finally {
+        if (seq === latest) submit.disabled = false;
+      }
+    });
+  }
+
   function request() {
-    const form = $("#reqform"), sum = $("#reqSum"), chg = $("#reqChg");
+    const form = $("#reqform"), sum = $("#reqSum"), chg = $("#reqChg"), saved = $("#reqSaved");
     if (!form || !sum || !chg) return;
     const days = $$("[data-day]", form);
     const sig = (d) => [$("select", d).value, ...$$("input", d).map((i) => i.value)].join("|");
-    days.forEach((d) => (d.dataset.v0 = sig(d)));
+    days.forEach((d) => { if (!d.hasAttribute("data-v0")) d.dataset.v0 = sig(d); });
     let dirty = false, sending = false;
     function redraw() {
       let w = 0, o = 0, p = 0;
@@ -234,12 +329,14 @@
       chg.textContent = changed.length ? t("まだ申請していない変更があります：{days}", { days: shown }) : "";
       chg.hidden = !changed.length;
       dirty = changed.length > 0;
+      if (saved) saved.hidden = dirty;
     }
     form.addEventListener("change", redraw);
     form.addEventListener("input", redraw);
     form.addEventListener("submit", () => (sending = true));
-    window.addEventListener("beforeunload", (e) => { if (dirty && !sending) { e.preventDefault(); e.returnValue = ""; } });
+    window.addEventListener("beforeunload", (e) => { if (dirty && !sending && !document.body.hidden) { e.preventDefault(); e.returnValue = ""; } });
+    redraw();
   }
 
-  window.RShift = { monthly, daily, required, radar, post, request };
+  window.RShift = { monthly, daily, required, radar, post, request, vacancy };
 })();

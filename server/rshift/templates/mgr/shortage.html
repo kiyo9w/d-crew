@@ -1,8 +1,23 @@
 {% extends "mgr/_shell.html" %}
+{% from "mgr/_stepper.html" import month_stepper with context %}
 {% block title %}{{ _("不足分析（時間帯・ポジション）") }}{% endblock %}
 {% block body %}
-<form class="filters" method="get"><a class="btn sm" href="?month={{ prev }}" aria-label="{{ _("前月") }}">‹</a><input type="month" name="month" value="{{ month }}" aria-label="{{ _("対象月") }}"><a class="btn sm" href="?month={{ next }}" aria-label="{{ _("翌月") }}">›</a><button class="btn sm">{{ _("表示") }}</button>
+<form class="filters" method="get">{{ month_stepper(prev, month, next, picker=true) }}<button class="btn sm">{{ _("表示") }}</button>
 <span class="muted">{{ _("作成したシフトでまだ足りない人時を、曜日×時間帯と、作業（ポジション）×時間帯で集計します。アルバイト採用の目安に使えます。") }}</span></form>
+{% if fix_date %}<section class="card" id="shortage-fix" aria-labelledby="shortage-title">
+  <h2 id="shortage-title">{{ _("{date}の人員不足", date=short_date(fix_date)) }}</h2><div class="bd">
+  {% if gaps %}
+  <ul class="todo">{% for gap in gaps %}
+    <li><span>{{ fmt(gap.start) }}{{ _("〜") }}{{ fmt(gap.end) }} · {{ _("あと{n}人必要", n=gap.n) }}</span>
+      <a class="btn sm" href="/mgr/vacancy?date={{ fix_date }}&amp;start={{ fmt(gap.start) }}&amp;end={{ fmt(gap.end) }}">{{ _("この時間で募集する") }}</a></li>
+  {% endfor %}</ul>
+  <h3>{{ _("この日に勤務を頼めるスタッフ") }}</h3>
+  <p class="muted">{{ _("勤務予定も休み希望もないスタッフです。名前を押すと、その日のシフトを編集できます。") }}</p>
+  {% if candidates %}<div class="names">{% for e in candidates %}<a href="/mgr/monthly?month={{ month }}#shift-{{ e.id }}-{{ fix_date }}">{{ e.name }}</a>{% endfor %}</div>
+  {% else %}<p>{{ _("この店舗に候補はいません。") }}</p>{% endif %}
+  <div class="actions"><a class="btn" href="/mgr/help?date={{ fix_date }}">{{ _("他の店舗にヘルプを頼む") }}</a></div>
+  {% else %}<p>{{ _("不足はありません。") }}</p>{% endif %}
+  </div></section>{% endif %}
 <div class="grid2" style="margin-bottom:12px">
 <div class="card"><h2>{{ _("不足人時（月合計）") }}</h2><div class="bd"><div class="stat {{ 'neg' if s.total_short }}">{{ s.total_short }}<small> {{ _("/ 必要 {total_need} 人時", total_need=(s.total_need)) }}</small></div></div></div>
 <div class="card"><h2>{{ _("採用の目安（不足の多い時間帯）") }}</h2><div class="bd">

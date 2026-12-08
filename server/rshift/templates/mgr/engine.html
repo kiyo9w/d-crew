@@ -34,7 +34,7 @@
 <div class="muted" style="margin-bottom:6px">{{ _("「常時必須」にした条件は、営業時間中ずっと満たすように月間シフト自動作成が組みます（例：医薬品を扱う登録販売者）。それ以外は人員配置チェックで充足率を確認します。") }}</div>
 <div class="scroll"><table class="t" id="skillReqs"><thead><tr><th>{{ _("分類") }}</th><th>{{ _("スキル・資格") }}</th><th>{{ _("レベル") }}</th><th>{{ _("時間帯") }}</th><th>{{ _("人数") }}</th><th>{{ _("常時必須") }}</th><th></th></tr></thead><tbody>
 {% for r in reqs %}<tr><td>{{ L(r.category) }}</td><td><b>{{ L(r.skill) }}</b></td><td class="num">{{ _("{min_level}以上", min_level=(r.min_level)) }}</td><td>{% if r.always %}{{ _("営業時間中") }}{% else %}{{ fmt(r.start_min) }}{{ _("〜") }}{{ fmt(r.end_min) }}{% endif %}</td><td class="num">{{ r.headcount }}</td>
-<td>{% if r.always %}<span class="pill warn">{{ _("常時必須") }}</span>{% endif %}</td>
+<td>{% if r.always %}<span class="pill">{{ _("常時必須") }}</span>{% endif %}</td>
 <td><form method="post" style="margin:0"><input type="hidden" name="action" value="req_del"><input type="hidden" name="tab" value="skills"><input type="hidden" name="id" value="{{ r.id }}"><button class="btn sm danger">{{ _("削除") }}</button></form></td></tr>{% endfor %}
 </tbody></table></div>
 <form method="post" class="filters" style="margin-top:8px"><input type="hidden" name="action" value="req_add"><input type="hidden" name="tab" value="skills">
@@ -90,7 +90,7 @@
 <div class="card"><h2>{{ _("特殊日") }}</h2><div class="bd">
 <div class="muted" style="margin-bottom:6px">{{ _("繁忙日・閑散日・イベント日は、それぞれの必要人時（シフト作成設定のタブ）で組みます。繁忙日・閑散日の必要人時が未設定なら曜日の設定を使います。") }}</div>
 <table class="t" id="specialDays" style="max-width:640px"><thead><tr><th>{{ _("日付") }}</th><th>{{ _("種類") }}</th><th>{{ _("名称") }}</th><th></th></tr></thead><tbody>
-{% for e in events %}<tr><td>{{ e.date }}</td><td><span class="pill {{ 'warn' if e.kind == 'busy' else 'teal' if e.kind == 'event' else '' }}">{{ L(event_kinds.get(e.kind, e.kind)) }}</span></td><td>{{ L(e.name or '') }}</td>
+{% for e in events %}<tr><td>{{ e.date }}</td><td><span class="pill">{{ L(event_kinds.get(e.kind, e.kind)) }}</span></td><td>{{ L(e.name or '') }}</td>
 <td><form method="post" style="margin:0"><input type="hidden" name="action" value="event_del"><input type="hidden" name="tab" value="days"><input type="hidden" name="date" value="{{ e.date }}"><button class="btn sm danger">{{ _("削除") }}</button></form></td></tr>{% endfor %}</tbody></table>
 <form method="post" class="filters" style="margin-top:8px"><input type="hidden" name="action" value="event_add"><input type="hidden" name="tab" value="days">
 <input type="date" name="date" aria-label="{{ _("日付") }}" required><select name="kind" aria-label="{{ _("種類") }}">{% for k, v in event_kinds.items() %}<option value="{{ k }}">{{ L(v) }}</option>{% endfor %}</select>

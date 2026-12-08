@@ -1,0 +1,119 @@
+........................................................................ [ 58%]
+.F.FF..............................................                      [100%]
+=================================== FAILURES ===================================
+___________________ test_power_floor_held_while_staff_needed ___________________
+
+tokyo = {'con': <sqlite3.Connection object at 0x10e4556c0>, 'store': 8, 'dept': 1, 'kpi': {'status': 'FEASIBLE', 'seconds': 20.68, 'fill_rate': 81.7, 'surplus_ph': 283.0, ...}, ...}
+
+    def test_power_floor_held_while_staff_needed(tokyo):
+        from rshift import timeutil as T
+        from rshift.domain import required_counts_for_date
+        con, st, dept = tokyo["con"], tokyo["store"], tokyo["dept"]
+        floor = con.execute("SELECT power_min FROM org_unit WHERE id=?", (st,)).fetchone()[0]
+        assert floor == 8
+        power = dict(con.execute("SELECT id, power FROM employee"))
+        ok = total = 0
+        for d in T.month_days(MONTH):
+            need = required_counts_for_date(con, st, dept, d)
+            for s in range(120):
+                if need[s]:
+                    total += 1
+                    ok += sum(power[r[0]] for r in _on_shift(con, st, d.isoformat(), s * 15)) >= floor
+        k = tokyo["kpi"]
+        assert k["power_slots"] == total and k["power_short_slots"] == total - ok  # the engine's own count matches the roster
+>       assert ok / total >= 0.95, (ok, total)
+E       AssertionError: (1624, 1984)
+E       assert (1624 / 1984) >= 0.95
+
+test_industry.py:118: AssertionError
+__________________ test_set_peak_times_drive_break_placement ___________________
+
+tokyo = {'con': <sqlite3.Connection object at 0x10e4556c0>, 'store': 8, 'dept': 1, 'kpi': {'status': 'FEASIBLE', 'seconds': 20.68, 'fill_rate': 81.7, 'surplus_ph': 283.0, ...}, ...}
+
+    def test_set_peak_times_drive_break_placement(tokyo):
+        """Set peak bands replace the inferred peaks, cost every break start that overlaps them, and the solved
+        day never puts more breaks in the band than the run without it (groups cleared so only the peak acts).
+        Breaks can stay in the band when moving them would leave a slot short, so the solver check is not strict."""
+        from rshift.engine import daily
+        con, st = tokyo["con"], tokyo["store"]
+        assert [(r[0], r[1]) for r in con.execute("SELECT start_min, end_min FROM peak_band WHERE store_id=?", (st,))] == [(660, 840), (1020, 1200)]
+        # 1. set bands replace the inferred top-quartile peaks
+        need = [0] * 120
+        for s0 in range(30, 40):
+            need[s0] = 9  # an inferred peak at 10:00-12:30 that the set bands must override
+        assert daily.peak_slots(con, st, need) == set(range(44, 56)) | set(range(68, 80))
+        # 2. any break start overlapping a set band costs more than the best start outside it
+        sh = {"start_min": 540, "end_min": 1080}
+        opts = daily.break_options(sh, 60, "avoid_peak", daily.peak_slots(con, st, need))
+        inside = [p for s0, p in opts if any(44 <= k < 56 or 68 <= k < 80 for k in range(s0, s0 + 4))]
+        outside = [p for s0, p in opts if not any(44 <= k < 56 or 68 <= k < 80 for k in range(s0, s0 + 4))]
+        assert inside and outside and min(inside) > min(outside)
+        # 3. solved day: the busiest auto-break hour, once set as a peak, holds no more breaks than before
+        groups = con.execute("SELECT id, grp FROM employee WHERE grp IS NOT NULL").fetchall()
+        con.execute("UPDATE employee SET grp=NULL")
+        con.execute("UPDATE org_unit SET break_mode='avoid_peak' WHERE id=?", (st,))
+        saved = con.execute("SELECT start_min, end_min FROM peak_band WHERE store_id=?", (st,)).fetchall()
+    
+        def breaks():
+            daily.solve_day(con, st, DAY, time_limit=8)
+            return con.execute("SELECT start_min, end_min FROM assignment WHERE store_id=? AND date=? AND kind='break'", (st, DAY)).fetchall()
+        con.execute("DELETE FROM peak_band WHERE store_id=?", (st,))
+        con.commit()
+        auto = breaks()
+        h = max(range(6, 24), key=lambda h: sum(1 for a, b in auto if a < (h + 1) * 60 and b > h * 60))
+        band = (h * 60, (h + 1) * 60)
+        auto_in = sum(1 for a, b in auto if a < band[1] and b > band[0])
+        con.execute("INSERT INTO peak_band VALUES (?,?,?)", (st, *band))
+        con.commit()
+        after = breaks()
+        set_in = sum(1 for a, b in after if a < band[1] and b > band[0])
+>       assert len(auto) == len(after) >= 4
+E       assert 3 >= 4
+E        +  where 3 = len([<sqlite3.Row object at 0x1105326b0>, <sqlite3.Row object at 0x110533a30>, <sqlite3.Row object at 0x110531360>])
+
+test_industry.py:187: AssertionError
+_______________________ test_group_breaks_do_not_overlap _______________________
+
+tokyo = {'con': <sqlite3.Connection object at 0x10e4556c0>, 'store': 8, 'dept': 1, 'kpi': {'status': 'FEASIBLE', 'seconds': 20.68, 'fill_rate': 81.7, 'surplus_ph': 283.0, ...}, ...}
+
+    def test_group_breaks_do_not_overlap(tokyo):
+        """Everyone working DAY put in one 売場 group: the whole group is never on break at once (hard), and break
+        overlap never grows over the run without the group. Overlap is a soft cost (W_GROUP) traded against shortage,
+        so a time-limited solve may keep one; the contrast is not strict."""
+        from rshift.engine import daily
+        con, st = tokyo["con"], tokyo["store"]
+        saved = con.execute("SELECT id, grp FROM employee WHERE grp IS NOT NULL").fetchall()
+        shifts = con.execute("SELECT employee_id, start_min, end_min FROM shift WHERE store_id=? AND date=? AND start_min IS NOT NULL",
+                             (st, DAY)).fetchall()
+        on = [r[0] for r in shifts]
+    
+        def solve():
+            daily.solve_day(con, st, DAY, time_limit=8)
+            br = con.execute("SELECT employee_id, start_min, end_min FROM assignment WHERE store_id=? AND date=? AND kind='break'",
+                             (st, DAY)).fetchall()
+            counts = [sum(1 for _, a, b in br if a <= m < b) for m in range(0, 1800, 15)]
+            return br, sum(max(0, c - 1) for c in counts)  # break overlap, in 15-minute slots
+        con.execute("UPDATE employee SET grp=NULL")
+        con.commit()
+        _, without = solve()
+        con.executemany("UPDATE employee SET grp='全員' WHERE id=?", [(e,) for e in on])
+        con.commit()
+        br, with_group = solve()
+        con.execute("UPDATE employee SET grp=NULL")
+        con.executemany("UPDATE employee SET grp=? WHERE id=?", [(g, e) for e, g in saved])
+        con.commit()
+>       assert len(br) >= 4 and with_group <= without, (len(br), without, with_group)
+E       AssertionError: (3, 4, 4)
+E       assert (3 >= 4)
+E        +  where 3 = len([<sqlite3.Row object at 0x1107a3e80>, <sqlite3.Row object at 0x1107a3370>, <sqlite3.Row object at 0x1107a0a00>])
+
+test_industry.py:223: AssertionError
+=========================== short test summary info ============================
+FAILED test_industry.py::test_power_floor_held_while_staff_needed - AssertionError: (1624, 1984)
+assert (1624 / 1984) >= 0.95
+FAILED test_industry.py::test_set_peak_times_drive_break_placement - assert 3 >= 4
+ +  where 3 = len([<sqlite3.Row object at 0x1105326b0>, <sqlite3.Row object at 0x110533a30>, <sqlite3.Row object at 0x110531360>])
+FAILED test_industry.py::test_group_breaks_do_not_overlap - AssertionError: (3, 4, 4)
+assert (3 >= 4)
+ +  where 3 = len([<sqlite3.Row object at 0x1107a3e80>, <sqlite3.Row object at 0x1107a3370>, <sqlite3.Row object at 0x1107a0a00>])
+3 failed, 120 passed in 180.85s (0:03:00)

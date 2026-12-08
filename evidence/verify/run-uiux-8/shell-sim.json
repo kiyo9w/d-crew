@@ -1,0 +1,29 @@
+{
+ "result": {
+  "result_code": "0",
+  "result_message": "ログインしました。"
+ },
+ "final_url": "/staffpage/request?month=2027-01",
+ "log": [
+  {
+   "step": "scan",
+   "url": "http://demo.localhost:8078/",
+   "name": "デモリテール株式会社",
+   "accepted": true
+  },
+  {
+   "step": "get_transactionid",
+   "status": 200,
+   "tid_len": 32
+  },
+  {
+   "step": "login_app",
+   "result_code": "0"
+  },
+  {
+   "step": "page",
+   "url": "/staffpage/request?month=2027-01",
+   "status": 200
+  }
+ ]
+}

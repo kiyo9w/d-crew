@@ -1,0 +1,1 @@
+clean: no vendor company or product name, vendor-domain link or copied vendor file in server/

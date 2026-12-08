@@ -1,0 +1,18 @@
+PASS M-1   shell: 10-item rail, help link, store/department context
+PASS M-2   monthly grid: 過不足 row, ⚠ marks, ⓘ leave popover
+PASS M-2   monthly: シフト自動作成 runs the engine and refreshes; cell edit locks; 確定
+PASS M-3   人員配置チェック modal: bands, matrix, drill-down cards
+PASS M-4   daily timeline: 従業員別 / レジ別, 自動割当, drag-paint persists
+PASS M-5   必要人時の定義: tabs, rows, 人時計, copy to other days
+PASS M-6   作業別人時管理表 with filters and Apr–Mar columns
+PASS M-7   AIかんたん設定 panel, result checklist, history
+PASS M-8   employee detail: priority symbols, skills radar, 兼任, weekday defaults
+PASS M-9   secondary pages render with live data
+PASS M-11  industry settings and 予実 screens render with live data; a setting saves
+PASS M-1   no console errors on manager pages
+PASS S-1   browser login accepts a capitalized ID and opens staff home
+PASS S-2   request form: prefilled, two-column flowing list, 申請する
+PASS S-6   staff pages: home, shift, work, messages, settings (browser)
+PASS S-6   staff pages do not return after web logout and Back
+PASS S-6   app session: ticket landing and native://logout
+UI OK 17/17

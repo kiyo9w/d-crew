@@ -1,0 +1,110 @@
+{
+ "base": "http://demo.localhost:8078",
+ "ok": false,
+ "passed": 16,
+ "total": 17,
+ "results": [
+  {
+   "item": "M-1",
+   "check": "shell: 10-item rail, help link, store/department context",
+   "ok": true,
+   "s": 0.6
+  },
+  {
+   "item": "M-2",
+   "check": "monthly grid: 過不足 row, ⚠ marks, ⓘ leave popover",
+   "ok": true,
+   "s": 0.2
+  },
+  {
+   "item": "M-2",
+   "check": "monthly: シフト自動作成 runs the engine and refreshes; cell edit locks; 確定",
+   "ok": false,
+   "error": "AssertionError: シフトを作成しました。必要人時の87.8%をカバーし、不足は15日です。\n1/11/31/51/71/81/91/101/111/121/141/151/231/261/271/28"
+  },
+  {
+   "item": "M-3",
+   "check": "人員配置チェック modal: bands, matrix, drill-down cards",
+   "ok": true,
+   "s": 0.5
+  },
+  {
+   "item": "M-4",
+   "check": "daily timeline: 従業員別 / レジ別, 自動割当, drag-paint persists",
+   "ok": true,
+   "s": 9.0
+  },
+  {
+   "item": "M-5",
+   "check": "必要人時の定義: tabs, rows, 人時計, copy to other days",
+   "ok": true,
+   "s": 0.2
+  },
+  {
+   "item": "M-6",
+   "check": "作業別人時管理表 with filters and Apr–Mar columns",
+   "ok": true,
+   "s": 0.2
+  },
+  {
+   "item": "M-7",
+   "check": "AIかんたん設定 panel, result checklist, history",
+   "ok": true,
+   "s": 0.1
+  },
+  {
+   "item": "M-8",
+   "check": "employee detail: priority symbols, skills radar, 兼任, weekday defaults",
+   "ok": true,
+   "s": 0.7
+  },
+  {
+   "item": "M-9",
+   "check": "secondary pages render with live data",
+   "ok": true,
+   "s": 1.0
+  },
+  {
+   "item": "M-11",
+   "check": "industry settings and 予実 screens render with live data; a setting saves",
+   "ok": true,
+   "s": 1.7
+  },
+  {
+   "item": "M-1",
+   "check": "no console errors on manager pages",
+   "ok": true,
+   "s": 0.0
+  },
+  {
+   "item": "S-1",
+   "check": "browser login accepts a capitalized ID and opens staff home",
+   "ok": true,
+   "s": 0.7
+  },
+  {
+   "item": "S-2",
+   "check": "request form: prefilled, two-column flowing list, 申請する",
+   "ok": true,
+   "s": 0.7
+  },
+  {
+   "item": "S-6",
+   "check": "staff pages: home, shift, work, messages, settings (browser)",
+   "ok": true,
+   "s": 0.3
+  },
+  {
+   "item": "S-6",
+   "check": "staff pages do not return after web logout and Back",
+   "ok": true,
+   "s": 0.1
+  },
+  {
+   "item": "S-6",
+   "check": "app session: ticket landing and native://logout",
+   "ok": true,
+   "s": 0.1
+  }
+ ]
+}

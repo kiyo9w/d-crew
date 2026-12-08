@@ -188,8 +188,10 @@ def monthly_grid(con, store: dict, dept: dict, month: str) -> dict:
                                                              days[0].isoformat(), days[-1].isoformat())}
     viol = rules.check_store_month(con, store["id"], month)
     vmap: dict = {}
+    plist: dict = {}
     for v in viol:
         vmap.setdefault((v["employee_id"], v["date"]), []).append(v["message"])
+        plist.setdefault(v["employee_id"], []).append((v["date"] or "").replace("-", "/")[5:] + " " + v["message"])
     rows = []
     for e in emps:
         cells, mins, offs = [], 0, 0
@@ -204,7 +206,7 @@ def monthly_grid(con, store: dict, dept: dict, month: str) -> dict:
             cells.append({"date": d.isoformat(), "s": s, "other": o, "req": reqs.get(k), "warn": vmap.get(k, [])})
         home = one(con, "SELECT name FROM org_unit WHERE id=?", e["home_store_id"])["name"] if e["is_concurrent"] else None
         rows.append({"e": e, "cells": cells, "hours": round(mins / 60, 1), "offs": offs, "home": home,
-                     "warn_month": vmap.get((e["id"], None), []), "nwarn": sum(len(v) for (eid, _), v in vmap.items() if eid == e["id"])})
+                     "warn_month": plist.get(e["id"], []), "nwarn": sum(len(v) for (eid, _), v in vmap.items() if eid == e["id"])})
     # 過不足 compares required person-hours with scheduled *working* hours (span minus break), the same unit as the requirement
     net = {r["date"]: r["h"] for r in all_(con, """SELECT date, SUM(end_min-start_min-COALESCE(break_min,0))/60.0 AS h FROM shift
                                                    WHERE store_id=? AND date BETWEEN ? AND ? AND start_min IS NOT NULL GROUP BY date""",

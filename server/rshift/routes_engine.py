@@ -15,7 +15,7 @@ from .i18n import tr, weekdays
 from .domain import (DRIVER_KINDS, apply_model, available_staff, coverage_counts, model_from_store, person_hours,
                      required_counts_for_date, store_employees)
 from .engine import forecast, variance
-from .routes_mgr import ctx_or_redirect, page
+from .routes_mgr import ctx_or_redirect, day_balance, page
 
 router = APIRouter(prefix="/mgr")
 EVENT_KINDS = {"event": "イベント日", "busy": "繁忙日", "quiet": "閑散日"}
@@ -213,8 +213,10 @@ def shortage_page(request: Request, month: str = "", date: dt.date | None = None
     con, sid = c["con"], c["store"]["id"]
     month = date.strftime("%Y-%m") if date else month or T.today().strftime("%Y-%m")
     gaps = []
+    net_shortage = 0
     if date:
         need = required_counts_for_date(con, sid, c["dept"]["id"], date)
+        net_shortage = max(0, -day_balance(con, sid, date.isoformat(), person_hours(need))["diff"])
         have = coverage_counts(con, sid, date)
         for i, (n, h) in enumerate(zip(need, have)):
             if n <= h:
@@ -226,8 +228,8 @@ def shortage_page(request: Request, month: str = "", date: dt.date | None = None
                 gaps.append({"start": a, "end": b, "n": n - h})
     return page(request, "mgr/shortage.html", "analysis", month=month, s=variance.shortage(con, sid, month),
                 wd_ja=weekdays, prev=T.month_add(month, -1), next=T.month_add(month, 1),
-                fix_date=date.isoformat() if date else None, gaps=gaps,
-                candidates=available_staff(con, sid, date.isoformat()) if gaps else [])
+                fix_date=date.isoformat() if date else None, gaps=gaps, net_shortage=net_shortage,
+                candidates=available_staff(con, sid, date.isoformat()) if gaps or net_shortage else [])
 
 
 # ---------------- 人件費 ----------------

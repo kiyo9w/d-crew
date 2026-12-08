@@ -260,13 +260,13 @@ def main(argv=None) -> int:
                 shot(page, out, name)
             page.goto(base + "/mgr/vacancy")
             date = f"{this_m}-06"
-            with page.expect_response(re.compile(rf"/api/vacancy-recipients\?date={date}$")) as preview:
-                page.locator('#vacancy-form input[name="date"]').fill(date)
+            page.locator('#vacancy-form input[name="date"]').fill(date)
+            page.fill("input[name=start]", "17:00")
+            with page.expect_response(re.compile(rf"/api/vacancy-recipients\?date={date}&end=21%3A00$")) as preview:
+                page.fill("input[name=end]", "21:00")
             count = preview.value.json()["count"]
             assert count > 0
             expect(page.locator("#vacancy-recipient-count")).to_contain_text(f"{count}人")
-            page.fill("input[name=start]", "17:00")
-            page.fill("input[name=end]", "21:00")
             page.click("#vacancy-form button.primary")
             expect(page.locator("#vacFlash")).to_contain_text(f"{count}件のプッシュ通知")
             page.goto(base + "/mgr/qr")
@@ -375,7 +375,9 @@ def main(argv=None) -> int:
                 sp.goto(f"{base}/staffpage/{path}")
                 assert sp.locator(sel).count() >= 1, (name, sel)
                 shot(sp, out, name, full=True)
-            sp.locator('#notifyForm input[value="0"]').check()
+            with sp.expect_response(lambda r: r.request.method == "POST" and r.url == f"{base}/staffpage/settings") as saved:
+                sp.locator('#notifyForm input[value="0"]').check()
+            assert saved.value.status == 204
             expect(sp.locator("#notifyStatus")).to_contain_text("通知設定を保存しました。")
             sp.reload()
             expect(sp.locator('#notifyForm input[value="0"]')).to_be_checked()

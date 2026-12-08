@@ -313,9 +313,9 @@ def _vacancies(con, emp):
         if v["applied"] or v["status"] != "open":
             visible.append(v)
         else:
-            key = v["store_id"], v["date"]
+            key = v["store_id"], v["date"], max(1440, v["end_min"])
             if key not in availability:
-                availability[key] = bool(available_staff(con, *key, employee_id=emp["id"]))
+                availability[key] = bool(available_staff(con, key[0], key[1], end_min=key[2], employee_id=emp["id"]))
             if availability[key]:
                 visible.append(v)
     return visible
@@ -338,7 +338,7 @@ def vacancy_apply(request: Request, portal: str, vid: int):
     con = request.state.con
     v = one(con, """SELECT v.* FROM vacancy v JOIN org_unit o ON o.id=v.store_id
                     WHERE v.id=? AND o.tenant_id=? AND v.status='open' AND v.date>=?""", vid, emp["tenant_id"], T.today().isoformat())
-    if not v or not available_staff(con, v["store_id"], v["date"], employee_id=emp["id"]):
+    if not v or not available_staff(con, v["store_id"], v["date"], end_min=v["end_min"], employee_id=emp["id"]):
         return HTMLResponse(tr("この欠員には応募できません。"), status_code=409)
     con.execute("INSERT OR IGNORE INTO vacancy_response VALUES (?,?,?)", (vid, emp["id"], T.now().isoformat()))
     con.commit()

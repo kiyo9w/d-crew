@@ -6,11 +6,15 @@
 <span class="muted">{{ _("作成したシフトでまだ足りない人時を、曜日×時間帯と、作業（ポジション）×時間帯で集計します。アルバイト採用の目安に使えます。") }}</span></form>
 {% if fix_date %}<section class="card" id="shortage-fix" aria-labelledby="shortage-title">
   <h2 id="shortage-title">{{ _("{date}の人員不足", date=short_date(fix_date)) }}</h2><div class="bd">
+  {% if net_shortage %}<p class="neg">{{ _("休憩を除くと、この日は{n}人時足りません。", n='%g'|format(net_shortage)) }}</p>{% endif %}
+  {% if gaps or net_shortage %}
   {% if gaps %}
   <ul class="todo">{% for gap in gaps %}
     <li><span>{{ fmt(gap.start) }}{{ _("〜") }}{{ fmt(gap.end) }} · {{ _("あと{n}人必要", n=gap.n) }}</span>
       <a class="btn sm" href="/mgr/vacancy?date={{ fix_date }}&amp;start={{ fmt(gap.start) }}&amp;end={{ fmt(gap.end) }}">{{ _("この時間で募集する") }}</a></li>
   {% endfor %}</ul>
+  {% else %}<p>{{ _("不足している時間帯は特定できません。日別シフト表で休憩や勤務時間を確認してください。") }}
+    <a href="/mgr/daily?date={{ fix_date }}">{{ _("日別シフト表を開く") }}</a></p>{% endif %}
   <h3>{{ _("この日に勤務を頼めるスタッフ") }}</h3>
   <p class="muted">{{ _("勤務予定も休み希望もないスタッフです。名前を押すと、その日のシフトを編集できます。") }}</p>
   {% if candidates %}<div class="names">{% for e in candidates %}<a href="/mgr/monthly?month={{ month }}#shift-{{ e.id }}-{{ fix_date }}">{{ e.name }}</a>{% endfor %}</div>

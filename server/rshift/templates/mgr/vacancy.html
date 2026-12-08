@@ -7,8 +7,8 @@
 <span class="lbl">{{ _("時間") }}</span><input name="start" value="{{ start }}" placeholder="17:00" style="width:64px" required aria-label="{{ _("開始") }}">{{ _("〜") }}<input name="end" value="{{ end }}" placeholder="22:00" style="width:64px" required aria-label="{{ _("終了") }}">
 <span class="lbl">{{ _("作業") }}</span><select name="task_id" aria-label="{{ _("作業") }}"><option value="">{{ _("指定なし") }}</option>{% for t in tasks %}<option value="{{ t.id }}">{{ L(t.name) }}</option>{% endfor %}</select>
 <input name="message" placeholder="{{ _("メッセージ（任意）") }}" style="width:240px" aria-label="{{ _("メッセージ") }}"><button class="btn primary" type="submit">{{ _("募集してプッシュ通知") }}</button></form>
-<p id="vacancy-recipient-count" role="status" data-label="{{ _("プッシュ通知の対象：{n}人", n='{n}') }}" data-unavailable="{{ _("通知の対象人数を確認できませんでした。") }}">{{ _("プッシュ通知の対象：{n}人", n=recipients) }}</p>
-<p class="muted" style="margin-bottom:0">{{ _("その日に勤務予定も休み希望もなく、通知がオンのスタッフにだけプッシュ通知を送ります。") }}</p></div></div>
+<p id="vacancy-recipient-count" role="status" data-label="{{ _("プッシュ通知の対象：{n}人", n='{n}') }}" data-unavailable="{{ _("通知の対象人数を確認できませんでした。") }}">{{ _("プッシュ通知の対象：{n}人", n=recipients) if recipients is not none else _("通知の対象人数を確認できませんでした。") }}</p>
+<p class="muted" style="margin-bottom:0">{{ _("その日に勤務予定も休み希望もなく、通知がオンのスタッフにだけプッシュ通知を送ります。翌日にまたがる募集では、翌日の休み希望と勤務時間の重なりも確認します。") }}</p></div></div>
 <div class="scroll"><table class="t" id="vacancies"><thead><tr><th>{{ _("日付") }}</th><th>{{ _("時間") }}</th><th>{{ _("作業") }}</th><th>{{ _("状態") }}</th><th>{{ _("応募者") }}</th></tr></thead><tbody>
 {% for v in vac %}<tr><td>{{ v.date }}</td><td>{{ fmt(v.start_min) }}{{ _("〜") }}{{ fmt(v.end_min) }}</td><td>{{ L(v.task or '') }}</td>
 <td>{% if v.status == 'open' %}<span class="pill warn">{{ _("募集中") }}</span>{% else %}<span class="pill ok">{{ _("採用：{filled_name}", filled_name=(v.filled_name)) }}</span>{% endif %}</td>

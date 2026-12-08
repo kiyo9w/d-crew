@@ -24,6 +24,10 @@ def test_publish_before_deadline_requires_review(client, con, password, action):
     con.execute("DELETE FROM staff_request WHERE employee_id=? AND substr(date,1,7)=?", (eid, month))
     con.execute("INSERT OR REPLACE INTO shift(store_id, employee_id, date, start_min, end_min) VALUES (?,?,?,?,?)",
                 (sid, eid, month + "-09", 600, 840))
+    next_month = "2027-02"
+    con.execute("INSERT OR REPLACE INTO request_period VALUES (?,?,?,?)", (sid, next_month, "2026-12-01", "2026-12-16"))
+    con.execute("INSERT OR REPLACE INTO shift(store_id, employee_id, date, start_min, end_min) VALUES (?,?,?,?,?)",
+                (sid, eid, next_month + "-09", 600, 840))
     con.commit()
     before = con.execute("SELECT COUNT(*) FROM push_outbox").fetchone()[0]
     staff = make_client()
@@ -41,6 +45,9 @@ def test_publish_before_deadline_requires_review(client, con, password, action):
     assert second.post(route, data={**form, "action": action, "review_token": token}).status_code == 409
     assert "まだ確定していません" in staff.get(f"/staffpage/shift?month={month}").text
     assert con.execute("SELECT COUNT(*) FROM push_outbox").fetchone()[0] == before
+    read_token = lambda response: re.search(r'name="review_token" value="([^"]+)"', response.text)[1]
+    stale = read_token(second.post(route, data=form))
+    next_token = read_token(client.post(route, data={"month": next_month}))
 
     result = client.post(route, data={**form, "action": action, "review_token": token})
     assert result.status_code == 200
@@ -48,6 +55,12 @@ def test_publish_before_deadline_requires_review(client, con, password, action):
     pushed = con.execute("SELECT COUNT(*) FROM push_outbox").fetchone()[0] - before
     assert (pushed > 0) == (action == "confirm")
     assert client.post(route, data={**form, "action": action, "review_token": token}).status_code == 409
+    assert second.post(route, data={**form, "action": action, "review_token": stale}).status_code == 409
+    assert client.post(route, data={"month": next_month, "action": "confirm_silent", "review_token": next_token}).status_code == 200
+    second.post(route, data={**form, "action": "unconfirm"})
+    stale = read_token(client.post(route, data=form))
+    second.post(route, data={**form, "action": "unconfirm"})
+    assert client.post(route, data={**form, "action": action, "review_token": stale}).status_code == 409
 
 
 def test_auto_create_result_is_private_and_expires(client, con, password, monkeypatch):
@@ -142,6 +155,63 @@ def test_shortage_panel_and_vacancy_share_available_staff(client, con, password)
     assert staff.post(f"/staffpage/vacancy/{vid}").status_code == 409
     browser_login(staff, "s0004", password)
     assert "Open on Sunday" in staff.get("/staffpage/vacancy").text
+
+
+def test_overnight_vacancy_checks_next_day_before_contacting_or_assigning_staff(client, con, password):
+    browser_login(client, "tokyo01", password)
+    sid, other_store = store_id(con), store_id(con, "S002")
+    day, next_day = "2026-12-06", "2026-12-07"
+    free, overlapping, off = [employee_id(con, f"s{i:04}") for i in range(1, 4)]
+    con.execute("UPDATE employee SET notify=id IN (?,?,?) WHERE home_store_id=? OR id IN (SELECT employee_id FROM concurrent_store WHERE store_id=?)",
+                (free, overlapping, off, sid, sid))
+    con.execute("DELETE FROM shift WHERE date BETWEEN '2026-12-05' AND ? AND employee_id IN (?,?,?)", (next_day, free, overlapping, off))
+    con.execute("DELETE FROM staff_request WHERE date BETWEEN ? AND ? AND employee_id IN (?,?,?)", (day, next_day, free, overlapping, off))
+    con.execute("INSERT INTO staff_request(employee_id,date,kind,submitted_at) VALUES (?,?,'off',?)", (off, next_day, day))
+    con.executemany("INSERT INTO shift(store_id, employee_id, date, start_min, end_min) VALUES (?,?,?,?,?)",
+                    [(other_store, free, next_day, 240, 600), (other_store, overlapping, next_day, 180, 600)])
+    con.commit()
+    before = con.execute("SELECT COALESCE(MAX(id), 0) FROM push_outbox").fetchone()[0]
+
+    api = "/mgr/api/vacancy-recipients"
+    assert client.get(api, params={"date": day, "end": "24:00"}).json() == {"count": 3}
+    assert client.get(api, params={"date": day, "end": "28:00"}).json() == {"count": 1}
+    prefilled = client.get("/mgr/vacancy", params={"date": day, "start": "22:00", "end": "28:00"})
+    assert "プッシュ通知の対象：1人" in prefilled.text
+    form = {"date": day, "start": "22:00", "end": "28:00", "message": "Overnight test opening"}
+    assert client.post("/mgr/vacancy", data=form).status_code == 200
+    assert [row[0] for row in con.execute("SELECT employee_id FROM push_outbox WHERE id>?", (before,))] == [free]
+    vid = con.execute("SELECT id FROM vacancy WHERE message=?", (form["message"],)).fetchone()[0]
+    staff = make_client()
+    for login in ("s0002", "s0003"):
+        browser_login(staff, login, password)
+        assert form["message"] not in staff.get("/staffpage/vacancy").text
+        assert staff.post(f"/staffpage/vacancy/{vid}").status_code == 409
+    browser_login(staff, "s0001", password)
+    assert form["message"] in staff.get("/staffpage/vacancy").text
+    assert staff.post(f"/staffpage/vacancy/{vid}").status_code == 200
+    con.execute("UPDATE shift SET start_min=239 WHERE employee_id=? AND date=?", (free, next_day))
+    con.commit()
+    assert client.post(f"/mgr/vacancy/{vid}/hire/{free}").status_code == 409
+
+
+def test_shortage_panel_explains_net_shortage_without_a_slot_gap(client, con, password):
+    browser_login(client, "tokyo01", password)
+    sid, eid = store_id(con), employee_id(con, "s0001")
+    day = "2026-12-06"
+    dept = con.execute("SELECT id FROM department WHERE store_id=? ORDER BY id LIMIT 1", (sid,)).fetchone()[0]
+    con.execute("DELETE FROM required_date_row WHERE store_id=? AND dept_id=? AND date=? AND task_id IS NULL", (sid, dept, day))
+    con.execute("INSERT INTO required_date_row(store_id, dept_id, date, start_min, end_min) VALUES (?,?,?,?,?)", (sid, dept, day, 540, 1020))
+    con.execute("DELETE FROM shift WHERE store_id=? AND date=?", (sid, day))
+    con.execute("DELETE FROM assignment WHERE store_id=? AND date=?", (sid, day))
+    con.execute("INSERT OR REPLACE INTO shift(store_id, employee_id, date, start_min, end_min, break_min) VALUES (?,?,?,?,?,?)",
+                (sid, eid, day, 540, 1020, 60))
+    con.commit()
+
+    assert f"date={day}#shortage-fix" in client.get("/mgr/home").text
+    html = client.get(f"/mgr/shortage?date={day}").text
+    panel = html.split('id="shortage-fix"', 1)[1].split("</section>", 1)[0]
+    assert "この日は1人時足りません" in panel and "不足している時間帯は特定できません" in panel
+    assert f"/mgr/daily?date={day}" in panel and "不足はありません" not in panel
 
 
 def test_hq_queue_lists_all_stores(client, con, password):

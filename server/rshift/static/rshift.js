@@ -286,15 +286,18 @@
 
   function vacancy() {
     const date = $("#vacancy-form input[name='date']"), recipients = $("#vacancy-recipient-count");
+    const end = $("#vacancy-form input[name='end']");
     const submit = $("#vacancy-form button[type='submit']");
     let latest = 0;
-    date.addEventListener("change", async () => {
+    async function preview() {
       const seq = ++latest;
       recipients.textContent = "";
       submit.disabled = true;
       if (!date.value) return;
       try {
-        const r = await fetch(`/mgr/api/vacancy-recipients?date=${encodeURIComponent(date.value)}`);
+        const query = new URLSearchParams({ date: date.value });
+        if (end.value) query.set("end", end.value);
+        const r = await fetch(`/mgr/api/vacancy-recipients?${query}`);
         if (!r.ok || r.redirected) throw new Error();
         const { count } = await r.json();
         if (seq === latest) recipients.textContent = recipients.dataset.label.replace("{n}", count);
@@ -303,7 +306,9 @@
       } finally {
         if (seq === latest) submit.disabled = false;
       }
-    });
+    }
+    date.addEventListener("change", preview);
+    end.addEventListener("input", preview);
   }
 
   function request() {

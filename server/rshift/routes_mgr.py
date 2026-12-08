@@ -147,11 +147,15 @@ def week_balance(con, store_id: int, dept_id: int, start: dt.date, days: int = 7
     for i in range(days):
         d = start + dt.timedelta(days=i)
         need = person_hours(required_counts_for_date(con, store_id, dept_id, d))
-        r = one(con, """SELECT COALESCE(SUM(end_min-start_min-COALESCE(break_min,0)),0)/60.0 AS h, COUNT(*) AS n FROM shift
-                        WHERE store_id=? AND date=? AND start_min IS NOT NULL""", store_id, d.isoformat())
-        out.append({"date": d, "need": need, "have": round(r["h"], 1), "diff": round(r["h"] - need, 1), "heads": r["n"],
+        out.append({**day_balance(con, store_id, d.isoformat(), need), "date": d,
                     "confirmed": is_confirmed(con, store_id, d.strftime("%Y-%m"))})
     return out
+
+
+def day_balance(con, store_id: int, date: str, need: float) -> dict:
+    r = one(con, """SELECT COALESCE(SUM(end_min-start_min-COALESCE(break_min,0)),0)/60.0 AS h, COUNT(*) AS n FROM shift
+                    WHERE store_id=? AND date=? AND start_min IS NOT NULL""", store_id, date)
+    return {"need": need, "have": round(r["h"], 1), "diff": round(r["h"] - need, 1), "heads": r["n"]}
 
 
 @router.post("/context")
@@ -218,6 +222,8 @@ def monthly_grid(con, store: dict, dept: dict, month: str) -> dict:
 def save_session_state(request: Request, kind: str, scope: str, value: str):
     con = request.state.con
     con.execute("INSERT OR REPLACE INTO session_state VALUES (?,?,?,?)", (request.state.session["token"], kind, scope, value))
+    if kind in ("monthly_auto", "daily_auto"):
+        con.execute("DELETE FROM session_state WHERE token=? AND kind=? AND scope<>?", (request.state.session["token"], kind, scope))
     con.commit()
 
 
@@ -318,13 +324,14 @@ async def monthly_confirm(request: Request):
         updated = con.execute("""INSERT INTO month_status VALUES (?,?,?) ON CONFLICT(store_id, month) DO UPDATE SET
                                  confirmed_at=excluded.confirmed_at WHERE month_status.confirmed_at IS NULL""",
                               (sid, month, T.now().isoformat())).rowcount
+        if updated:
+            con.execute("DELETE FROM session_state WHERE kind='monthly_confirm' AND scope=?", (scope,))
         if updated and action == "confirm":
             for e in monthly_recipients(con, sid):
                 queue_push(con, c["t"]["id"], e["id"], "シフトが確定しました", f"{month.replace('-', '年')}月のシフトを確認してください。",
                            f"{portal_path(c['t'])}shift?month={month}")
     elif action == "unconfirm":
-        con.execute("DELETE FROM session_state WHERE token=? AND kind='monthly_confirm' AND scope=?",
-                    (request.state.session["token"], f"{sid}:{month}"))
+        con.execute("DELETE FROM session_state WHERE kind='monthly_confirm' AND scope=?", (f"{sid}:{month}",))
         con.execute("UPDATE month_status SET confirmed_at=NULL WHERE store_id=? AND month=?", (sid, month))
     con.commit()
     return RedirectResponse(dst, status_code=303)
@@ -816,16 +823,30 @@ def vacancy_page(request: Request, date: dt.date | None = None, start: str = "",
         v["responses"] = all_(con, "SELECT r.*, e.name FROM vacancy_response r JOIN employee e ON e.id=r.employee_id WHERE r.vacancy_id=?", v["id"])
     tasks = all_(con, "SELECT * FROM task WHERE store_id=?", c["store"]["id"])
     day = (date or T.today()).isoformat()
+    end_min = vacancy_preview_end(end)
     return page(request, "mgr/vacancy.html", "monthly", vac=vac, tasks=tasks, day=day, start=start, end=end,
-                recipients=len(available_staff(con, c["store"]["id"], day, notify_only=True)))
+                recipients=len(available_staff(con, c["store"]["id"], day, end_min=end_min, notify_only=True)) if end_min is not None else None)
+
+
+def vacancy_preview_end(end: str) -> int | None:
+    try:
+        minutes = T.parse_hm(end)
+    except (ValueError, OverflowError):
+        return None
+    if minutes is None:
+        return 1440
+    return minutes if 0 <= minutes <= 1800 else None
 
 
 @router.get("/api/vacancy-recipients")
-def vacancy_recipients(request: Request, date: dt.date):
+def vacancy_recipients(request: Request, date: dt.date, end: str = ""):
     c, r = ctx_or_redirect(request)
     if r:
         return r
-    return {"count": len(available_staff(c["con"], c["store"]["id"], date.isoformat(), notify_only=True))}
+    end_min = vacancy_preview_end(end)
+    if end_min is None:
+        return JSONResponse({"error": tr("時間が正しくありません")}, status_code=400)
+    return {"count": len(available_staff(c["con"], c["store"]["id"], date.isoformat(), end_min=end_min, notify_only=True))}
 
 
 @router.post("/vacancy")
@@ -838,15 +859,15 @@ async def vacancy_create(request: Request):
     try:
         date = dt.date.fromisoformat(f["date"]).isoformat()
         a, b = T.parse_hm(f["start"]), T.parse_hm(f["end"])
-    except (KeyError, TypeError, ValueError):
+    except (KeyError, TypeError, ValueError, OverflowError):
         return HTMLResponse(tr("日付と時間を確認してください。"), status_code=400)
-    if a is None or b is None or b <= a:
+    if a is None or b is None or not 0 <= a < b <= 1800:
         return HTMLResponse(tr("時間が正しくありません"), status_code=400)
     cur = con.execute("INSERT INTO vacancy(store_id, date, start_min, end_min, task_id, message, created_at) VALUES (?,?,?,?,?,?,?)",
                       (st["id"], date, a, b, int(f["task_id"]) if f.get("task_id") else None, f.get("message"), T.now().isoformat()))
     vid = cur.lastrowid
     n = 0
-    for e in available_staff(con, st["id"], date, notify_only=True):
+    for e in available_staff(con, st["id"], date, end_min=b, notify_only=True):
         n += queue_push(con, t["id"], e["id"], "欠員募集", f"{date} {T.fmt_hm(a)}〜{T.fmt_hm(b)} 勤務できる方を募集しています",
                         f"{portal_path(t)}vacancy")
     con.commit()
@@ -862,7 +883,7 @@ def vacancy_hire(request: Request, vid: int, eid: int):
     sid = c["store"]["id"]
     v = one(con, """SELECT v.* FROM vacancy v JOIN vacancy_response r ON r.vacancy_id=v.id
                     WHERE v.id=? AND v.store_id=? AND v.status='open' AND r.employee_id=?""", vid, sid, eid)
-    if not v or not available_staff(con, sid, v["date"], employee_id=eid):
+    if not v or not available_staff(con, sid, v["date"], end_min=v["end_min"], employee_id=eid):
         return HTMLResponse(tr("このスタッフは現在、この欠員に入れません。"), status_code=409)
     e = one(con, "SELECT * FROM employee WHERE id=? AND tenant_id=?", eid, c["t"]["id"])
     con.execute("""INSERT OR REPLACE INTO shift(store_id, dept_id, employee_id, date, start_min, end_min, break_min, source, locked, is_help)

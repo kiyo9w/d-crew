@@ -210,7 +210,7 @@ def connect(path: str | None = None) -> sqlite3.Connection:
     con.execute("PRAGMA journal_mode = WAL")
     con.execute("""CREATE TABLE IF NOT EXISTS session_state (
       token TEXT NOT NULL REFERENCES session(token) ON DELETE CASCADE, kind TEXT NOT NULL, scope TEXT NOT NULL,
-      value TEXT NOT NULL, PRIMARY KEY(token, kind)
+      value TEXT NOT NULL, PRIMARY KEY(token, kind, scope)
     )""")
     return con
 

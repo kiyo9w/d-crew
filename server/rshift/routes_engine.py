@@ -11,9 +11,11 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from . import timeutil as T
 from .db import all_, one
-from .domain import DRIVER_KINDS, apply_model, model_from_store, person_hours, required_counts_for_date, store_employees
+from .i18n import tr, weekdays
+from .domain import (DRIVER_KINDS, apply_model, available_staff, coverage_counts, model_from_store, person_hours,
+                     required_counts_for_date, store_employees)
 from .engine import forecast, variance
-from .routes_mgr import ctx_or_redirect, page
+from .routes_mgr import ctx_or_redirect, day_balance, page
 
 router = APIRouter(prefix="/mgr")
 EVENT_KINDS = {"event": "イベント日", "busy": "繁忙日", "quiet": "閑散日"}
@@ -204,13 +206,30 @@ def register_variance_page(request: Request, d_from: str = "", d_to: str = "", a
 
 # ---------------- 不足分析 ----------------
 @router.get("/shortage", response_class=HTMLResponse)
-def shortage_page(request: Request, month: str = ""):
+def shortage_page(request: Request, month: str = "", date: dt.date | None = None):
     c, r = ctx_or_redirect(request)
     if r:
         return r
-    month = month or T.today().strftime("%Y-%m")
-    return page(request, "mgr/shortage.html", "analysis", month=month, s=variance.shortage(c["con"], c["store"]["id"], month),
-                wd_ja=T.WEEKDAY_JA, prev=T.month_add(month, -1), next=T.month_add(month, 1))
+    con, sid = c["con"], c["store"]["id"]
+    month = date.strftime("%Y-%m") if date else month or T.today().strftime("%Y-%m")
+    gaps = []
+    net_shortage = 0
+    if date:
+        need = required_counts_for_date(con, sid, c["dept"]["id"], date)
+        net_shortage = max(0, -day_balance(con, sid, date.isoformat(), person_hours(need))["diff"])
+        have = coverage_counts(con, sid, date)
+        for i, (n, h) in enumerate(zip(need, have)):
+            if n <= h:
+                continue
+            a, b = i * T.SLOT, (i + 1) * T.SLOT
+            if gaps and gaps[-1]["end"] == a and gaps[-1]["n"] == n - h:
+                gaps[-1]["end"] = b
+            else:
+                gaps.append({"start": a, "end": b, "n": n - h})
+    return page(request, "mgr/shortage.html", "analysis", month=month, s=variance.shortage(con, sid, month),
+                wd_ja=weekdays, prev=T.month_add(month, -1), next=T.month_add(month, 1),
+                fix_date=date.isoformat() if date else None, gaps=gaps, net_shortage=net_shortage,
+                candidates=available_staff(con, sid, date.isoformat()) if gaps or net_shortage else [])
 
 
 # ---------------- 人件費 ----------------
@@ -262,15 +281,16 @@ async def models_save(request: Request):
     act = f.get("action")
     msg = ""
     if act in ("create", "delete") and not c["is_hq"]:
-        return HTMLResponse("標準作業モデルの作成・削除は本部のみ可能です", status_code=403)
+        return HTMLResponse(tr("標準作業モデルの作成・削除は本部のみ可能です"), status_code=403)
     if act == "create" and (f.get("name") or "").strip():
         model_from_store(con, t["id"], st["id"], dept["id"], f["name"].strip(), f.get("note") or "")
-        msg = f"「{f['name'].strip()}」を作成しました"
+        msg = tr("「{name}」を作成しました", name=f["name"].strip())
     elif act == "apply":
         m = one(con, "SELECT * FROM work_model WHERE id=? AND tenant_id=?", _int(f["id"]), t["id"])
         if m:
             res = apply_model(con, m["id"], st["id"], dept["id"])
-            msg = f"「{m['name']}」を{st['name']}に適用しました（{res['rows']}行）" + (f"。作業マスタにない作業：{'、'.join(res['skipped'])}" if res["skipped"] else "")
+            msg = tr("「{model}」を{store}に適用しました（{rows}行）", model=m["name"], store=st["name"], rows=res["rows"]) + (
+                tr("。作業マスタにない作業：{tasks}", tasks=tr("、").join(tr(x) for x in res["skipped"])) if res["skipped"] else "")
     elif act == "delete":
         con.execute("DELETE FROM work_model_row WHERE model_id=?", (_int(f["id"]),))
         con.execute("DELETE FROM store_model WHERE model_id=?", (_int(f["id"]),))

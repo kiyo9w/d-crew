@@ -1,14 +1,46 @@
 {% extends "staff/_layout.html" %}{% set active = "settings" %}
-{% block title %}設定{% endblock %}
+{% block title %}{{ _("設定", _ctx="nav") }}{% endblock %}
 {% block body %}
-{% if msg %}<div class="flash">{{ msg }}</div>{% endif %}
-<form class="sp-card" method="post"><h3>プッシュ通知</h3><input type="hidden" name="action" value="notify">
-<label><input type="radio" name="notify" value="1" {{ 'checked' if emp.notify }}> 受け取る</label>　
-<label><input type="radio" name="notify" value="0" {{ 'checked' if not emp.notify }}> 受け取らない</label>
-<div><button class="btn" type="submit" style="margin-top:8px">保存</button></div></form>
-<form class="sp-card" method="post"><h3>パスワード変更</h3><input type="hidden" name="action" value="password">
-<label>現在のパスワード<br><input type="password" name="current" autocomplete="current-password" required></label><br>
-<label>新しいパスワード（8文字以上）<br><input type="password" name="new" minlength="8" autocomplete="new-password" required></label><br>
-<button class="btn primary" type="submit" style="margin-top:8px">変更する</button></form>
-<div class="sp-card">{% if is_app %}<a class="btn danger" href="native://logout">ログアウト</a>{% else %}<a class="btn danger" href="/logout">ログアウト</a>{% endif %}</div>
+<div class="sp-card"><a class="btn danger" style="width:100%" href="{{ 'native://logout' if is_app else '/logout' }}">{{ _("ログアウト") }}</a></div>
+{% set notify_saved = msg == "通知設定を保存しました。" %}
+{% if msg and not notify_saved %}<div class="flash" role="status">{{ L(msg) }}</div>{% endif %}
+<form class="sp-card" method="post" id="notifyForm"><h3 id="notifyTitle">{{ _("プッシュ通知") }}</h3><input type="hidden" name="action" value="notify">
+<div class="choices" role="radiogroup" aria-labelledby="notifyTitle">
+<label class="choice"><input type="radio" name="notify" value="1" {{ 'checked' if emp.notify }}>{{ _("受け取る") }}</label>
+<label class="choice"><input type="radio" name="notify" value="0" {{ 'checked' if not emp.notify }}>{{ _("受け取らない") }}</label>
+</div>
+<span id="notifyStatus" role="status">{{ _("通知設定を保存しました。") if notify_saved }}</span>
+<button class="btn" type="submit">{{ _("保存") }}</button></form>
+<form class="sp-card" method="post"><h3>{{ _("パスワード変更") }}</h3><input type="hidden" name="action" value="password">
+<label class="field">{{ _("現在のパスワード") }}<input type="password" name="current" autocomplete="current-password" required></label>
+<label class="field">{{ _("新しいパスワード（8文字以上）") }}<input type="password" name="new" minlength="8" autocomplete="new-password" required></label>
+<button class="btn primary" type="submit">{{ _("変更する") }}</button></form>
 {% endblock %}
+{% block script %}<script>
+  {
+    const form = document.querySelector('#notifyForm');
+    const status = document.querySelector('#notifyStatus');
+    const controls = form.querySelectorAll('[name=notify]');
+    let saved = form.elements.notify.value;
+    form.addEventListener('change', async () => {
+      const next = form.elements.notify.value;
+      const body = new URLSearchParams(new FormData(form));
+      controls.forEach(control => control.disabled = true);
+      status.textContent = {{ _("保存中…")|tojson }};
+      try {
+        const response = await fetch(location.pathname, {method: 'POST', headers: {Accept: 'application/json'}, body,
+                                                   redirect: 'error', keepalive: true});
+        if (response.status !== 204) throw new Error();
+        saved = next;
+        status.textContent = {{ _("通知設定を保存しました。")|tojson }};
+      } catch {
+        form.elements.notify.value = saved;
+        status.textContent = {{ _("保存できませんでした")|tojson }};
+      } finally {
+        controls.forEach(control => control.disabled = false);
+        if (document.activeElement === document.body) form.querySelector('[name=notify]:checked').focus();
+      }
+    });
+    form.querySelector('[type=submit]').hidden = true;
+  }
+</script>{% endblock %}

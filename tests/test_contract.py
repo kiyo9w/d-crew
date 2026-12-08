@@ -192,6 +192,10 @@ def test_push_outbox(client, con, password):
     assert tuple(row) == ("Android15", "1.0.21a", "25")
     mgr = make_client()
     browser_login(mgr, "tokyo01", password)
+    eid = con.execute("SELECT employee_id FROM app_user WHERE login_id='s0001'").fetchone()[0]
+    con.execute("DELETE FROM shift WHERE employee_id=? AND date IN ('2026-12-09','2026-12-10')", (eid,))
+    con.execute("DELETE FROM staff_request WHERE employee_id=? AND date='2026-12-10'", (eid,))
+    con.commit()
     before = con.execute("SELECT COALESCE(MAX(id), 0) FROM push_outbox").fetchone()[0]
     mgr.post("/mgr/vacancy", data={"date": "2026-12-10", "start": "17:00", "end": "22:00", "task_id": "", "message": "急募"})
     rows = con.execute("SELECT payload, token FROM push_outbox WHERE id > ?", (before,)).fetchall()
@@ -201,10 +205,9 @@ def test_push_outbox(client, con, password):
     assert p["data"]["url"].endswith("/staffpage/vacancy")
     assert any(r[1] == "fcm-abc" for r in rows)
     # change push: editing a cell in a confirmed month queues a 変更 notice
-    eid = con.execute("SELECT employee_id FROM app_user WHERE login_id='s0001'").fetchone()[0]
     month = con.execute("SELECT month FROM month_status WHERE confirmed_at IS NOT NULL ORDER BY month DESC LIMIT 1").fetchone()[0]
     pat = con.execute("SELECT id FROM shift_pattern WHERE store_id=(SELECT home_store_id FROM employee WHERE id=?) LIMIT 1", (eid,)).fetchone()[0]
-    r = mgr.post("/mgr/api/cell", json={"employee_id": eid, "date": f"{month}-15", "pattern_id": pat})
+    r = mgr.post("/mgr/api/cell", json={"employee_id": eid, "date": f"{month}-15", "pattern_id": pat, "mode": "notify"})
     assert r.json() == {"ok": True, "pushed": 1}
     last = json.loads(con.execute("SELECT payload FROM push_outbox ORDER BY id DESC LIMIT 1").fetchone()[0])
     assert last["notification"]["title"] == "シフトが変更されました" and month in last["data"]["url"]

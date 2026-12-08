@@ -36,10 +36,11 @@ step "4/5 UI walk (M-1…M-9, S-*)"
 [[ ${PIPESTATUS[0]} -eq 0 ]] || STATUS=1
 
 step "5/5 clean-room hygiene (M-10)"
-# The product name R-Shift is kept by owner decision (2026-12-05). Clean room still means: no vendor company
-# name, no links to the vendor's domain, and no file copied byte-for-byte from anything we collected from the vendor.
+# The app calls itself D-Crew (owner decision 2026-12-07), so the vendor's product name stays off every screen. Clean room
+# also means: no vendor company name, no links to the vendor's domain, and no file copied byte-for-byte from the vendor.
 {
   rg -n -i "omnetwork|om network|オーエムネットワーク|rshift\.jp" server/ || true
+  rg -n "R-Shift" server/rshift/templates server/rshift/locales server/rshift/static || true
   "$PY" - <<'PYEOF'
 import hashlib, pathlib
 def h(p): return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -55,9 +56,9 @@ for f in pathlib.Path("server").rglob("*"):
 PYEOF
 } > "$OUT/hygiene.txt"
 if [[ -s "$OUT/hygiene.txt" ]]; then
-  echo "FAIL: vendor company name, vendor domain or copied vendor file in server/"; cat "$OUT/hygiene.txt"; STATUS=1
+  echo "FAIL: vendor name, vendor domain or copied vendor file in server/"; cat "$OUT/hygiene.txt"; STATUS=1
 else
-  echo "clean: no vendor company name, vendor-domain link or copied vendor file in server/" | tee "$OUT/hygiene.txt"
+  echo "clean: no vendor company or product name, vendor-domain link or copied vendor file in server/" | tee "$OUT/hygiene.txt"
 fi
 
 {

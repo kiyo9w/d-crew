@@ -1,18 +1,20 @@
 {% extends "mgr/_shell.html" %}
-{% block title %}欠員募集{% endblock %}
+{% block title %}{{ _("欠員募集") }}{% endblock %}
 {% block body %}
-{% if request.query_params.get("pushed") %}<div class="flash" id="vacFlash">募集を作成し、{{ request.query_params.get("pushed") }}件のプッシュ通知を送信しました。</div>{% endif %}
-<div class="card" style="max-width:980px"><h2>新しく募集する</h2><div class="bd">
-<form method="post" class="filters" style="margin:0"><span class="lbl">日付</span><input type="date" name="date" value="{{ today }}" required aria-label="日付">
-<span class="lbl">時間</span><input name="start" placeholder="17:00" style="width:64px" required aria-label="開始">〜<input name="end" placeholder="22:00" style="width:64px" required aria-label="終了">
-<span class="lbl">作業</span><select name="task_id" aria-label="作業"><option value="">指定なし</option>{% for t in tasks %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select>
-<input name="message" placeholder="メッセージ（任意）" style="width:240px" aria-label="メッセージ"><button class="btn primary" type="submit">募集してプッシュ通知</button></form>
-<p class="muted" style="margin-bottom:0">所属・兼任スタッフのアプリに通知が届き、応募者の中から採用すると確定シフトになります。</p></div></div>
-<table class="t" id="vacancies"><thead><tr><th>日付</th><th>時間</th><th>作業</th><th>状態</th><th>応募者</th></tr></thead><tbody>
-{% for v in vac %}<tr><td>{{ v.date }}</td><td>{{ fmt(v.start_min) }}〜{{ fmt(v.end_min) }}</td><td>{{ v.task or '' }}</td>
-<td>{% if v.status == 'open' %}<span class="pill warn">募集中</span>{% else %}<span class="pill ok">採用：{{ v.filled_name }}</span>{% endif %}</td>
+{% if request.query_params.get("pushed") %}<div class="flash" id="vacFlash">{{ _("募集を作成し、{x}件のプッシュ通知を送信しました。", x=(request.query_params.get("pushed"))) }}</div>{% endif %}
+<div class="card" style="max-width:980px"><h2>{{ _("新しく募集する") }}</h2><div class="bd">
+<form method="post" class="filters" style="margin:0" id="vacancy-form"><span class="lbl">{{ _("日付") }}</span><input type="date" name="date" value="{{ day }}" required aria-label="{{ _("日付") }}">
+<span class="lbl">{{ _("時間") }}</span><input name="start" value="{{ start }}" placeholder="17:00" style="width:64px" required aria-label="{{ _("開始") }}">{{ _("〜") }}<input name="end" value="{{ end }}" placeholder="22:00" style="width:64px" required aria-label="{{ _("終了") }}">
+<span class="lbl">{{ _("作業") }}</span><select name="task_id" aria-label="{{ _("作業") }}"><option value="">{{ _("指定なし") }}</option>{% for t in tasks %}<option value="{{ t.id }}">{{ L(t.name) }}</option>{% endfor %}</select>
+<input name="message" placeholder="{{ _("メッセージ（任意）") }}" style="width:240px" aria-label="{{ _("メッセージ") }}"><button class="btn primary" type="submit">{{ _("募集してプッシュ通知") }}</button></form>
+<p id="vacancy-recipient-count" role="status" data-label="{{ _("プッシュ通知の対象：{n}人", n='{n}') }}" data-unavailable="{{ _("通知の対象人数を確認できませんでした。") }}">{{ _("プッシュ通知の対象：{n}人", n=recipients) if recipients is not none else _("通知の対象人数を確認できませんでした。") }}</p>
+<p class="muted" style="margin-bottom:0">{{ _("その日に勤務予定も休み希望もなく、通知がオンのスタッフにだけプッシュ通知を送ります。翌日にまたがる募集では、翌日の休み希望と勤務時間の重なりも確認します。") }}</p></div></div>
+<div class="scroll"><table class="t" id="vacancies"><thead><tr><th>{{ _("日付") }}</th><th>{{ _("時間") }}</th><th>{{ _("作業") }}</th><th>{{ _("状態") }}</th><th>{{ _("応募者") }}</th></tr></thead><tbody>
+{% for v in vac %}<tr><td>{{ v.date }}</td><td>{{ fmt(v.start_min) }}{{ _("〜") }}{{ fmt(v.end_min) }}</td><td>{{ L(v.task or '') }}</td>
+<td>{% if v.status == 'open' %}<span class="pill warn">{{ _("募集中") }}</span>{% else %}<span class="pill ok">{{ _("採用：{filled_name}", filled_name=(v.filled_name)) }}</span>{% endif %}</td>
 <td>{% for r in v.responses %}<div style="display:flex;gap:6px;align-items:center;margin:2px 0">{{ r.name }} <span class="muted">{{ r.responded_at[5:16]|replace("T"," ") }}</span>
-{% if v.status == 'open' %}<form method="post" action="/mgr/vacancy/{{ v.id }}/hire/{{ r.employee_id }}" style="margin:0"><button class="btn sm primary">採用</button></form>{% endif %}</div>{% else %}<span class="muted">応募なし</span>{% endfor %}</td></tr>
-{% else %}<tr><td colspan="5" class="muted">募集はありません。</td></tr>{% endfor %}
-</tbody></table>
+{% if v.status == 'open' %}<form method="post" action="/mgr/vacancy/{{ v.id }}/hire/{{ r.employee_id }}" style="margin:0"><button class="btn sm">{{ _("採用") }}</button></form>{% endif %}</div>{% else %}<span class="muted">{{ _("応募なし") }}</span>{% endfor %}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">{{ _("募集はありません。") }}</td></tr>{% endfor %}
+</tbody></table></div>
 {% endblock %}
+{% block script %}<script>RShift.vacancy();</script>{% endblock %}

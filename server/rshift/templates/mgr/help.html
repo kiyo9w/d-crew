@@ -1,13 +1,13 @@
 {% extends "mgr/_shell.html" %}
-{% block title %}店舗間ヘルプ・兼任{% endblock %}
+{% block title %}{{ _("店舗間ヘルプ・兼任") }}{% endblock %}
 {% block body %}
-<form class="filters" method="get"><span class="lbl">日付</span><input type="date" name="date" value="{{ date }}" aria-label="日付"><button class="btn sm">候補を表示</button>
-<span class="muted">この日に勤務予定がなく、休み希望も出していない他店舗のスタッフを近い組織順に表示します。</span></form>
-<table class="t" id="helpCands"><thead><tr><th>従業員</th><th>所属店舗</th><th>近さ</th><th>勤務可能時間</th><th>ヘルプ登録</th></tr></thead><tbody>
-{% for c in cands %}<tr><td><b>{{ c.name }}</b> <span class="muted">{{ c.code }}</span></td><td>{{ c.store_name }}</td><td>{{ {3: '同サブエリア', 2: '同エリア', 1: '同ブロック'}.get(c.near, 'ブロック外') }}</td><td>{{ fmt(c.win_start) }}〜{{ fmt(c.win_end) }}</td>
-<td><form method="post" style="margin:0;display:flex;gap:4px"><input type="hidden" name="date" value="{{ date }}"><input type="hidden" name="employee_id" value="{{ c.id }}">
-<select name="pattern_id" aria-label="シフト">{% for p in pats %}<option value="{{ p.id }}">{{ p.code }} {{ fmt(p.start_min) }}-{{ fmt(p.end_min) }}</option>{% endfor %}</select><button class="btn sm primary">登録</button></form></td></tr>
-{% else %}<tr><td colspan="5" class="muted">候補がいません。</td></tr>{% endfor %}</tbody></table>
-<div class="card" style="margin-top:14px"><h2>最近のヘルプ受け入れ</h2><div class="bd"><table class="t"><thead><tr><th>日付</th><th>従業員</th><th>所属</th><th>時間</th></tr></thead><tbody>
-{% for h in helps %}<tr><td>{{ h.date }}</td><td>{{ h.name }}</td><td>{{ h.home }}</td><td>{{ fmt(h.start_min) }}〜{{ fmt(h.end_min) }}</td></tr>{% else %}<tr><td colspan="4" class="muted">まだありません。</td></tr>{% endfor %}</tbody></table></div></div>
+<form class="filters" method="get"><span class="lbl">{{ _("日付") }}</span><input type="date" name="date" value="{{ date }}" aria-label="{{ _("日付") }}"><button class="btn sm">{{ _("候補を表示") }}</button>
+<span class="muted">{{ _("この日に勤務予定がなく、休み希望も出していない他店舗のスタッフを近い組織順に表示します。") }}</span></form>
+<div class="scroll"><table class="t" id="helpCands"><thead><tr><th>{{ _("従業員") }}</th><th>{{ _("所属店舗") }}</th><th>{{ _("近さ") }}</th><th>{{ _("勤務可能時間") }}</th><th>{{ _("ヘルプ登録") }}</th></tr></thead><tbody>
+{% for c in cands %}<tr><td><b>{{ c.name }}</b> <span class="muted">{{ c.code }}</span></td><td>{{ c.store_name }}</td><td>{{ {3: _('同サブエリア'), 2: _('同エリア'), 1: _('同ブロック')}.get(c.near, _('ブロック外')) }}</td><td>{{ display_time(c.win_start) }}{{ _("〜") }}{{ display_time(c.win_end) }}</td>
+<td><form method="post" style="margin:0;display:flex;flex-wrap:wrap;gap:4px"><input type="hidden" name="date" value="{{ date }}"><input type="hidden" name="employee_id" value="{{ c.id }}">
+<select name="pattern_id" aria-label="{{ _("シフト") }}">{% for p in pats %}<option value="{{ p.id }}">{{ p.code }} {{ display_time(p.start_min) }}{{ _("〜") }}{{ display_time(p.end_min) }}</option>{% endfor %}</select><button class="btn sm">{{ _("登録", _ctx="help") }}</button></form></td></tr>
+{% else %}<tr><td colspan="5" class="muted">{{ _("候補がいません。") }}</td></tr>{% endfor %}</tbody></table></div>
+<div class="card" style="margin-top:14px"><h2>{{ _("最近のヘルプ受け入れ") }}</h2><div class="bd"><div class="scroll"><table class="t"><thead><tr><th>{{ _("日付") }}</th><th>{{ _("従業員") }}</th><th>{{ _("所属店舗") }}</th><th>{{ _("時間") }}</th></tr></thead><tbody>
+{% for h in helps %}<tr><td>{{ h.date }}</td><td>{{ h.name }}</td><td>{{ h.home }}</td><td>{{ display_time(h.start_min) }}{{ _("〜") }}{{ display_time(h.end_min) }}</td></tr>{% else %}<tr><td colspan="4" class="muted">{{ _("まだありません。") }}</td></tr>{% endfor %}</tbody></table></div></div></div>
 {% endblock %}

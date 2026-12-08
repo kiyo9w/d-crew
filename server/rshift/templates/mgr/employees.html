@@ -1,11 +1,11 @@
 {% extends "mgr/_shell.html" %}
-{% block title %}従業員一覧{% endblock %}
+{% block title %}{{ _("従業員一覧") }}{% endblock %}
 {% block body %}
-<div class="filters"><input type="text" id="q" placeholder="氏名・コードで絞り込み" aria-label="絞り込み" oninput="document.querySelectorAll('#emps tbody tr').forEach(r=>r.hidden=!r.textContent.includes(this.value))">
-<a class="btn sm" href="/mgr/files">一括登録（ファイル入出力）</a></div>
-<table class="t" id="emps"><thead><tr><th>コード</th><th>氏名</th><th>雇用区分</th><th>役職</th><th>月時間（最小〜最大）</th><th>公休</th><th>最大連勤</th><th>勤務可能時間</th><th>所属</th></tr></thead><tbody>
-{% for e in emps %}<tr><td>{{ e.code }}</td><td><a href="/mgr/employees/{{ e.id }}"><b>{{ e.name }}</b></a></td><td>{{ e.emp_type }}</td><td>{{ e.position }}</td>
-<td class="num">{{ e.min_hours }}〜{{ e.max_hours }}h</td><td class="num">{{ e.days_off }}日</td><td class="num">{{ e.max_consecutive }}日</td><td>{{ fmt(e.win_start) }}〜{{ fmt(e.win_end) }}</td>
-<td>{% if e.is_concurrent %}<span class="pill teal">兼任 Lv{{ e.kenmu_level }}</span>{% else %}所属{% endif %}</td></tr>{% endfor %}
-</tbody></table>
+<div class="filters"><input type="text" id="q" placeholder="{{ _("氏名・コードで絞り込み") }}" aria-label="{{ _("絞り込み") }}" oninput="document.querySelectorAll('#emps tbody tr').forEach(r=>r.hidden=!r.textContent.includes(this.value))">
+<a class="btn sm" href="/mgr/files">{{ _("一括登録（ファイル入出力）") }}</a></div>
+<div class="scroll"><table class="t" id="emps"><thead><tr><th>{{ _("コード") }}</th><th>{{ _("氏名") }}</th><th>{{ _("雇用区分") }}</th><th>{{ _("役職") }}</th><th>{{ _("月時間（最小〜最大）") }}</th><th>{{ _("公休") }}</th><th>{{ _("最大連勤") }}</th><th>{{ _("勤務可能時間") }}</th><th>{{ _("所属") }}</th></tr></thead><tbody>
+{% for e in emps %}<tr><td>{{ e.code }}</td><td><a href="/mgr/employees/{{ e.id }}"><b>{{ e.name }}</b></a></td><td>{{ L(e.emp_type) }}</td><td>{{ L(e.position) }}</td>
+<td class="num">{{ e.min_hours }}{{ _("〜") }}{{ e.max_hours }}h</td><td class="num">{{ _("{days_off}日", days_off=(e.days_off)) }}</td><td class="num">{{ _("{max_consecutive}日", max_consecutive=(e.max_consecutive)) }}</td><td>{{ fmt(e.win_start) }}{{ _("〜") }}{{ fmt(e.win_end) }}</td>
+<td>{% if e.is_concurrent %}<span class="pill">{{ _("兼任 Lv{kenmu_level}", kenmu_level=(e.kenmu_level)) }}</span>{% else %}{{ _("所属") }}{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
 {% endblock %}

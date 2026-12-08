@@ -1,0 +1,30 @@
+........................................................................ [ 58%]
+.F.................................................                      [100%]
+=================================== FAILURES ===================================
+___________________ test_power_floor_held_while_staff_needed ___________________
+
+tokyo = {'con': <sqlite3.Connection object at 0x110d6ee30>, 'store': 8, 'dept': 1, 'kpi': {'status': 'FEASIBLE', 'seconds': 20.91, 'fill_rate': 91.0, 'surplus_ph': 429.0, ...}, ...}
+
+    def test_power_floor_held_while_staff_needed(tokyo):
+        from rshift import timeutil as T
+        from rshift.domain import required_counts_for_date
+        con, st, dept = tokyo["con"], tokyo["store"], tokyo["dept"]
+        floor = con.execute("SELECT power_min FROM org_unit WHERE id=?", (st,)).fetchone()[0]
+        assert floor == 8
+        power = dict(con.execute("SELECT id, power FROM employee"))
+        ok = total = 0
+        for d in T.month_days(MONTH):
+            need = required_counts_for_date(con, st, dept, d)
+            for s in range(120):
+                if need[s]:
+                    total += 1
+                    ok += sum(power[r[0]] for r in _on_shift(con, st, d.isoformat(), s * 15)) >= floor
+        k = tokyo["kpi"]
+>       assert k["power_slots"] == total and k["power_short_slots"] == total - ok  # the engine's own count matches the roster
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert (1984 == 1984 and 178 == (1984 - 1832))
+
+test_industry.py:117: AssertionError
+=========================== short test summary info ============================
+FAILED test_industry.py::test_power_floor_held_while_staff_needed - assert (1984 == 1984 and 178 == (1984 - 1832))
+1 failed, 122 passed in 199.16s (0:03:19)

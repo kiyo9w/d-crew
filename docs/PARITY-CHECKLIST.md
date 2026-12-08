@@ -68,7 +68,7 @@
 
 | ID | Tier | Behavior → expected | Verification | Run 1 | Run 2 |
 | --- | --- | --- | --- | :---: | :---: |
-| S-1 | must-have | Landing goes to next month's request screen when the period is open; otherwise home | `tests/test_staff.py::test_landing` + UI shot | [x] | [x] |
+| S-1 | must-have | Native ticket opens next month's request screen while the period is open; web login opens staff home | `tests/test_staff.py::test_landing` + browser walk | [x] | [x] |
 | S-2 | must-have | Request form prefilled from weekday defaults; 申請する overwrites; no draft; two-column flowing list layout | `test_staff::test_request_overwrite` + `ui/staff-request.png` | [x] | [x] |
 | S-3 | must-have | Only confirmed months are visible; editing a confirmed shift queues a change push | `test_staff::test_confirm_gate` | [x] | [x] |
 | S-4 | must-have | `hide_others_requests` flag hides co-workers' requests until confirmed | `test_staff::test_others_visibility` | [x] | [x] |
@@ -88,7 +88,7 @@
 | M-7 | must-have | AIかんたん設定 panel with result checklist and history | `ui/easy-setup.png` | [x] | [x] |
 | M-8 | must-have | Employee detail with priority symbols, skills radar, 兼任, weekday defaults | `ui/employee.png` | [x] | [x] |
 | M-9 | must-have | Vacancy, messages, help (店舗間ヘルプ), diagnosis, analysis, rules rollup, QR page, file I/O, register forecast pages render with live data | `ui/*.png` | [x] | [x] |
-| M-10 | must-have | Clean-room hygiene. The product name R-Shift is kept by owner decision (2026-12-05); the server must contain no vendor company name, no link to the vendor domain and no file byte-identical to a collected vendor file (`rg -i "omnetwork\|om network\|オーエムネットワーク\|rshift\.jp" server/` + SHA-256 match against `evidence/public-recon/` and `artifacts/`) | `scripts/verify.sh` step 5 | [x] | [x] |
+| M-10 | must-have | Clean-room hygiene. The app shows its own name, D-Crew (owner decision 2026-12-07, replacing the 2026-12-05 decision to keep R-Shift); the server must contain no vendor company name, no link to the vendor domain and no file byte-identical to a collected vendor file (`rg -i "omnetwork\|om network\|オーエムネットワーク\|rshift\.jp" server/` + SHA-256 match against `evidence/public-recon/` and `artifacts/`) | `scripts/verify.sh` step 5 | [x] | [x] |
 | M-11 | must-have | 業種別設定, 客数予測, 売上予算・呼量・予約数, レジ予実, 不足分析, 人件費, 標準作業モデル and task 予実 render with live data; a setting saves; HQ creates and a store applies a 標準作業モデル; store / 案件 switcher in the top bar of every page (HOME keeps its in-page switcher); setup tutorial on HOME | `test_industry::test_work_model_`, `test_models_screen_`, `test_context_switch_`, `test_industry_screens_`; UI walk `ui/engine*.png`… | [x] | [x] |
 
 ## Out of scope

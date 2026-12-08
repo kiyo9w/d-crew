@@ -364,7 +364,7 @@ def seed(path: str | None = None, today: dt.date | None = None) -> dict:
                 (tid, hq, b_e, "年末年始の営業時間について", "12/31は18時閉店、1/1は休業です。シフト作成時にご注意ください。", T.now().isoformat()))
     tk = one(con, "SELECT id FROM app_user WHERE login_id='tokyo01'")["id"]
     con.execute("INSERT INTO message(tenant_id, from_user, to_store_id, audience, title, body, created_at) VALUES (?,?,?,'staff',?,?,?)",
-                (tid, tk, st_tokyo, "来月のシフト希望提出のお願い", "希望の提出期限までに「申請する」を押してください。", T.now().isoformat()))
+                (tid, tk, st_tokyo, "来月のシフト希望申請のお願い", "締切までに「申請する」を押してください。", T.now().isoformat()))
     con.commit()
 
     # second tenant with the alternate staff portal

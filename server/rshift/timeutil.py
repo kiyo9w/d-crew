@@ -25,6 +25,10 @@ def today() -> dt.date:
     return now().date()
 
 
+def weekday(iso) -> int:
+    return dt.date.fromisoformat(str(iso)[:10]).weekday()
+
+
 def parse_hm(s: str | None) -> int | None:
     """'9:00' -> 540, '27:30' -> 1650; '' -> None."""
     if s is None:

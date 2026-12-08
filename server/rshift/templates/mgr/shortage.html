@@ -1,21 +1,40 @@
 {% extends "mgr/_shell.html" %}
-{% block title %}不足分析（時間帯・ポジション）{% endblock %}
+{% from "mgr/_stepper.html" import month_stepper with context %}
+{% block title %}{{ _("不足分析（時間帯・ポジション）") }}{% endblock %}
 {% block body %}
-<form class="filters" method="get"><a class="btn sm" href="?month={{ prev }}">◀</a><input type="month" name="month" value="{{ month }}" aria-label="対象月"><a class="btn sm" href="?month={{ next }}">▶</a><button class="btn sm">表示</button>
-<span class="muted">作成したシフトでまだ足りない人時を、曜日×時間帯と、作業（ポジション）×時間帯で集計します。アルバイト採用の目安に使えます。</span></form>
+<form class="filters" method="get">{{ month_stepper(prev, month, next, picker=true) }}<button class="btn sm">{{ _("表示") }}</button>
+<span class="muted">{{ _("作成したシフトでまだ足りない人時を、曜日×時間帯と、作業（ポジション）×時間帯で集計します。アルバイト採用の目安に使えます。") }}</span></form>
+{% if fix_date %}<section class="card" id="shortage-fix" aria-labelledby="shortage-title">
+  <h2 id="shortage-title">{{ _("{date}の人員不足", date=short_date(fix_date)) }}</h2><div class="bd">
+  {% if net_shortage %}<p class="neg">{{ _("休憩を除くと、この日は{n}人時足りません。", n='%g'|format(net_shortage)) }}</p>{% endif %}
+  {% if gaps or net_shortage %}
+  {% if gaps %}
+  <ul class="todo">{% for gap in gaps %}
+    <li><span>{{ fmt(gap.start) }}{{ _("〜") }}{{ fmt(gap.end) }} · {{ _("あと{n}人必要", n=gap.n) }}</span>
+      <a class="btn sm" href="/mgr/vacancy?date={{ fix_date }}&amp;start={{ fmt(gap.start) }}&amp;end={{ fmt(gap.end) }}">{{ _("この時間で募集する") }}</a></li>
+  {% endfor %}</ul>
+  {% else %}<p>{{ _("不足している時間帯は特定できません。日別シフト表で休憩や勤務時間を確認してください。") }}
+    <a href="/mgr/daily?date={{ fix_date }}">{{ _("日別シフト表を開く") }}</a></p>{% endif %}
+  <h3>{{ _("この日に勤務を頼めるスタッフ") }}</h3>
+  <p class="muted">{{ _("勤務予定も休み希望もないスタッフです。名前を押すと、その日のシフトを編集できます。") }}</p>
+  {% if candidates %}<div class="names">{% for e in candidates %}{% if not loop.first %}<span class="nsep">{{ "、" if get_lang() == "ja" else ", " }}</span>{% endif %}<a href="/mgr/monthly?month={{ month }}#shift-{{ e.id }}-{{ fix_date }}">{{ e.name }}</a>{% endfor %}</div>
+  {% else %}<p>{{ _("この店舗に候補はいません。") }}</p>{% endif %}
+  <div class="actions"><a class="btn" href="/mgr/help?date={{ fix_date }}">{{ _("他の店舗にヘルプを頼む") }}</a></div>
+  {% else %}<p>{{ _("不足はありません。") }}</p>{% endif %}
+  </div></section>{% endif %}
 <div class="grid2" style="margin-bottom:12px">
-<div class="card"><h2>不足人時（月合計）</h2><div class="bd"><div class="stat {{ 'neg' if s.total_short }}">{{ s.total_short }}<small> / 必要 {{ s.total_need }} 人時</small></div></div></div>
-<div class="card"><h2>採用の目安（不足の多い時間帯）</h2><div class="bd">
-{% for t in s.top[:5] %}<div>{{ t.weekday }}曜 {{ t.hour }}:00〜{{ t.hour + 1 }}:00 <b class="neg">{{ t.ph }} 人時</b></div>{% else %}<div class="muted">不足はありません。</div>{% endfor %}</div></div>
+<div class="card"><h2>{{ _("不足人時（月合計）") }}</h2><div class="bd"><div class="stat {{ 'neg' if s.total_short }}">{{ s.total_short }}<small> {{ _("/ 必要 {total_need} 人時", total_need=(s.total_need)) }}</small></div></div></div>
+<div class="card"><h2>{{ _("採用の目安（不足の多い時間帯）") }}</h2><div class="bd">
+{% for t in s.top[:5] %}<div>{{ _("{weekday}曜 {hour}:00〜{x}:00", weekday=(L(t.weekday)), hour=(t.hour), x=(t.hour + 1)) }} <b class="neg">{{ _("{ph} 人時", ph=(t.ph)) }}</b></div>{% else %}<div class="muted">{{ _("不足はありません。") }}</div>{% endfor %}</div></div>
 </div>
 {% macro cls(v) %}{{ 'h0' if not v else 'h1' if v < 1 else 'h2' if v < 2.5 else 'h3' if v < 5 else 'h4' }}{% endmacro %}
-<h2 class="sec">曜日 × 時間帯（不足人時）</h2>
+<h2 class="sec">{{ _("曜日 × 時間帯（不足人時）") }}</h2>
 <div class="scroll"><table class="t heat" id="shortHeat"><thead><tr><th></th>{% for h in s.hours %}<th>{{ h }}</th>{% endfor %}</tr></thead><tbody>
 {% for wd in range(7) %}<tr><th>{{ wd_ja[wd] }}</th>{% for h in s.hours %}{% set v = s.heat.get(wd ~ '-' ~ h, 0) %}<td class="h {{ cls(v) }}">{{ v if v else '' }}</td>{% endfor %}</tr>{% endfor %}
 </tbody></table></div>
-<h2 class="sec">作業（ポジション） × 時間帯（作業割当済みの {{ s.assigned_days }} 日）</h2>
+<h2 class="sec">{{ _("作業（ポジション） × 時間帯（作業割当済みの {assigned_days} 日）", assigned_days=(s.assigned_days)) }}</h2>
 {% if s.assigned_days %}<div class="scroll"><table class="t heat" id="shortPos"><thead><tr><th></th>{% for h in s.hours %}<th>{{ h }}</th>{% endfor %}</tr></thead><tbody>
-{% for tk in s.tasks %}<tr><th>{{ tk }}</th>{% for h in s.hours %}{% set v = s.pos.get(tk ~ '-' ~ h, 0) %}<td class="h {{ cls(v) }}">{{ v if v else '' }}</td>{% endfor %}</tr>{% endfor %}
+{% for tk in s.tasks %}<tr><th>{{ L(tk) }}</th>{% for h in s.hours %}{% set v = s.pos.get(tk ~ '-' ~ h, 0) %}<td class="h {{ cls(v) }}">{{ v if v else '' }}</td>{% endfor %}</tr>{% endfor %}
 </tbody></table></div>
-{% else %}<div class="muted">この月はまだ作業の自動割当をしていません。日別シフト表で「作業自動割当」をすると、ポジション別の不足が出ます。</div>{% endif %}
+{% else %}<div class="muted">{{ _("この月はまだ作業の自動割当をしていません。日別シフト表で「作業自動割当」をすると、ポジション別の不足が出ます。") }}</div>{% endif %}
 {% endblock %}

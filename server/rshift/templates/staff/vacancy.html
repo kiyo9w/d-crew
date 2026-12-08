@@ -1,10 +1,11 @@
 {% extends "staff/_layout.html" %}{% set active = "home" %}
-{% block title %}欠員募集{% endblock %}
+{% block title %}{{ _("欠員募集") }}{% endblock %}
 {% block body %}
-{% for v in vacancies %}<div class="sp-card"><h3>{{ v.date[5:7]|int }}/{{ v.date[8:]|int }} {{ fmt(v.start_min) }}〜{{ fmt(v.end_min) }}</h3>
-<div>{{ v.store_name }}店{% if v.task %}・{{ v.task }}{% endif %}</div>{% if v.message %}<p class="muted">{{ v.message }}</p>{% endif %}
-{% if v.status != "open" %}<span class="pill">募集終了</span>
-{% elif v.applied %}<span class="pill ok">応募済み</span>
-{% else %}<form method="post" action="{{ portal }}vacancy/{{ v.id }}"><button class="btn primary" type="submit">応募する</button></form>{% endif %}</div>
-{% else %}<div class="sp-card"><p class="muted">現在募集はありません。</p></div>{% endfor %}
+{% for v in vacancies %}<div class="sp-card"><h3>{{ short_date(v.date) }} {{ display_time(v.start_min) }}{{ _("〜") }}{{ display_time(v.end_min) }}</h3>
+<div>{{ _("{store_name}店", store_name=(v.store_name)) }}{% if v.task %}{{ _("・{task}", task=(L(v.task))) }}{% endif %}</div>{% if v.message %}<p class="muted">{{ v.message }}</p>{% endif %}
+{% if v.filled_by == employee_id %}<span class="pill ok">{{ _("勤務が決まりました") }}</span>
+{% elif v.status != "open" %}<span class="pill">{{ _("募集終了") }}</span>
+{% elif v.applied %}<span class="pill ok">{{ _("応募済み") }}</span>
+{% else %}<form method="post" action="{{ portal }}vacancy/{{ v.id }}"><button class="btn primary" type="submit">{{ _("応募する") }}</button></form>{% endif %}</div>
+{% else %}<div class="sp-card"><p class="muted">{{ _("現在募集はありません。") }}</p></div>{% endfor %}
 {% endblock %}

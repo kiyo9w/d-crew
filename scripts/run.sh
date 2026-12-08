@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Seed (if needed) and serve R-Shift. Tenants are subdomains: http://demo.localhost:8077/ , http://kita.localhost:8077/
+# Seed (if needed) and serve D-Crew. Tenants are subdomains: http://demo.localhost:8077/ , http://kita.localhost:8077/
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PY=.venv/bin/python

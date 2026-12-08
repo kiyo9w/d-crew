@@ -1,13 +1,13 @@
 {% extends "mgr/_shell.html" %}
-{% block title %}労基ルール遵守状況{% endblock %}
+{% block title %}{{ _("労基ルール遵守状況") }}{% endblock %}
 {% block body %}
-<form class="filters" method="get"><span class="lbl">対象月</span><input type="month" name="month" value="{{ month }}" aria-label="対象月"><button class="btn sm" type="submit">表示</button><a class="btn sm" href="/mgr/masters?tab=rules">ルール設定</a></form>
-<div class="card"><h2>店舗別の件数</h2><div class="bd scroll" style="border:0">
-<table class="t" id="rollup"><thead><tr><th>店舗</th><th>合計</th>{% for c in codes %}<th title="{{ c.name }}">{{ c.code }}</th>{% endfor %}</tr></thead><tbody>
+<form class="filters" method="get"><span class="lbl">{{ _("対象月") }}</span><input type="month" name="month" value="{{ month }}" aria-label="{{ _("対象月") }}"><button class="btn sm" type="submit">{{ _("表示") }}</button><a class="btn sm" href="/mgr/masters?tab=rules">{{ _("ルール設定") }}</a></form>
+<div class="card"><h2>{{ _("店舗別の件数") }}</h2><div class="bd scroll" style="border:0">
+<table class="t" id="rollup"><thead><tr><th>{{ _("店舗") }}</th><th class="num">{{ _("合計") }}</th>{% for c in codes %}<th class="num" title="{{ L(c.name) }}">{{ c.code }}</th>{% endfor %}</tr></thead><tbody>
 {% for r in roll %}<tr><td><b>{{ r.store }}</b></td><td class="num {{ 'neg' if r.total }}"><b>{{ r.total }}</b></td>{% for c in codes %}<td class="num {{ 'neg' if r.by_code.get(c.code) }}">{{ r.by_code.get(c.code, '') }}</td>{% endfor %}</tr>{% endfor %}
 </tbody></table>
-<div class="legend" style="margin-top:6px">{% for c in codes %}<span><b>{{ c.code }}</b> {{ c.name }}{% if not c.enabled %}（無効）{% endif %}</span>{% endfor %}</div></div></div>
-<div class="card"><h2>{{ store.name }}の明細</h2><div class="bd"><table class="t"><thead><tr><th>日付</th><th>従業員</th><th>ルール</th><th>内容</th></tr></thead><tbody>
-{% for v in detail %}<tr><td>{{ v.date or '月間' }}</td><td>{{ names[v.employee_id] }}</td><td>{{ v.code }}</td><td>{{ v.message }}</td></tr>{% else %}<tr><td colspan="4" class="muted">違反はありません。</td></tr>{% endfor %}
+<div class="legend" style="margin-top:6px">{% for c in codes %}<span><b>{{ c.code }}</b> {{ L(c.name) }}{% if not c.enabled %}{{ _("（無効）") }}{% endif %}</span>{% endfor %}</div></div></div>
+<div class="card"><h2>{{ _("{name}の明細", name=(store.name)) }}</h2><div class="bd"><table class="t"><thead><tr><th>{{ _("日付") }}</th><th>{{ _("従業員") }}</th><th>{{ _("ルール") }}</th><th>{{ _("内容") }}</th></tr></thead><tbody>
+{% for v in detail %}<tr><td>{{ v.date or _('月間') }}</td><td>{{ names[v.employee_id] }}</td><td>{{ v.code }}</td><td>{{ L(v.message) }}</td></tr>{% else %}<tr><td colspan="4" class="muted">{{ _("違反はありません。") }}</td></tr>{% endfor %}
 </tbody></table></div></div>
 {% endblock %}

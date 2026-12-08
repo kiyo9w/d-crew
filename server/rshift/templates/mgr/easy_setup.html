@@ -1,26 +1,26 @@
 {% extends "mgr/_shell.html" %}
-{% block title %}AIかんたん設定{% endblock %}
+{% block title %}{{ _("AIかんたん設定") }}{% endblock %}
 {% block body %}
-<div class="card" style="max-width:860px"><h2>AIかんたん設定の実行</h2><div class="bd">
-<form method="post" onsubmit="this.querySelector('[type=submit]').disabled=true;this.querySelector('[type=submit]').textContent='実行中…'">
-<div class="kv"><span class="k">店舗</span><span>{{ store.name }}</span><span class="k">部門</span><span>{{ dept.name }}</span>
-<span class="k">参照シフト期間</span><span><input type="date" name="ref_from" value="{{ ref_from }}" aria-label="参照開始日"> 〜 <input type="date" name="ref_to" value="{{ ref_to }}" aria-label="参照終了日"></span></div>
-<p class="muted">対象店舗部門を切り替える際は、HOME画面から行ってください。過去のシフト実績から、必要人時・シフトパターン・従業員ごとの働き方を推定して登録します。</p>
-<div style="text-align:right"><a class="btn" href="?history=1">実行履歴</a> <button class="btn primary" type="submit" id="runSetup">実行</button></div>
+<div class="card" style="max-width:860px"><h2>{{ _("AIかんたん設定の実行") }}</h2><div class="bd">
+<form method="post" onsubmit="this.querySelector('[type=submit]').disabled=true;this.querySelector('[type=submit]').textContent='{{ js("実行中…") }}'">
+<div class="kv"><span class="k">{{ _("店舗") }}</span><span>{{ store.name }}</span><span class="k">{{ _("部門") }}</span><span>{{ L(dept.name) }}</span>
+<span class="k">{{ _("参照シフト期間") }}</span><span><input type="date" name="ref_from" value="{{ ref_from }}" aria-label="{{ _("参照開始日") }}"> {{ _("〜") }} <input type="date" name="ref_to" value="{{ ref_to }}" aria-label="{{ _("参照終了日") }}"></span></div>
+<p class="muted">{{ _("店舗や部門はホームで切り替えられます。過去のシフト実績から、必要人時・シフトパターン・従業員ごとの働き方を推定して登録します。") }}</p>
+<div style="text-align:right"><a class="btn" href="?history=1">{{ _("実行履歴") }}</a> <button class="btn primary" type="submit" id="runSetup">{{ _("実行") }}</button></div>
 </form></div></div>
 {% if history %}
-<div class="card" style="max-width:860px"><h2>実行履歴</h2><div class="bd"><table class="t"><thead><tr><th>実行日時</th><th>参照期間</th><th></th></tr></thead><tbody>
-{% for r in runs %}<tr><td>{{ r.ran_at }}</td><td>{{ r.ref_from }} 〜 {{ r.ref_to }}</td><td><a href="?run_id={{ r.id }}">結果を見る</a></td></tr>{% else %}<tr><td colspan="3" class="muted">まだ実行されていません。</td></tr>{% endfor %}
+<div class="card" style="max-width:860px"><h2>{{ _("実行履歴") }}</h2><div class="bd"><table class="t"><thead><tr><th>{{ _("実行日時") }}</th><th>{{ _("参照期間") }}</th><th></th></tr></thead><tbody>
+{% for r in runs %}<tr><td>{{ r.ran_at }}</td><td>{{ r.ref_from }} {{ _("〜") }} {{ r.ref_to }}</td><td><a href="?run_id={{ r.id }}">{{ _("結果を見る") }}</a></td></tr>{% else %}<tr><td colspan="3" class="muted">{{ _("まだ実行されていません。") }}</td></tr>{% endfor %}
 </tbody></table></div></div>
 {% elif cur %}
-<div class="card" style="max-width:860px" id="setupResult"><h2>AIかんたん設定の実行結果</h2><div class="bd">
-<p><a href="/mgr/required" style="font-size:15px;text-decoration:underline">AIかんたん設定が実行されました</a> <span class="muted">（実行日時:{{ cur.ran_at }}）</span></p>
-{% for c in cur_result.checklist %}<div class="check"><span class="ck">✓</span><div><b>{{ c.title }}</b><span class="muted">{{ c.detail }}</span></div></div>{% endfor %}
-<details style="margin-top:10px"><summary>推定した内容の詳細</summary>
-<p>必要人時を登録した日区分：{% set wl = {"mon":"月","tue":"火","wed":"水","thu":"木","fri":"金","sat":"土","sun":"日","event":"イベント日"} %}{% for k in cur_result.required_day_types %}{{ wl[k] }}{{ '、' if not loop.last }}{% endfor %}</p>
-<table class="t" style="max-width:420px"><thead><tr><th>シフトパターン</th><th>使用頻度</th></tr></thead><tbody>
-{% for p in cur_result.patterns %}<tr><td>{{ p.start }}〜{{ p.end }}</td><td class="num">{{ p.share }}%</td></tr>{% endfor %}</tbody></table>
-<p>働き方を設定した従業員：{{ cur_result.employees }}人</p></details>
+<div class="card" style="max-width:860px" id="setupResult"><h2>{{ _("AIかんたん設定の実行結果") }}</h2><div class="bd">
+<p><a href="/mgr/required" style="font-size:15px;text-decoration:underline">{{ _("AIかんたん設定が実行されました") }}</a> <span class="muted">{{ _("（実行日時:{ran_at}）", ran_at=(cur.ran_at)) }}</span></p>
+{% for c in cur_result.checklist %}<div class="check"><span class="ck">✓</span><div><b>{{ L(c.title) }}</b><span class="muted">{{ L(c.detail) }}</span></div></div>{% endfor %}
+<details style="margin-top:10px"><summary>{{ _("推定した内容の詳細") }}</summary>
+<p>{{ _("必要人時を登録した日区分：") }}{% set wl = {"mon":_("月"),"tue":_("火"),"wed":_("水"),"thu":_("木"),"fri":_("金"),"sat":_("土"),"sun":_("日"),"event":_("イベント日")} %}{% for k in cur_result.required_day_types %}{{ wl[k] }}{{ '、' if not loop.last }}{% endfor %}</p>
+<table class="t" style="max-width:420px"><thead><tr><th>{{ _("シフトパターン") }}</th><th>{{ _("使用頻度") }}</th></tr></thead><tbody>
+{% for p in cur_result.patterns %}<tr><td>{{ p.start }}{{ _("〜") }}{{ p.end }}</td><td class="num">{{ p.share }}%</td></tr>{% endfor %}</tbody></table>
+<p>{{ _("働き方を設定した従業員：{employees}人", employees=(cur_result.employees)) }}</p></details>
 </div></div>
 {% endif %}
 {% endblock %}

@@ -1,0 +1,7 @@
+run: round3-1
+date: 2026-12-08 11:01:12 JST
+commit: a7eb9cb
+tree: 0 uncommitted paths in server/scripts/tests
+pytest: 1 failed, 120 passed in 193.65s (0:03:13)
+ui: UI FAILED 16/17
+status: FAIL

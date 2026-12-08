@@ -64,7 +64,7 @@ def main(argv=None) -> int:
     prev_m = f"{y - (m == 1)}-{((m - 2) % 12) + 1:02d}"
 
     with sync_playwright() as p:
-        br = p.chromium.launch()
+        br = p.chromium.launch(ignore_default_args=["--disable-back-forward-cache"])
         ctx = br.new_context(viewport={"width": 1440, "height": 900}, locale="ja-JP")
         page = ctx.new_page()
         console_errors: list[str] = []
@@ -105,9 +105,10 @@ def main(argv=None) -> int:
         def m2b():
             page.goto(base + f"/mgr/monthly?month={next_m}")
             page.click("#auto")
-            page.wait_for_selector("#kpi", timeout=90_000)
-            txt = page.locator("#kpi").inner_text()
-            rate = float(re.search(r"充足率 ([\d.]+)%", txt).group(1))
+            page.wait_for_selector("#auto-result", timeout=90_000)
+            txt = page.locator("#auto-result").inner_text()
+            assert page.url == base + f"/mgr/monthly?month={next_m}", page.url
+            rate = float(re.search(r"([\d.]+)%", txt).group(1))
             assert rate >= 90, txt
             assert page.locator("#grid .cell.work").count() > 200
             shot(page, out, "monthly-auto")
@@ -122,7 +123,15 @@ def main(argv=None) -> int:
             expect(edited).to_have_class(re.compile(r"\blocked\b"))
             expect(edited).to_have_class(re.compile(r"\bwork\b"))
             page.click("#confirm")
-            page.wait_for_load_state("networkidle")
+            review = page.locator("#confirm-month")
+            expect(review).to_be_visible()
+            expect(page.locator(".page-h .pill.ok")).to_have_count(0)
+            shot(page, out, "monthly-confirm-review")
+            review.locator('button[value="cancel"]').click()
+            expect(review).to_have_count(0)
+            expect(page.locator(".page-h .pill.ok")).to_have_count(0)
+            page.click("#confirm")
+            review.locator('button[value="confirm"]').click()
             expect(page.locator(".page-h .pill.ok")).to_have_text("確定済み")
         m2b()
 
@@ -250,10 +259,16 @@ def main(argv=None) -> int:
                 assert page.locator(sel).count() >= 1, (name, sel)
                 shot(page, out, name)
             page.goto(base + "/mgr/vacancy")
+            date = f"{this_m}-06"
+            page.locator('#vacancy-form input[name="date"]').fill(date)
             page.fill("input[name=start]", "17:00")
-            page.fill("input[name=end]", "21:00")
-            page.click("form button.primary")
-            expect(page.locator("#vacFlash")).to_contain_text("プッシュ通知")
+            with page.expect_response(re.compile(rf"/api/vacancy-recipients\?date={date}&end=21%3A00$")) as preview:
+                page.fill("input[name=end]", "21:00")
+            count = preview.value.json()["count"]
+            assert count > 0
+            expect(page.locator("#vacancy-recipient-count")).to_contain_text(f"{count}人")
+            page.click("#vacancy-form button.primary")
+            expect(page.locator("#vacFlash")).to_contain_text(f"{count}件のプッシュ通知")
             page.goto(base + "/mgr/qr")
             j = json.loads(page.locator("#qrPayload").inner_text())
             assert set(j) == {"name", "url"}
@@ -290,7 +305,7 @@ def main(argv=None) -> int:
             page.click("form:has(input[name=power_min]) button.primary")
             page.goto(base + "/mgr/home")
             expect(page.locator("#tutorial")).to_contain_text("初期設定チュートリアル")
-            assert page.locator("header select").count() == 0  # HOME keeps its own switcher in the page
+            assert page.locator("header select[name=store_id], header select[name=dept_id]").count() == 0
             page.goto(base + f"/mgr/monthly?month={this_m}")
             page.select_option("header select[name=dept_id]", label="レジ")
             page.wait_for_load_state("networkidle")
@@ -309,16 +324,18 @@ def main(argv=None) -> int:
         sctx = br.new_context(viewport={"width": 390, "height": 844}, locale="ja-JP", is_mobile=True, has_touch=True)
         sp = sctx.new_page()
 
-        @check("S-1", "landing goes to next month's request screen while the period is open")
+        @check("S-1", "browser login accepts a capitalized ID and opens staff home")
         def s1():
-            login(sp, base, "s0003", pw)
-            assert f"/staffpage/request?month={next_m}" in sp.url, sp.url
+            login(sp, base, "S0003", pw)
+            assert sp.url == f"{base}/staffpage/home", sp.url
+            cache = sp.request.get(sp.url).headers["cache-control"]
+            assert "no-store" in {directive.strip() for directive in cache.split(",")}
         s1()
 
         @check("S-2", "request form: prefilled, two-column flowing list, 申請する")
         def s2():
             sp.set_viewport_size({"width": 768, "height": 1024})
-            sp.reload()
+            sp.goto(f"{base}/staffpage/request?month={next_m}")
             cols = sp.eval_on_selector(".req-list", "el => getComputedStyle(el).columnCount")
             assert cols == "2", cols
             first, second = sp.locator(".req-day").nth(0).bounding_box(), sp.locator(".req-day").nth(20).bounding_box()
@@ -326,9 +343,23 @@ def main(argv=None) -> int:
             assert sp.locator(".req-day select option[value=work][selected]").count() > 0, "weekday defaults prefill"
             shot(sp, out, "staff-request", full=True)
             sp.set_viewport_size({"width": 390, "height": 844})
+            day = f"{next_m}-05"
+            sp.locator(f'select[name="kind_{day}"]').select_option("work")
+            start = sp.locator(f'input[name="start_{day}"]')
+            end = sp.locator(f'input[name="end_{day}"]')
+            start.fill("900")
+            end.fill("abc")
+            end.press("Tab")
+            expect(sp.locator(f"#error-{day}")).to_be_visible()
+            expect(end).to_have_attribute("aria-invalid", "true")
+            end.fill("1530")
+            end.press("Tab")
+            expect(end).to_have_value("15:30")
             sp.locator(".req-submit button").click()
             sp.wait_for_load_state("networkidle")
-            expect(sp.locator(".flash")).to_contain_text("申請しました")
+            expect(sp.locator("#reqSaved")).to_contain_text("のシフト希望を送りました。")
+            expect(sp.locator("#reqSaved")).to_contain_text("出勤")
+            expect(sp.locator(f'input[name="end_{day}"]')).to_have_value("15:30")
         s2()
 
         @check("S-6", "staff pages: home, shift, work, messages, settings (browser)")
@@ -344,8 +375,23 @@ def main(argv=None) -> int:
                 sp.goto(f"{base}/staffpage/{path}")
                 assert sp.locator(sel).count() >= 1, (name, sel)
                 shot(sp, out, name, full=True)
+            with sp.expect_response(lambda r: r.request.method == "POST" and r.url == f"{base}/staffpage/settings") as saved:
+                sp.locator('#notifyForm input[value="0"]').check()
+            assert saved.value.status == 204
+            expect(sp.locator("#notifyStatus")).to_contain_text("通知設定を保存しました。")
+            sp.reload()
+            expect(sp.locator('#notifyForm input[value="0"]')).to_be_checked()
             expect(sp.locator(".sp-nav a")).to_have_count(6)
         s6()
+
+        @check("S-6", "staff pages do not return after web logout and Back")
+        def s6_logout():
+            sp.locator('a[href="/logout"]').click()
+            expect(sp.locator("#login_id")).to_be_visible()
+            sp.go_back()
+            expect(sp.locator("#login_id")).to_be_visible()
+            expect(sp.locator(".sp-nav")).to_have_count(0)
+        s6_logout()
 
         @check("S-6", "app session: ticket landing and native://logout")
         def s6b():
@@ -358,7 +404,7 @@ def main(argv=None) -> int:
             assert res["result_code"] == "0", res
             sp.goto(f"{base}/staffpage/?transactionid={tid}&is_app=1")
             sp.goto(f"{base}/staffpage/settings")
-            assert sp.locator('a[href="native://logout"]').count() == 2
+            assert sp.locator('a[href="native://logout"]').count() == 1
             shot(sp, out, "staff-settings-app", full=True)
             sp.goto(f"{base}/staffpage/?transactionid={tid}&is_app=1")
             expect(sp.locator("body")).to_contain_text("不正なページ")
